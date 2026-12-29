@@ -1,0 +1,201 @@
+'use strict';
+/* Affichage tête haute, menus, atelier d'améliorations. */
+
+const COUTS = [40, 90, 160, 260];
+const AMELIOS = [
+  { id: 'arme0', nom: 'Sulfateuse Moulinette', icone: 'i-arme0', texte: 'Dégâts du plasma' },
+  { id: 'arme1', nom: 'Pompe Bourrasque', icone: 'i-arme1', texte: 'Dégâts de près' },
+  { id: 'arme2', nom: 'Lance-Nova', icone: 'i-arme2', texte: 'Dégâts des explosions' },
+  { id: 'bouclier', nom: 'Bouclier', icone: 'i-bouclier', texte: '+25 points par niveau' },
+  { id: 'jet', nom: 'Sac-fusée', icone: 'i-jet', texte: 'Vol plus long' },
+  { id: 'navette', nom: 'Navette', icone: 'i-navette', texte: 'Moteurs et canons' },
+];
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const icone = n => `<svg><use href="#${n}"/></svg>`;
+
+class Interface {
+  constructor() {
+    this.v = v3(); this.nb = []; this.rep = new Map(); this.ann = 0; this.tAide = 14; this.cache = {};
+    for (let i = 0; i < 28; i++) { const e = document.createElement('span'); e.style.display = 'none'; $('#nombres').append(e); this.nb.push({ e, t: 0, p: v3() }); }
+    this.in = 0;
+    this.barres = Array.from({ length: 10 }, () => { const d = document.createElement('div'); d.innerHTML = '<i></i>'; d.style.display = 'none'; $('#barres').append(d); return d; });
+    this.dirs = Array.from({ length: 4 }, () => { const e = document.createElement('i'); $('#dirs').append(e); return { e, t: 0, p: v3() }; }); this.id = 0;
+    this.rx = $('#radar').getContext('2d');
+    $('#armes').innerHTML = ARMES.map((a, i) => `<div><em>${i + 1}</em>${icone('i-arme' + i)}<b></b></div>`).join('');
+    this.slots = $$('#armes div');
+    $('#missiles').innerHTML = icone('i-missile').repeat(4);
+    this.touches(); this.tenues(); this.lier();
+  }
+  /* N'écrit dans la page que si la valeur a changé. */
+  ecrire(cle, val, f) { if (this.cache[cle] !== val) { this.cache[cle] = val; f(val); } }
+
+  lier() {
+    const J = JEU, clic = f => () => { Son.demarrer(); Son.jouer('clic'); f(); };
+    $('#jouer').onclick = clic(() => J.lancer());
+    $('#neuf').onclick = clic(() => this.confirmer($('#neuf'), 'Tout effacer ?', () => J.recommencer()));
+    $('#reprendre').onclick = clic(() => J.reprendre());
+    $('#quitter').onclick = clic(() => J.versMenu());
+    $('#continuer').onclick = clic(() => { $('#fin').hidden = true; J.etat = 'pause'; J.reprendre(); });
+    $('#recommencer').onclick = clic(() => { $('#fin').hidden = true; J.recommencer(); });
+    $('#bpause').onclick = () => J.pause();
+    $$('[data-onglet]').forEach(b => { b.onclick = clic(() => this.onglet(b.dataset.onglet)); });
+    $$('[data-ouvre]').forEach(b => { b.onclick = clic(() => { this.ouvrirPause(b.dataset.ouvre, true); }); });
+    $('#ameliorations').onclick = e => { const b = e.target.closest('button'); if (b && !b.disabled) J.ameliorer(b.dataset.id); };
+    const R = J.reglages, lie = (id, k, f = parseFloat) => { const e = $(id); if (e.type === 'checkbox') e.checked = R[k]; else e.value = R[k]; e.oninput = () => { R[k] = e.type === 'checkbox' ? e.checked : f(e.value); J.appliquer(); }; };
+    lie('#r-son', 'son'); lie('#r-mus', 'musique'); lie('#r-sens', 'sens'); lie('#r-inv', 'inverse'); lie('#r-qual', 'qualite', String);
+  }
+  confirmer(b, texte, f) {
+    if (b.dataset.sur) { clearTimeout(this.tc); b.textContent = b.dataset.sur; delete b.dataset.sur; f(); return; }
+    b.dataset.sur = b.textContent; b.textContent = texte;
+    this.tc = setTimeout(() => { b.textContent = b.dataset.sur; delete b.dataset.sur; }, 2600);
+  }
+  tenues() {
+    const c = $('#tenues');
+    c.querySelectorAll('button').forEach(b => b.remove());
+    TENUES.forEach(t => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.style.setProperty('--t', t.c1); b.setAttribute('aria-pressed', t.id === JEU.idTenue); b.title = t.texte;
+      b.innerHTML = `<i></i><span>${t.nom}</span>`; b.dataset.t = t.id;
+      b.onclick = () => { Son.demarrer(); Son.jouer('arme'); JEU.changerTenue(t.id); $$('#tenues button').forEach(o => o.setAttribute('aria-pressed', o.dataset.t === t.id)); };
+      c.append(b);
+    });
+  }
+  portraits(urls) { $$('#tenues button').forEach(b => { b.querySelector('i').style.backgroundImage = `url(${urls[b.dataset.t]})`; }); }
+  touches() {
+    const k = c => Commandes.touche(c), dep = ['KeyW', 'KeyA', 'KeyS', 'KeyD'].map(k).join(' ');
+    const L = Commandes.tactile
+      ? [['À pied', [['Pouce gauche', 'Marcher, loin = courir'], ['Glisser à droite', 'Regarder'], ['Saut maintenu', 'Sac-fusée'], ['Mur', 'Poser un mur'], ['Navette', 'Appeler la navette']]], ['En navette', [['Pouce gauche', 'Avancer, tourner'], ['Turbo', 'Pleine vitesse'], ['Viser', 'Missile guidé'], ['Saut', 'Sauter en planeur']]]]
+      : [['À pied', [[dep, 'Se déplacer'], ['Maj', 'Courir'], ['Espace', 'Sauter, puis maintenir pour le sac-fusée'], ['Clic gauche', 'Tirer'], ['Clic droit', 'Viser'], ['1 2 3', 'Changer d’arme'], [k('KeyR'), 'Recharger'], [k('KeyQ'), 'Dash'], [k('KeyF'), 'Poser un mur'], [k('KeyE'), 'Ouvrir, monter à bord'], [k('KeyV'), 'Appeler la navette'], ['P', 'Pause et atelier']]],
+        ['En navette', [['Souris', 'Diriger'], [k('KeyW') + ' ' + k('KeyS'), 'Avancer, freiner'], ['Maj', 'Turbo'], ['Clic gauche', 'Canons'], ['Clic droit', 'Missile guidé'], [k('KeyE'), 'Atterrir'], ['Espace', 'Sauter en planeur']]]];
+    $('#listetouches').innerHTML = L.map(([t, l]) => `<h3>${t}</h3>` + l.map(([a, b]) => `<div><span>${b}</span><kbd>${a}</kbd></div>`).join('')).join('');
+    this.aides = { pied: [[dep, 'Bouger'], ['Espace', 'Sauter, maintenir pour voler'], [k('KeyQ'), 'Dash'], [k('KeyF'), 'Mur']], navette: [['Maj', 'Turbo'], [k('KeyE'), 'Atterrir'], ['Espace', 'Sauter en planeur'], ['Clic droit', 'Missile']] };
+    this.cache.aide = null;
+  }
+  onglet(n) {
+    $$('[data-onglet]').forEach(b => b.setAttribute('aria-selected', b.dataset.onglet === n));
+    $$('[data-page]').forEach(p => { p.hidden = p.dataset.page !== n; });
+    if (n === 'atelier') this.atelier();
+  }
+  ouvrirPause(onglet, depuisMenu) {
+    this.depuisMenu = depuisMenu; $('#pause').hidden = false; $('#reprendre').textContent = depuisMenu ? 'Fermer' : 'Reprendre'; $('#quitter').hidden = !!depuisMenu;
+    $('[data-onglet=atelier]').hidden = !!depuisMenu; this.onglet(onglet); $('#pause .carte').focus({ preventScroll: true });
+  }
+  fermerPause() { $('#pause').hidden = true; }
+  atelier() {
+    const J = JEU;
+    $('#solde').textContent = J.gemmes;
+    $('#ameliorations').innerHTML = AMELIOS.map(a => {
+      const n = J.niv[a.id], c = COUTS[n], r = RARETES[Math.max(0, n)];
+      const bouton = n < 0 ? '<button disabled>Coffre</button>' : n > 3 ? '<button disabled>Max</button>' : `<button data-id="${a.id}" ${J.gemmes < c ? 'disabled' : ''} aria-label="Améliorer ${a.nom} pour ${c} cristaux">${c}${icone('i-gemme')}</button>`;
+      return `<div><span style="color:${n < 0 ? '#8fa6de' : r.c}">${icone(a.icone)}</span><div><h3>${a.nom}</h3><p>${n < 0 ? 'À trouver dans un coffre' : `${r.nom}. ${a.texte}`}</p><div class="n">${[0, 1, 2, 3, 4].map(i => `<i style="${i <= n ? `background:${RARETES[i].c}` : ''}"></i>`).join('')}</div></div>${bouton}</div>`;
+    }).join('');
+  }
+  bilan(s) {
+    const m = Math.floor(s.temps / 60), l = [['Temps de jeu', `${m} min`], ['Ennemis vaincus', s.kills], ['Tirs critiques', s.crits], ['Anneaux turbo', s.anneaux], ['Planètes libres', `${JEU.nbLibres()} sur 5`], ['Coffres ouverts', s.coffres], ['Murs posés', s.murs], ['Chutes au combat', s.morts]];
+    $('#bilan').innerHTML = l.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
+    $('#fin').hidden = false;
+  }
+
+  banniere(t, s = '') { const b = $('#banniere'); b.querySelector('h1').textContent = t; b.querySelector('p').textContent = s; b.classList.remove('on'); void b.offsetWidth; b.classList.add('on'); }
+  annonce(t) { const a = $('#annonce'); a.textContent = t; a.classList.add('on'); this.ann = 2.6; }
+  fil(t) { const f = $('#feed'), d = document.createElement('div'); d.textContent = t; f.append(d); while (f.children.length > 5) f.firstChild.remove(); setTimeout(() => d.remove(), 4500); }
+  touche(crit, mort) { const t = $('#touche'); t.classList.toggle('crit', !!crit); t.classList.toggle('mort', !!mort); this.tt = mort ? 0.3 : 0.14; }
+  nombre(p, n, crit) {
+    /* Les petits dégâts rapprochés s'additionnent dans un même nombre. */
+    let o = this.nb.find(x => x.t > 0.45 && x.p.distanceTo(p) < 1.6 && !!x.crit === !!crit);
+    if (o) { o.n += n; o.t = Math.min(0.9, o.t + 0.12); o.s = 1.25; }
+    else { o = this.nb[this.in = (this.in + 1) % this.nb.length]; o.p.copy(p); o.n = n; o.t = 0.85; o.s = 1.35; o.crit = crit; o.dx = rand(-22, 22); o.e.className = crit ? 'crit' : ''; o.e.style.display = ''; }
+    o.e.textContent = Math.round(o.n);
+  }
+  degat(p) { const d = this.dirs[this.id = (this.id + 1) % 4]; d.p.copy(p); d.t = 1; }
+
+  /* Position à l'écran d'un point du monde ; derrier = vrai s'il est dans le dos. */
+  projeter(p) {
+    const v = this.v.copy(p).applyMatrix4(JEU.cam.matrixWorldInverse), der = v.z > -0.1;
+    v.applyMatrix4(JEU.cam.projectionMatrix);
+    let x = v.x, y = v.y; if (der) { x = -x; y = -y; }
+    return { x: (x * 0.5 + 0.5) * innerWidth, y: (0.5 - y * 0.5) * innerHeight, der };
+  }
+
+  maj(dt) {
+    const J = JEU, W = innerWidth, H = innerHeight, vol = J.mode === 'navette', j = J.joueur, e = j.etats[j.arme];
+    /* Vie, munitions. */
+    const bm = J.bouclierMax(), ec = (c, v, f) => this.ecrire(c, v, f), S = (s, k) => { $(s).style.transform = `scaleX(${k})`; };
+    ec('s', Math.ceil(J.bouclier), v => { S('.s i', v / bm); $('.s b').textContent = v; }); ec('bm', bm, () => { this.cache.s = null; });
+    ec('v', Math.ceil(J.pv), v => { S('.v i', v / 100); $('.v b').textContent = v; $('.v').classList.toggle('bas', v < 31); });
+    ec('c', Math.round(j.carb * 40), v => S('.j i', clamp(v / 40)));
+    ec('g', J.gemmes, v => { $('.g b').textContent = v; }); ec('m', J.mats, v => { $('.m b').textContent = v; });
+    this.slots.forEach((s, i) => {
+      const n = J.niv['arme' + i];
+      ec('sl' + i, n + (i === j.arme ? 'x' : ''), () => { s.className = (i === j.arme ? 'on ' : '') + (n < 0 ? 'non' : ''); s.style.setProperty('--r', n < 0 ? 'transparent' : RARETES[n].c); });
+      ec('sb' + i, n < 0 ? '' : ARMES[i].chargeur ? (j.etats[i].recharge > 0 && i === j.arme ? '…' : j.etats[i].balles) : `${Math.round((1 - j.etats[i].chauffe) * 20) * 5}`, v => { s.querySelector('b').textContent = v; });
+    });
+    if (vol) { ec('vt', Math.round(J.navette.v.length() / 2) * 2, v => { $('#vitesse').textContent = v; }); ec('ms', J.navette.missiles, v => $$('#missiles svg').forEach((s, i) => s.classList.toggle('non', i >= v))); }
+
+    /* Viseur. */
+    const V = $('#viseur'), a = ARMES[j.arme];
+    const k = vol ? 0 : a.chauffe ? e.chauffe : e.recharge > 0 ? 1 - e.recharge / a.recharge : 0;
+    ec('an', Math.round(k * 60), v => { $('#anneau').style.strokeDasharray = `${(v / 60) * 100} 100`; V.classList.toggle('froid', v < 1); }); ec('gr', !vol && e.grille, v => V.classList.toggle('grille', v));
+    ec('ec', vol ? 15 : Math.round((j.arme === 1 ? 21 : 10) + (j.v.length() > 9 ? 5 : 0) + j.perso.recul * 5 - j.zoom * 4), v => V.style.setProperty('--e', v + 'px')); ec('ci', !!J.enJoue, v => V.classList.toggle('cible', v));
+    this.tt = Math.max(0, (this.tt || 0) - dt); $('#touche').style.opacity = clamp(this.tt * 9);
+
+    /* Nombres de dégâts, barres de vie, provenance des coups. */
+    for (const o of this.nb) if (o.t > 0) { o.t -= dt; o.s = amorti(o.s, 1, 14, dt); if (o.t <= 0) { o.e.style.display = 'none'; continue; } const p = this.projeter(o.p), y = (0.85 - o.t) * 46; o.e.style.transform = `translate(${p.x + o.dx}px,${p.y - y - 26}px) translate(-50%,-50%) scale(${o.s})`; o.e.style.opacity = p.der ? 0 : clamp(o.t * 4); }
+    let nb = 0;
+    for (const x of [...J.ennemis, ...J.foreuses]) { if (x.mort || x.vu <= 0 || nb >= 10) continue; const f = x instanceof Foreuse, p = this.projeter(x.centre(_i1).addScaledVector(x.up, f ? 6.5 : x.e.r * 1.25 + 0.75)); if (p.der) continue; const b = this.barres[nb++]; b.style.display = ''; b.style.transform = `translate(${p.x}px,${p.y}px)${f ? ' scale(1.9,1.3)' : ''}`; b.firstChild.style.transform = `scaleX(${clamp(x.pv / x.max)})`; }
+    for (; nb < 10; nb++) this.barres[nb].style.display = 'none';
+    for (const d of this.dirs) if (d.t > 0) { d.t -= dt * 1.1; const l = _i1.copy(d.p).sub(J.cible()).applyQuaternion(_iq.copy(J.cam.quaternion).invert()), an = Math.atan2(l.x, -l.z + l.y * 0.3); d.e.style.transform = `rotate(${an}rad) translateY(-96px)`; d.e.style.opacity = clamp(d.t * 1.6); }
+
+    /* Repères : foreuses, navette, coffres, planètes. */
+    const vus = new Set(), mx = Math.min(W * 0.42, 620), my = H * (H < 500 ? 0.33 : 0.35);
+    for (const r of J.reperes()) {
+      vus.add(r.id);
+      let o = this.rep.get(r.id);
+      if (!o) { const d = document.createElement('div'); d.innerHTML = `<svg></svg><u></u><span></span>`; d.querySelector('svg').innerHTML = `<use href="#${r.i}"/>`; $('#reperes').append(d); o = { d, s: d.querySelector('span'), u: d.querySelector('u') }; this.rep.set(r.id, o); }
+      const p = this.projeter(r.p), x = p.x - W / 2, y = p.y - H / 2, hors = p.der || Math.abs(x) > W * 0.48 || y < -H * 0.46 || y > H * 0.3;
+      let X = x, Y = y;
+      if (hors) { const m = 1 / Math.max(1e-3, Math.hypot(x / mx, y / my)); X = x * m; Y = y * m; const n = Math.atan2(X, -Y); o.u.style.transform = `translate(${Math.sin(n) * 23}px,${-Math.cos(n) * 23}px) rotate(${n}rad)`; }
+      if (r.proche && hors) { o.d.style.display = 'none'; continue; }
+      o.d.style.display = ''; o.d.classList.toggle('bord', hors); o.d.style.setProperty('--c', r.c); o.d.style.transform = `translate(${W / 2 + X}px,${H / 2 + Y}px)`;
+      const t = (r.t ? r.t + ' · ' : '') + Math.round(r.d) + ' m'; if (o.t !== t) { o.t = t; o.s.textContent = t; }
+    }
+    for (const [id, o] of this.rep) if (!vus.has(id)) { o.d.remove(); this.rep.delete(id); }
+
+    /* Mission, invite, boss, aide. */
+    const m = J.mission();
+    ec('mi', m.t + '|' + m.s + '|' + m.n + '/' + m.max, () => { $('#mission h2').textContent = m.t; $('#mission p').textContent = m.s; $('#pips').innerHTML = Array.from({ length: m.max }, (_, i) => `<i class="${i < m.n ? 'ok' : ''}"></i>`).join(''); });
+    const inv = J.invite;
+    ec('in', inv ? inv.k + inv.t : '', () => { $('#invite').classList.toggle('on', !!inv); document.body.classList.toggle('action', !!inv && inv.k === 'KeyE'); if (inv) { $('#invite kbd').textContent = inv.k === 'Space' ? 'Espace' : Commandes.touche(inv.k); $('#invite span').textContent = inv.t; } });
+    const B = J.boss, bb = B && !B.mort && B.etat !== 'dort'; ec('bb', bb, v => { $('#barreboss').classList.toggle('on', !!v); $('#barreboss h3').textContent = v ? B.e.nom : ''; }); if (bb) ec('bp', Math.ceil((B.pv / B.max) * 300), v => S('#barreboss i', v / 300));
+    this.ann -= dt; if (this.ann < 0 && this.ann > -1) { $('#annonce').classList.remove('on'); this.ann = -2; }
+    ec('aide', J.mode, v => { $('#aide').innerHTML = this.aides[v].map(([a, b]) => `<div><kbd>${a}</kbd>${b}</div>`).join(''); this.tAide = 16; $('#aide').classList.remove('off'); });
+    this.tAide -= dt; ec('ao', this.tAide < 0, v => $('#aide').classList.toggle('off', v));
+    this.tr = (this.tr || 0) - dt; if (this.tr < 0) { this.tr = 0.05; this.radar(); }
+  }
+
+  radar() {
+    const c = this.rx, J = JEU, R = 126, P = J.planete, vol = J.mode === 'navette';
+    c.setTransform(1, 0, 0, 1, 132, 132); c.clearRect(-132, -132, 264, 264);
+    c.fillStyle = 'rgba(11,26,82,.62)'; c.beginPath(); c.arc(0, 0, R, 0, TAU); c.fill();
+    c.strokeStyle = 'rgba(255,255,255,.22)'; c.lineWidth = 2; [0.33, 0.66].forEach(k => { c.beginPath(); c.arc(0, 0, R * k, 0, TAU); c.stroke(); });
+    c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = 5; c.beginPath(); c.arc(0, 0, R, 0, TAU); c.stroke();
+    const n = J.navette, u = P ? P.haut(J.cible(), v3()) : _Y.clone().applyQuaternion(n.regard), f = vol ? n.avant(v3()) : J.joueur.cap.clone();
+    f.addScaledVector(u, -f.dot(u)).normalize();
+    const d = v3().crossVectors(f, u), portee = P ? 95 : 520, t = v3();
+    const pos = p => {
+      let L;
+      if (P) { P.haut(p, t); const k = clamp(t.dot(u), -1, 1); L = Math.acos(k) * P.R; t.addScaledVector(u, -k).normalize(); }
+      else { t.copy(p).sub(J.cible()); L = t.length(); t.multiplyScalar(1 / (L || 1)); }
+      const l = Math.min(L / portee, 0.93) * R; return [t.dot(d) * l, -t.dot(f) * l, L > portee];
+    };
+    const pt = (p, coul, r, cache) => { const [x, y, loin] = pos(p); if (loin && cache) return; c.fillStyle = coul; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); c.lineWidth = 2; c.strokeStyle = 'rgba(8,18,60,.8)'; c.stroke(); };
+    J.coffres.forEach(k => { if (!k.ouvert) pt(k.pos, '#ffd23d', 7, true); });
+    J.ennemis.forEach(e => pt(e.pos, '#ff4b5c', e.type === 'costaud' ? 9 : 6, true));
+    J.foreuses.forEach(o => { if (!o.mort) { const [x, y] = pos(o.pos); c.fillStyle = '#ff3fae'; c.beginPath(); c.moveTo(x, y - 13); c.lineTo(x + 11, y + 8); c.lineTo(x - 11, y + 8); c.fill(); c.stroke(); } });
+    if (J.boss && !J.boss.mort) pt(J.boss.pos, '#ff3fae', 15);
+    if (!P) J.planetes.forEach(o => pt(o.pos, o.def.sol, 11));
+    if (!vol && n.etat !== 'loin') pt(n.pos, '#3fd0ff', 9);
+    c.fillStyle = '#fff'; c.beginPath(); c.moveTo(0, -14); c.lineTo(10, 10); c.lineTo(0, 4); c.lineTo(-10, 10); c.fill();
+  }
+}
+const _iq = new Quat();
