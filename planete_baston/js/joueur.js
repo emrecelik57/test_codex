@@ -367,12 +367,12 @@ class Navette {
     if (C.tir && this.tir <= 0) {
       this.tir = 0.095; this.cote ^= 1; this.m.updateMatrixWorld(true);
       const b = this.m.localToWorld(v3().copy(this.m.bouches[this.cote])), d = v3().copy(but).sub(b).normalize();
-      J.proj.tirer('laser', b, d.multiplyScalar(430).add(this.v), { ami: true, deg: 21 * k, vie: 0.95 }); J.fx.part.emettre(b, this.v, '#ff8a2a', 0.07, 2.6, 0.6, { f: 2.4 }); Son.jouer('laser');
+      J.proj.tirer('laser', b, d.multiplyScalar(430).add(this.v), { ami: true, deg: 21 * k, vie: 0.95, src: 'navette' }); J.fx.part.emettre(b, this.v, '#ff8a2a', 0.07, 2.6, 0.6, { f: 2.4 }); Son.jouer('laser');
     }
     if (C.viseAppuye && this.missiles > 0) {
       this.missiles--; this.rm = 0;
       const c = J.verrou(f, 330, 0.9), b = v3().copy(this.pos).addScaledVector(_Y.clone().applyQuaternion(this.q), -1.4), d = f.clone().add(v3(rand(-0.2, 0.2), rand(-0.2, 0.2), rand(-0.2, 0.2))).normalize();
-      J.proj.tirer('missile', b, d.multiplyScalar(150 + Math.max(0, this.v.dot(f))), { ami: true, deg: 130 * k, zone: 9, vie: 2.6, guide: c, virage: 7 }); Son.jouer('missile');
+      J.proj.tirer('missile', b, d.multiplyScalar(150 + Math.max(0, this.v.dot(f))), { ami: true, deg: 130 * k, zone: 9, vie: 2.6, guide: c, virage: 7, src: 'navette' }); Son.jouer('missile');
     }
   }
   camera(vue, dt) {

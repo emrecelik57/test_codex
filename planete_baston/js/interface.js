@@ -48,7 +48,7 @@ class Interface {
     $$('[data-ouvre]').forEach(b => { b.onclick = clic(() => { this.ouvrirPause(b.dataset.ouvre, true); }); });
     $('#ameliorations').onclick = e => { const b = e.target.closest('button'); if (b && !b.disabled) J.ameliorer(b.dataset.id); };
     const R = J.reglages, lie = (id, k, f = parseFloat) => { const e = $(id); if (e.type === 'checkbox') e.checked = R[k]; else e.value = R[k]; e.oninput = () => { R[k] = e.type === 'checkbox' ? e.checked : f(e.value); J.appliquer(); }; };
-    lie('#r-son', 'son'); lie('#r-mus', 'musique'); lie('#r-sens', 'sens'); lie('#r-inv', 'inverse'); lie('#r-qual', 'qualite', String);
+    lie('#r-son', 'son'); lie('#r-mus', 'musique'); lie('#r-sens', 'sens'); lie('#r-touche', 'touche'); lie('#r-inv', 'inverse'); lie('#r-qual', 'qualite', String);
   }
   confirmer(b, texte, f) {
     if (b.dataset.sur) { clearTimeout(this.tc); b.textContent = b.dataset.sur; delete b.dataset.sur; f(); return; }
@@ -70,11 +70,11 @@ class Interface {
   touches() {
     const k = c => Commandes.touche(c), dep = ['KeyW', 'KeyA', 'KeyS', 'KeyD'].map(k).join(' ');
     const L = Commandes.tactile
-      ? [['À pied', [['Pouce gauche', 'Marcher, loin = courir'], ['Glisser à droite', 'Regarder'], ['Saut maintenu', 'Sac-fusée'], ['Mur, Rampe, Tour', 'Construire'], ['Grappin', 'S’accrocher, attraper un ennemi'], ['Navette', 'Appeler la navette']]], ['En navette', [['Pouce gauche', 'Avancer, tourner'], ['Turbo', 'Pleine vitesse'], ['Viser', 'Missile guidé'], ['Saut', 'Sauter en planeur']]]]
+      ? [['À pied', [['Pouce gauche', 'Marcher, loin = courir'], ['Glisser à droite', 'Regarder'], [icone('p-double'), 'Tirer, glisser pour tourner'], [icone('i-viser'), 'Viser : un appui tient, un autre relâche'], [icone('i-saut'), 'Sauter, maintenir pour le sac-fusée'], [icone('p-dash'), 'Dash'], [icone('p-grappin'), 'Grappin'], [icone('i-batir'), 'Mur, rampe ou tour'], ['Toucher l’arme', 'Changer d’arme'], [icone('i-navette'), 'Appeler la navette']]], ['En navette', [['Pouce gauche', 'Avancer, freiner'], ['Glisser à droite', 'Diriger'], [icone('p-double'), 'Canons'], [icone('i-missile'), 'Missile guidé'], [icone('p-feu'), 'Turbo'], [icone('i-saut'), 'Sauter en planeur']]]]
       : [['À pied', [[dep, 'Se déplacer'], ['Maj', 'Courir'], ['Espace', 'Sauter, puis maintenir pour le sac-fusée'], ['Clic gauche', 'Tirer'], ['Clic droit', 'Viser'], ['1 à 5', 'Changer d’arme'], [k('KeyR'), 'Recharger'], [k('KeyQ'), 'Dash'], [k('KeyC') + ' ou molette', 'Grappin'], [k('KeyF'), 'Mur'], [k('KeyG'), 'Rampe, maintenir pour enchaîner'], [k('KeyX'), 'Tour sous tes pieds'], [k('KeyT'), 'Choisir un pouvoir'], [k('KeyE'), 'Ouvrir, monter à bord'], [k('KeyV'), 'Appeler la navette'], ['P', 'Pause et atelier']]],
         ['En navette', [['Souris', 'Diriger'], [k('KeyW') + ' ' + k('KeyS'), 'Avancer, freiner'], ['Maj', 'Turbo'], ['Clic gauche', 'Canons'], ['Clic droit', 'Missile guidé'], [k('KeyE'), 'Atterrir'], ['Espace', 'Sauter en planeur']]]];
     $('#listetouches').innerHTML = L.map(([t, l]) => `<h3>${t}</h3>` + l.map(([a, b]) => `<div><span>${b}</span><kbd>${a}</kbd></div>`).join('')).join('');
-    this.aides = { pied: [[dep, 'Bouger'], ['Espace', 'Sauter, maintenir pour voler'], [k('KeyC'), 'Grappin'], [k('KeyF'), 'Mur'], [k('KeyG'), 'Rampe'], [k('KeyX'), 'Tour'], [k('KeyQ'), 'Dash']], navette: [['Maj', 'Turbo'], [k('KeyE'), 'Atterrir'], ['Espace', 'Sauter en planeur'], ['Clic droit', 'Missile']] };
+    this.aides = { pied: [[dep, 'Bouger'], ['Espace', 'Sauter, maintenir pour voler'], [k('KeyC'), 'Grappin'], [`${k('KeyF')} ${k('KeyG')} ${k('KeyX')}`, 'Mur, rampe, tour']], navette: [['Maj', 'Turbo'], [k('KeyE'), 'Atterrir'], ['Espace', 'Sauter en planeur'], ['Clic droit', 'Missile']] };
     this.cache.aide = null;
   }
   onglet(n) {
@@ -165,6 +165,9 @@ class Interface {
     const co = J.pouvoirs.combo; ec('co', co.n > 1 ? co.n : 0, v => { const c = $('#combo'); c.classList.toggle('on', v > 0); if (v) { c.querySelector('b').textContent = '×' + v; const m = J.pouvoirs.multCombo(); c.querySelector('span').textContent = m > 1 ? `Bonus ×${String(m).replace('.', ',')}` : 'K.-O. à la suite'; c.classList.remove('saute'); void c.offsetWidth; c.classList.add('saute'); } }); if (co.n > 1) $('#combo i').style.transform = `scaleX(${clamp(co.t / 4.5)})`;
     ec('lu', !vol ? Math.round((j.lunette || 0) * 20) : 0, v => { $('#lunette').style.opacity = v / 20; }); if (J.temps > (this.tCroc || 0)) { this.tCroc = J.temps + 0.12; this.cibleCroc = !vol && !j.grap && j.grapDelai <= 0 && J.vivant && !!j.cibleGrappin(); } ec('gp', vol ? 0 : j.grap ? 2 : this.cibleCroc ? 3 : 1, v => { $('#croc').className = ['off', 'attend', 'tendu', ''][v]; });
 
+    ec('sc2', !vol && !j.grap && !this.cibleCroc, v => document.body.classList.toggle('sanscible', v));
+    ec('loin', !vol && !J.survie && J.vivant && (J.navette.etat === 'loin' || (J.navette.etat === 'sol' && J.navette.pos.distanceTo(j.pos) > (J.planete && J.planete.libre ? 14 : 45))), v => document.body.classList.toggle('loin', v)); ec('mis', vol, v => $('[data-b=vise] use').setAttribute('href', v ? '#i-missile' : '#i-viser'));
+
     /* Viseur. */
     const V = $('#viseur'), a = ARMES[j.arme];
     const k = vol ? 0 : a.chauffe ? e.chauffe : e.recharge > 0 ? 1 - e.recharge / a.recharge : 0;
@@ -198,7 +201,7 @@ class Interface {
     const m = J.mission();
     ec('mi', m.t + '|' + m.s + '|' + m.n + '/' + m.max, () => { $('#mission h2').textContent = m.t; $('#mission p').textContent = m.s; $('#pips').innerHTML = Array.from({ length: m.max }, (_, i) => `<i class="${i < m.n ? 'ok' : ''}"></i>`).join(''); });
     const inv = J.invite;
-    ec('in', inv ? inv.k + inv.t : '', () => { $('#invite').classList.toggle('on', !!inv); document.body.classList.toggle('action', !!inv && inv.k === 'KeyE'); if (inv) { $('#invite kbd').textContent = inv.k === 'Space' ? 'Espace' : Commandes.touche(inv.k); $('#invite span').textContent = inv.t; } });
+    ec('in', inv ? inv.k + inv.t : '', () => { $('#invite').classList.toggle('on', !!inv); document.body.classList.toggle('action', !!inv && inv.k === 'KeyE'); if (inv) { $('#invite kbd').textContent = inv.k === 'Space' ? 'Espace' : Commandes.touche(inv.k); $('#invite span').textContent = $('[data-b=action]').textContent = inv.t; } });
     const B = J.vedette(), bb = !!B; ec('bb', B ? B.e.nom : '', v => { $('#barreboss').classList.toggle('on', !!v); $('#barreboss').classList.toggle('ami', !!v && !!B.ami); $('#barreboss h3').textContent = v; }); if (bb) ec('bp', Math.ceil((B.pv / B.max) * 300), v => S('#barreboss i', v / 300));
     this.ann -= dt; if (this.ann < 0 && this.ann > -1) { $('#annonce').classList.remove('on'); this.ann = -2; }
     ec('aide', J.mode, v => { $('#aide').innerHTML = this.aides[v].map(([a, b]) => `<div><kbd>${a}</kbd>${b}</div>`).join(''); this.tAide = 16; $('#aide').classList.remove('off'); });

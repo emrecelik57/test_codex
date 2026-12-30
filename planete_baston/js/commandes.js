@@ -3,7 +3,7 @@
 
 const Commandes = {
   t: new Set(), appuis: new Set(), sx: 0, sy: 0, g: false, d: false, gA: false, dA: false, molette: 0,
-  sens: 1, inverse: false, tactile: false, verrou: false, sansVerrou: false, refus: 0, deja: false, joy: { x: 0, y: 0, id: null }, btn: {}, btnA: {}, survol: null,
+  sens: 1, inverse: false, tactile: false, verrou: false, sansVerrou: false, refus: 0, deja: false, joy: { x: 0, y: 0, id: null }, btn: {}, btnA: {}, doigts: new Map(), viseTenue: false, armeVoulue: -1, survol: null,
   lettres: null,
 
   installer(canvas) {
@@ -20,7 +20,7 @@ const Commandes = {
       this.t.add(e.code);
     });
     addEventListener('keyup', e => this.t.delete(e.code));
-    addEventListener('blur', () => { this.t.clear(); this.g = this.d = false; if (actif()) JEU.pause(); });
+    addEventListener('blur', () => { this.t.clear(); this.g = this.d = false; this.relacher(); if (actif()) JEU.pause(); });
     canvas.addEventListener('contextmenu', e => e.preventDefault());
     canvas.addEventListener('mousedown', e => {
       if (!actif() || this.tactile) return;
@@ -72,44 +72,69 @@ const Commandes = {
     let x = (T('KeyD') || T('ArrowRight') ? 1 : 0) - (T('KeyA') || T('ArrowLeft') ? 1 : 0) + j.x, z = (T('KeyW') || T('ArrowUp') ? 1 : 0) - (T('KeyS') || T('ArrowDown') ? 1 : 0) - j.y;
     let dx = this.sx * k, dy = this.sy * k * iv;
     if (this.sansVerrou && this.survol && !this.tactile) { const s = this.survol, bord = v => Math.sign(v) * Math.max(0, Math.abs(v) - 0.72) / 0.28; dx += bord(s.x) * 2.6 * dt; dy += bord(s.y) * 1.5 * dt * iv; }
-    let arme = -1;
+    let arme = this.armeVoulue; this.armeVoulue = -1;
+    /* La visée tactile tient toute seule ; elle se relâche en navette, au K.-O. ou en changeant d'arme. */
+    if (this.viseTenue && (JEU.mode !== 'pied' || !JEU.vivant || JEU.joueur.arme !== this.armeVisee)) this.viser(false);
     ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'].forEach((c, i) => { if (A(c) || A('Numpad' + (i + 1))) arme = i; });
     const C = {
       x: clamp(x, -1, 1), z: clamp(z, -1, 1), dx, dy,
-      tir: this.g || !!b.tir, tirAppuye: this.gA || !!ba.tir, vise: this.d || !!b.vise, viseAppuye: this.dA || !!ba.vise,
+      tir: this.g || this.gA || !!b.tir || !!ba.tir, tirAppuye: this.gA || !!ba.tir, vise: this.d || this.viseTenue || !!b.vise, viseAppuye: this.dA || !!ba.vise,
       saut: T('Space') || !!b.saut, sautAppuye: A('Space') || !!ba.saut, court: T('ShiftLeft') || T('ShiftRight') || !!b.turbo || (this.tactile && j.fond),
-      dash: A('KeyQ') || !!ba.dash, mur: T('KeyF') || !!b.mur, rampe: T('KeyG') || !!b.rampe, tour: A('KeyX') || !!ba.tour, grappin: A('KeyC') || this.mA || !!ba.grappin, action: A('KeyE') || !!ba.action, recharge: A('KeyR'), appel: A('KeyV') || !!ba.appel, arme, tourneArme: this.molette || (ba.arme ? 1 : 0),
+      dash: A('KeyQ') || !!ba.dash, mur: T('KeyF') || A('KeyF') || !!b.mur || !!ba.mur, rampe: T('KeyG') || A('KeyG') || !!b.rampe || !!ba.rampe, tour: A('KeyX') || !!ba.tour, grappin: A('KeyC') || this.mA || !!ba.grappin, action: A('KeyE') || !!ba.action, recharge: A('KeyR'), appel: A('KeyV') || !!ba.appel, arme, tourneArme: this.molette,
     };
     this.sx = this.sy = this.molette = 0; this.gA = this.dA = this.mA = false; this.appuis.clear(); this.btnA = {};
     return C;
   },
 
+  viser(oui) {
+    this.viseTenue = oui; this.armeVisee = JEU.joueur.arme; const b = document.querySelector('[data-b=vise]'); b.classList.toggle('tenu', oui); b.setAttribute('aria-pressed', oui);
+    if (oui && !this.ditVisee) { this.ditVisee = true; JEU.ui.annonce('Visée maintenue : retouche pour relâcher'); }
+  },
+  /* Oublie tous les doigts posés. */
+  relacher() { [...this.doigts.keys()].forEach(id => this.lever(id)); },
+  lever(id) {
+    const o = this.doigts.get(id); if (!o) return; this.doigts.delete(id);
+    if (o.joy) { const j = this.joy; j.id = null; j.x = j.y = 0; j.fond = false; document.getElementById('pouce').style.transform = ''; const s = document.getElementById('joy'); s.style.transform = ''; s.classList.remove('on'); }
+    if (o.b && ![...this.doigts.values()].some(x => x.b === o.b)) { this.btn[o.b.dataset.b] = false; o.b.classList.remove('on'); }
+  },
+
   installerTactile() {
-    const zone = document.getElementById('tactile'), socle = document.getElementById('joy'), pouce = document.getElementById('pouce');
-    let reg = null;
-    addEventListener('touchstart', () => { if (!this.tactile) { this.tactile = true; document.body.classList.add('tactile'); JEU.ui && JEU.ui.touches(); } }, { passive: true, capture: true });
-    if (matchMedia('(pointer:coarse)').matches && !matchMedia('(any-pointer:fine)').matches) { this.tactile = true; document.body.classList.add('tactile'); }
+    const zone = document.getElementById('tactile'), socle = document.getElementById('joy'), pouce = document.getElementById('pouce'), armes = document.getElementById('armes');
+    const tactile = () => { this.tactile = true; document.body.classList.add('tactile'); if (JEU.ui) JEU.ui.touches(); };
+    addEventListener('touchstart', () => { if (!this.tactile) tactile(); }, { passive: true, capture: true });
+    if (matchMedia('(pointer:coarse)').matches && !matchMedia('(any-pointer:fine)').matches) tactile();
+    /* L'arme affichée sert de bouton : une seconde arme s'échange d'un coup, au-delà la liste s'ouvre. */
+    const slot = e => [...armes.children].findIndex(d => { const r = d.getBoundingClientRect(); return r.width && e.clientX > r.left - 5 && e.clientX < r.right + 5 && e.clientY > r.top - 5 && e.clientY < r.bottom + 5; });
     zone.addEventListener('pointerdown', e => {
       if (e.pointerType === 'mouse') return;
-      e.preventDefault();
-      const bt = e.target.closest('[data-b]');
-      if (bt) { const n = bt.dataset.b; this.btn[n] = this.btnA[n] = true; bt.setPointerCapture(e.pointerId); bt.classList.add('on'); if (n === 'tir') reg = reg || { id: e.pointerId, x: e.clientX, y: e.clientY }; return; }
-      if (e.clientX < innerWidth * 0.42 && this.joy.id === null) { this.joy.id = e.pointerId; this.joy.ox = e.clientX; this.joy.oy = e.clientY; socle.style.transform = `translate(${e.clientX}px,${e.clientY}px)`; socle.classList.add('on'); }
-      else if (!reg) reg = { id: e.pointerId, x: e.clientX, y: e.clientY };
-      zone.setPointerCapture(e.pointerId);
+      e.preventDefault(); const b = e.target.closest('[data-b]'), n = b && b.dataset.b, d = { x: e.clientX, y: e.clientY };
+      const i = b || JEU.mode !== 'pied' ? -1 : slot(e);
+      if (i >= 0) {
+        const l = ARMES.map((_, k) => k).filter(k => JEU.niv['arme' + k] >= 0), ouvert = armes.classList.contains('ouvert'); Son.jouer('clic');
+        if (ouvert || l.length < 2) { armes.classList.remove('ouvert'); if (i !== JEU.joueur.arme) this.armeVoulue = i; }
+        else if (l.length === 2) this.armeVoulue = l.find(k => k !== JEU.joueur.arme); else armes.classList.add('ouvert');
+        return;
+      }
+      if (n === 'batir') { const o = zone.classList.toggle('batir'); b.classList.toggle('tenu', o); b.setAttribute('aria-expanded', o); Son.jouer('clic'); return; }
+      if (e.clientX >= innerWidth * 0.42 || b) armes.classList.remove('ouvert');
+      zone.setPointerCapture(e.pointerId); this.doigts.set(e.pointerId, d);
+      if (b) {
+        /* Tirer, sauter ou viser en glissant tourne aussi la vue : un seul pouce suffit. */
+        d.vue = ['tir', 'saut', 'vise'].includes(n);
+        if (n === 'vise' && JEU.mode === 'pied') { this.viser(!this.viseTenue); return; }
+        d.b = b; this.btn[n] = this.btnA[n] = true; b.classList.add('on');
+      } else if (e.clientX < innerWidth * 0.42 && this.joy.id === null) { d.joy = true; this.joy.id = e.pointerId; this.joy.ox = e.clientX; this.joy.oy = e.clientY; socle.classList.add('on'); socle.style.transform = `translate(${e.clientX}px,${e.clientY}px)`; }
+      else d.vue = true;
     });
-    const bouge = e => {
-      if (e.pointerId === this.joy.id) {
+    /* On suit chaque doigt par son numéro sur toute la fenêtre : un panneau qui s'ouvre ne bloque plus une touche. */
+    addEventListener('pointermove', e => {
+      const d = this.doigts.get(e.pointerId); if (!d) return;
+      if (d.joy) {
         let x = (e.clientX - this.joy.ox) / 52, y = (e.clientY - this.joy.oy) / 52; const l = Math.hypot(x, y);
         this.joy.fond = l > 1.25; if (l > 1) { x /= l; y /= l; }
         this.joy.x = x; this.joy.y = y; pouce.style.transform = `translate(${x * 44}px,${y * 44}px)`;
-      } else if (reg && e.pointerId === reg.id) { this.sx += (e.clientX - reg.x) * 2.7; this.sy += (e.clientY - reg.y) * 2.3; reg.x = e.clientX; reg.y = e.clientY; }
-    };
-    const fin = e => {
-      const bt = e.target.closest && e.target.closest('[data-b]'); if (bt) { this.btn[bt.dataset.b] = false; bt.classList.remove('on'); }
-      if (e.pointerId === this.joy.id) { this.joy.id = null; this.joy.x = this.joy.y = 0; this.joy.fond = false; pouce.style.transform = ''; socle.classList.remove('on'); }
-      if (reg && e.pointerId === reg.id) reg = null;
-    };
-    zone.addEventListener('pointermove', bouge); zone.addEventListener('pointerup', fin); zone.addEventListener('pointercancel', fin);
+      } else if (d.vue) { this.sx += (e.clientX - d.x) * 2.7; this.sy += (e.clientY - d.y) * 2.3; d.x = e.clientX; d.y = e.clientY; }
+    });
+    for (const t of ['pointerup', 'pointercancel']) addEventListener(t, e => this.lever(e.pointerId), true);
   },
 };

@@ -20,8 +20,8 @@ Chaque planète a sa mission. Avec trois planètes libérées, le bouclier de N�
 | Ambrelune | Vaincre le ver des dunes, qui bondit puis serpente en surface |
 | Givrale | Rallumer douze phares volants contre la montre, au grappin |
 | Sucrelin | Défendre le Grand Gâteau pendant cinq vagues |
-| Fournaise | Battre trois champions pendant que la lave monte et descend |
-| Nécroz | Battre Goinfrax |
+| Fournaise | Battre trois champions, à pied, pendant que la lave monte et descend |
+| Nécroz | Battre Goinfrax, à pied : les tirs de navette ne lui font rien |
 
 Les coffres donnent les quatre autres armes, puis des améliorations. Les cristaux s'échangent dans l'atelier (touche P).
 
@@ -53,7 +53,16 @@ Des vagues sans fin sur la planète de son choix, avec une zone qui se déplace,
 
 En gardant G appuyé, les rampes s'enchaînent. Le grappin ramène les petits ennemis, arrache les boucliers et tire le joueur vers le décor ou les gros ennemis.
 
-Les touches suivent leur position sur le clavier : sur un clavier QWERTY, ce sont W A S D. Sur téléphone et tablette, des commandes tactiles s'affichent.
+Les touches suivent leur position sur le clavier : sur un clavier QWERTY, ce sont W A S D.
+
+Sur téléphone et tablette, le pouce gauche marche et le pouce droit tourne la vue. Six petites touches entourent le tir :
+
+- un appui sur Viser garde la visée, un second la relâche ;
+- le marteau ouvre mur, rampe et tour ;
+- toucher l'arme affichée en change ;
+- on peut tirer, viser ou sauter en glissant pour tourner en même temps.
+
+Leur taille se règle dans Réglages.
 
 ## Fichiers
 

@@ -27,6 +27,13 @@
   <symbol id="i-arme2" viewBox="0 0 64 30"><path d="M3 5l7 3h32l5-4h14v18H47l-5-4H31l-2 8h-6l1-8h-6l-2 7h-5l1-7-9 3z"/><circle cx="54" cy="13" r="5" fill="#fff"/></symbol>
   <symbol id="i-arme3" viewBox="0 0 64 30"><path d="M2 12l12-3h16V6h3V3h14v5h-3v2h17v4H34v3h-6l-2 8h-6l1-7h-5L4 22z"/></symbol>
   <symbol id="i-arme4" viewBox="0 0 64 30"><path fill-rule="evenodd" d="M4 10h20l6-4 6 5a13 13 0 0122-3l-5 4a7 7 0 100 7l5 4a13 13 0 01-22-3l-8 2-2 7h-6l1-7h-6l-2 6H8l1-7-5-2z"/><circle cx="48" cy="15" r="4"/></symbol>
+  <symbol id="i-viser" viewBox="0 0 24 24"><path d="M12 5a7 7 0 100 14 7 7 0 000-14zM12 1v6M12 17v6M1 12h6M17 12h6" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="12" cy="12" r="1.6"/></symbol>
+  <symbol id="i-saut" viewBox="0 0 24 24"><path d="M12 2l9 9h-5v6H8v-6H3zM7 19h10v3H7z"/></symbol>
+  <symbol id="i-batir" viewBox="0 0 24 24"><path d="M2 4h12c4 0 7 2 8 6-3-1.500-5-1.500-7-1v13H9V9H2z"/></symbol>
+  <symbol id="i-mur" viewBox="0 0 24 24"><path d="M2 3h9v5H2zM13 3h9v5h-9zM2 10h4v5H2zM8 10h8v5H8zM18 10h4v5h-4zM2 17h9v5H2zM13 17h9v5h-9z"/></symbol>
+  <symbol id="i-rampe" viewBox="0 0 24 24"><path d="M1 21L23 5v16z"/></symbol>
+  <symbol id="i-tour" viewBox="0 0 24 24"><path d="M4 2h4v3h2V2h4v3h2V2h4v7l-3 2v8h3v3H4v-3h3v-8L4 9z"/></symbol>
+  <symbol id="i-missile" viewBox="0 0 24 24"><path d="M12 1c3 3 4 6 4 9v5l4 4v2h-5l-1 2h-4l-1-2H4v-2l4-4v-5c0-3 1-6 4-9z"/></symbol>
   <symbol id="i-phare" viewBox="0 0 24 24"><path d="M12 3l5 8-5 10-5-10z"/><path d="M2 12c0 3 4 5 10 5s10-2 10-5" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
   <symbol id="i-gateau" viewBox="0 0 24 24"><path d="M11 1h2v5h-2zM7 7h10v5H7zM4 13h16v4H4zM2 18h20v4H2z"/></symbol>
   <symbol id="i-zone" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="12" cy="12" r="3"/></symbol>
@@ -99,18 +106,20 @@
 
 <div id="tactile">
   <div id="joy"><div id="pouce"></div></div>
-  <button data-b="tir" aria-label="Tirer"><svg viewBox="0 0 24 24"><path d="M11 1h2v5h-2zM11 18h2v5h-2zM1 11h5v2H1zM18 11h5v2h-5zM12 9a3 3 0 100 6 3 3 0 000-6z"/></svg></button>
-  <button data-b="saut">Saut</button>
-  <button data-b="vise">Viser</button>
-  <button data-b="dash">Dash</button>
-  <button data-b="mur">Mur</button>
-  <button data-b="rampe">Rampe</button>
-  <button data-b="tour">Tour</button>
-  <button data-b="grappin" aria-label="Grappin"><svg viewBox="0 0 24 24"><use href="#p-grappin"/></svg></button>
-  <button data-b="arme">Arme</button>
-  <button data-b="turbo">Turbo</button>
+  <div id="pad">
+    <button data-b="tir" aria-label="Tirer"><svg viewBox="0 0 24 24"><use href="#p-double"/></svg></button>
+    <button data-b="saut" aria-label="Sauter"><svg viewBox="0 0 24 24"><use href="#i-saut"/></svg></button>
+    <button data-b="vise" aria-label="Viser" aria-pressed="false"><svg viewBox="0 0 24 24"><use href="#i-viser"/></svg></button>
+    <button data-b="dash" aria-label="Dash"><svg viewBox="0 0 24 24"><use href="#p-dash"/></svg></button>
+    <button data-b="grappin" aria-label="Grappin"><svg viewBox="0 0 24 24"><use href="#p-grappin"/></svg></button>
+    <button data-b="turbo" aria-label="Turbo"><svg viewBox="0 0 24 24"><use href="#p-feu"/></svg></button>
+    <button data-b="batir" aria-label="Construire" aria-expanded="false"><svg viewBox="0 0 24 24"><use href="#i-batir"/></svg></button>
+    <button data-b="mur" aria-label="Mur"><svg viewBox="0 0 24 24"><use href="#i-mur"/></svg></button>
+    <button data-b="rampe" aria-label="Rampe"><svg viewBox="0 0 24 24"><use href="#i-rampe"/></svg></button>
+    <button data-b="tour" aria-label="Tour"><svg viewBox="0 0 24 24"><use href="#i-tour"/></svg></button>
+  </div>
   <button data-b="action">Action</button>
-  <button data-b="appel">Navette</button>
+  <button data-b="appel" aria-label="Appeler la navette"><svg viewBox="0 0 24 24"><use href="#i-navette"/></svg></button>
 </div>
 <button id="bpause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
 
@@ -156,6 +165,7 @@
       <label for="r-son">Effets sonores<input id="r-son" type="range" min="0" max="1" step="0.05"></label>
       <label for="r-mus">Musique<input id="r-mus" type="range" min="0" max="1" step="0.05"></label>
       <label for="r-sens">Sensibilité de la visée<input id="r-sens" type="range" min="0.3" max="2.5" step="0.05"></label>
+      <label for="r-touche" class="si-tactile">Taille des touches<input id="r-touche" type="range" min="0.8" max="1.2" step="0.05"></label>
       <label for="r-inv">Inverser l’axe vertical<input id="r-inv" type="checkbox"></label>
       <label for="r-qual">Qualité de l’image<select id="r-qual"><option value="auto">Automatique</option><option value="haute">Haute</option><option value="moyenne">Moyenne</option><option value="basse">Basse</option></select></label>
       <p class="note">La densité des décors change au prochain chargement de la page.</p>

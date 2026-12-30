@@ -189,7 +189,7 @@ class Maree {
   maj(dt) {
     const J = JEU, P = this.P; if (J.mode !== 'pied' && this.t < 30) { P.maree = 0; this.m.visible = false; return; }
     const avant = this.t; this.t = (this.t + dt) % this.cycle; const t = this.t, k = doux(35, 38.5, t) * (1 - doux(46.5, 49.5, t));
-    if (avant < 30 && t >= 30) { this.alerte = true; Son.jouer('alarme'); J.ui.banniere('La lave monte', `Grimpe : tour (${Commandes.touche('KeyX')}), rampe (${Commandes.touche('KeyG')}) ou grappin (${Commandes.touche('KeyC')})`); J.mats = Math.max(J.mats, 50); }
+    if (avant < 30 && t >= 30) { this.alerte = true; Son.jouer('alarme'); J.ui.banniere('La lave monte', Commandes.tactile ? 'Grimpe : tour, rampe ou grappin' : `Grimpe : tour (${Commandes.touche('KeyX')}), rampe (${Commandes.touche('KeyG')}) ou grappin (${Commandes.touche('KeyC')})`); J.mats = Math.max(J.mats, 50); }
     if (t > 47 || t < 30) this.alerte = false; P.maree = 4.6 * k; this.m.visible = k > 0.002; this.m.scale.setScalar((this.r0 + P.maree) / this.r0);
     if (k > 0.05 && k < 0.95 && Math.random() < dt * 8) J.fx.trembler(0.25);
   }

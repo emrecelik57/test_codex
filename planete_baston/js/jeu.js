@@ -11,7 +11,7 @@ const QUALITES = {
 const JEU = {
   etat: 'chargement', mode: 'pied', vivant: true, calme: matchMedia('(prefers-reduced-motion:reduce)').matches, dt: 0.016, temps: 0,
   planete: null, planetes: [], ennemis: [], foreuses: [], murs: [], coffres: [], proches: [], trous: [], rebonds: new Set(), boss: null, obj: null, survie: null, campagne: null, pouv: pouvVierge(), xp: 0, niveau: 0, records: {}, invite: null, nord: v3(0, 0, 1),
-  reglages: { son: 0.7, musique: 0.5, sens: 1, inverse: false, qualite: 'auto' },
+  reglages: { son: 0.7, musique: 0.5, sens: 1, touche: 1, inverse: false, qualite: 'auto' },
 
   /* ---------- Sauvegarde ---------- */
   vierge() { return { gemmes: 0, mats: 60, niv: { arme0: 0, arme1: -1, arme2: -1, arme3: -1, arme4: -1, bouclier: 0, jet: 0, navette: 0 }, libres: [], casse: {}, coffres: {}, gagne: false, stats: { kills: 0, crits: 0, anneaux: 0, coffres: 0, murs: 0, morts: 0, temps: 0, grappins: 0, combo: 0 }, pouv: pouvVierge(), xp: 0, niveau: 0, dus: 0 }; },
@@ -74,7 +74,7 @@ const JEU = {
   tenue() { return TENUES.find(t => t.id === this.idTenue); },
   changerTenue(id) { this.idTenue = id; this.joueur.habiller(this.tenue()); this.joueur.pose(0.016, false); this.salut = 1; this.sauver(); },
   appliquer() {
-    const R = this.reglages; Son.volume = R.son; Son.musique = R.musique; Son.regler(); Commandes.sens = R.sens; Commandes.inverse = R.inverse;
+    const R = this.reglages; Son.volume = R.son; Son.musique = R.musique; Son.regler(); Commandes.sens = R.sens; document.documentElement.style.setProperty('--ech', R.touche); Commandes.inverse = R.inverse;
     const q = QUALITES[R.qualite === 'auto' ? (matchMedia('(pointer:coarse)').matches ? 'moyenne' : 'haute') : R.qualite];
     this.rendu.msaa = q.msaa; this.rendu.lueur = q.lueur; this.maxPix = q.pixels; this.dyn = 1; this.redimensionner();
     if (this.etat !== 'chargement') this.sauver();
@@ -252,7 +252,14 @@ const JEU = {
   },
   frapper(m, deg, point, joueur, src) {
     if (m.type === 'decor') { this.casser(m.o, deg); return; } if (m.type === 'roche') { this.espace.casser(m.o, deg); return; } if (m.type === 'sol') return;
-    if (m.o.mort) return; const lynx = 1 + 0.4 * this.pouv.lynx;
+    if (m.o.mort) return;
+    /* Goinfrax et les champions se battent à pied : les tirs de navette glissent dessus. */
+    if (src === 'navette' && (m.type === 'boss' || m.o.champion)) {
+      if (this.temps - (this.tPare || 0) > 0.09) { this.tPare = this.temps; Son.jouer('pare', this.volume(point)); this.fx.impact(point, _vb.copy(this.cible()).sub(point).normalize(), '#8fdcff'); }
+      if (this.temps - (this.tBlinde ?? -9) > 5) { this.tBlinde = this.temps; this.ui.annonce(`${m.type === 'boss' ? 'Goinfrax' : m.o.e.nom} ne craint pas la navette : pose-toi et finis-le à pied`); }
+      return;
+    }
+    const lynx = 1 + 0.4 * this.pouv.lynx;
     if (m.pare) { m.o.blesser(deg * 0.06, point); m.o.pavois = (m.o.pavois ?? 230 * this.durete()) - deg; if (m.o.pavois <= 0) m.o.arracher(); this.ui.touche(false, false); if (this.temps - (this.tPare || 0) > 0.09) { this.tPare = this.temps; Son.jouer('pare', this.volume(point)); this.fx.impact(point, _vb.copy(m.o.cap), '#8fdcff'); } if (joueur && !src && deg > 40) m.o.etourdi = Math.max(m.o.etourdi, 0.7); return; }
     let d = joueur ? deg * this.pouvoirs.mult() : deg; if (m.crit) d *= m.type === 'boss' ? (1 + lynx) / 2 : 1.6 * lynx; if (m.o.gel > 0) d *= 1.5; if (m.type === 'foreuse' && !joueur) d *= 0.45;
     const vu = m.type === 'boss' ? (m.crit ? d * 1.35 : d * 0.5) : d; m.o.blesser(d, point, m.crit); if (m.crit) this.stats.crits++; if (joueur && !src) this.pouvoirs.toucher(m, d, point);
@@ -330,7 +337,7 @@ const JEU = {
     const n = this.niv, p = _vb.copy(c.pos).addScaledVector(c.up, 1.2).clone();
     if (n.arme1 < 0) { n.arme1 = 0; this.joueur.choisir(1); this.ui.banniere('Pompe Bourrasque', 'Dévastatrice de près. Tire vers le bas en l’air pour rebondir'); }
     else if (n.arme2 < 0) { n.arme2 = 0; this.joueur.choisir(2); this.ui.banniere('Lance-Nova', 'De grosses explosions. Reste à distance'); }
-    else if (n.arme3 < 0) { n.arme3 = 0; this.joueur.choisir(3); this.ui.banniere('Sniper Aiguille', 'Clic droit pour la lunette. Le rayon traverse tout le monde'); }
+    else if (n.arme3 < 0) { n.arme3 = 0; this.joueur.choisir(3); this.ui.banniere('Sniper Aiguille', `${Commandes.tactile ? 'Touche Viser' : 'Clic droit'} pour la lunette. Le rayon traverse tout le monde`); }
     else if (n.arme4 < 0) { n.arme4 = 0; this.joueur.choisir(4); this.ui.banniere('Trou noir de poche', 'Aspire les ennemis, puis implose. À combiner'); }
     else { const l = ['arme0', 'arme1', 'arme2', 'arme3', 'arme4'].filter(k => n[k] < 4); if (l.length && Math.random() < 0.6) { const k = pioche(l); n[k]++; const a = AMELIOS.find(x => x.id === k); this.ui.banniere(a.nom, `Passe en ${RARETES[n[k]].nom.toLowerCase()}`); } else this.ui.banniere('Jackpot', 'Une pluie de cristaux'); this.butins.lacher('cristal', p, 18); }
     this.mats = Math.min(999, this.mats + 30); this.butins.lacher('cristal', p, 10); this.butins.lacher('bouclier', p); this.sauver();
@@ -340,7 +347,7 @@ const JEU = {
   mission() {
     const P = this.planete, n = this.nbLibres(); if (this.survie) return this.survie.texte();
     if (P && !P.libre && this.obj) return { t: P.nom, ...this.obj.texte() };
-    if (P && P.def.boss) return { t: P.nom, s: this.gagne ? 'Goinfrax est vaincu' : 'Affronte Goinfrax', n: this.gagne ? 1 : 0, max: 1 };
+    if (P && P.def.boss) return { t: P.nom, s: this.gagne ? 'Goinfrax est vaincu' : this.mode === 'navette' ? 'Pose-toi : Goinfrax se bat à pied' : 'Affronte Goinfrax', n: this.gagne ? 1 : 0, max: 1 };
     if (P && !P.libre) return { t: P.nom, s: 'Détruis les foreuses', n: P.casse.filter(Boolean).length, max: 3 };
     if (this.gagne) return { t: P ? P.nom : 'Espace', s: n < 5 ? 'Libère les dernières planètes' : 'Galaxie sauvée, promène-toi', n, max: 5 };
     if (n < LIBRES_POUR_BOSS) return { t: P ? P.nom : 'Espace', s: P ? 'Planète libre. Vole vers la suivante' : 'Choisis une planète à libérer', n, max: LIBRES_POUR_BOSS };
