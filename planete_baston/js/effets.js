@@ -241,6 +241,7 @@ const MUNITIONS = {
   plasma: { c: '#38d8ff', r: 0.12, l: 2.6, e: 0.075 }, plomb: { c: '#ffb52e', r: 0.12, l: 1.3, e: 0.07 }, nova: { c: '#ff5ae0', r: 0.4, rond: 0.36 },
   laser: { c: '#ff8a2a', r: 0.9, l: 6.5, e: 0.17 }, missile: { c: '#ffd23d', r: 0.9, rond: 0.42 },
   bave: { c: '#c8ff2a', r: 0.34, rond: 0.27 }, gros: { c: '#ff3fae', r: 0.6, rond: 0.52 }, orbe: { c: '#ff3fae', r: 0.9, rond: 0.8 }, spatial: { c: '#c8ff2a', r: 0.9, l: 4.6, e: 0.2 },
+  aiguille: { c: '#ff4b9a', r: 0.1, l: 3, e: 0.06 }, graviton: { c: '#b06bff', r: 0.45, rond: 0.42 }, dard: { c: '#ff3b55', r: 0.35, l: 4.5, e: 0.13 }, braise: { c: '#ff8a2a', r: 0.5, rond: 0.45 }, comete: { c: '#8fd8ff', r: 0.6, rond: 0.6 }, clou: { c: '#5affe0', r: 0.14, l: 1.8, e: 0.06 },
 };
 class Projectiles {
   constructor(sc) {
@@ -273,12 +274,16 @@ class Projectiles {
       const t = o.ami ? J.toucheAmie(a, dir, L, o.m.r, o) : J.toucheEnnemie(a, dir, L, o.m.r, o);
       if (t) {
         if (o.zone) this.exploser(o, t.point);
-        else if (t.effet !== false) J.fx.impact(t.point, dir.clone().negate(), o.m.c);
+        else {
+          J.fx.impact(t.point, dir.clone().negate(), o.m.c);
+          /* Balles farceuses : la balle repart vers un voisin. */
+          if (o.reb > 0 && t.o && J.pouvoirs.rebond(o, t)) { this.l.splice(i, 1); continue; }
+        }
         this.l.splice(i, 1);
         continue;
       }
       o.p.copy(b);
-      if (o.type === 'nova' || o.type === 'missile' || o.type === 'orbe') J.fx.part.emettre(o.p, _bx.set(rand(-1, 1), rand(-1, 1), rand(-1, 1)), o.m.c, 0.4, o.m.rond * 1.9, 0.05, { f: 1.4 });
+      if (o.m.rond && !['bave', 'gros'].includes(o.type)) J.fx.part.emettre(o.p, _bx.set(rand(-1, 1), rand(-1, 1), rand(-1, 1)), o.m.c, 0.4, o.m.rond * 1.9, 0.05, { f: 1.4 });
     }
     let nt = 0, nb = 0;
     const m = new Mat4(), q = new Quat(), s = v3(), Z = v3(0, 0, 1);
@@ -289,8 +294,9 @@ class Projectiles {
     [[this.traits, nt], [this.boules, nb]].forEach(([im, n]) => { im.count = n; im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; });
   }
   exploser(o, p) {
-    if (o.ami) { JEU.fx.explosion(p, o.zone / 5, o.type === 'nova' ? ['#ff9aea', '#ff3fd0', '#8a4fff'] : undefined); JEU.degatsZone(p, o.zone, o.deg, o.joueur); }
-    else { JEU.fx.explosion(p, o.zone / 6, ['#ff9ae0', '#ff3fae', '#8a45e6']); const d = p.distanceTo(JEU.cible()); if (d < o.zone) JEU.blesser(o.deg * (1 - (d / o.zone) * 0.6), p); }
+    if (o.type === 'graviton') { JEU.trous.push(new TrouNoir(p, o.deg)); return; }
+    if (o.ami) { JEU.fx.explosion(p, o.zone / 5, o.type === 'nova' ? ['#ff9aea', '#ff3fd0', '#8a4fff'] : undefined); JEU.degatsZone(p, o.zone, o.deg, o.joueur, o.src); }
+    else { JEU.fx.explosion(p, o.zone / 6, ['#ff9ae0', '#ff3fae', '#8a45e6']); const d = p.distanceTo(JEU.cible()); if (d < o.zone) JEU.blesser(o.deg * (1 - (d / o.zone) * 0.6), p); if (JEU.obj && JEU.obj.souffle) JEU.obj.souffle(p, o.deg); JEU.murs.forEach(m => { if (m.milieu(_i3).distanceTo(p) < o.zone + 1.5) m.blesser(o.deg * 1.5); }); }
   }
 }
 
@@ -318,7 +324,7 @@ class Butins {
       const o = this.l[i];
       o.t += dt;
       d.copy(c).sub(o.m.position);
-      const L = d.length(), aim = vol ? 34 : 5.5;
+      const L = d.length(), aim = vol ? 34 : 5.5 * (1 + 1.3 * J.pouv.aimant);
       if (o.t > 0.45 && L < aim && J.vivant) o.v.lerp(d.multiplyScalar((vol ? 95 : 17) / L), 1 - Math.exp(-9 * dt));
       else if (P) {
         P.haut(o.m.position, h);

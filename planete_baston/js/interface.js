@@ -6,6 +6,8 @@ const AMELIOS = [
   { id: 'arme0', nom: 'Sulfateuse Moulinette', icone: 'i-arme0', texte: 'Dégâts du plasma' },
   { id: 'arme1', nom: 'Pompe Bourrasque', icone: 'i-arme1', texte: 'Dégâts de près' },
   { id: 'arme2', nom: 'Lance-Nova', icone: 'i-arme2', texte: 'Dégâts des explosions' },
+  { id: 'arme3', nom: 'Sniper Aiguille', icone: 'i-arme3', texte: 'Dégâts du rayon' },
+  { id: 'arme4', nom: 'Trou noir de poche', icone: 'i-arme4', texte: 'Dégâts de l’implosion' },
   { id: 'bouclier', nom: 'Bouclier', icone: 'i-bouclier', texte: '+25 points par niveau' },
   { id: 'jet', nom: 'Sac-fusée', icone: 'i-jet', texte: 'Vol plus long' },
   { id: 'navette', nom: 'Navette', icone: 'i-navette', texte: 'Moteurs et canons' },
@@ -38,6 +40,10 @@ class Interface {
     $('#continuer').onclick = clic(() => { $('#fin').hidden = true; J.etat = 'pause'; J.reprendre(); });
     $('#recommencer').onclick = clic(() => { $('#fin').hidden = true; J.recommencer(); });
     $('#bpause').onclick = () => J.pause();
+    $('#bsurvie').onclick = clic(() => this.ouvrirSurvie()); $('#fermersurvie').onclick = clic(() => { $('#survie').hidden = true; });
+    $('#arenes').onclick = e => { const b = e.target.closest('button'); if (!b) return; Son.demarrer(); Son.jouer('clic'); $('#survie').hidden = true; J.lancerSurvie(b.dataset.p); };
+    $('#rejouer').onclick = clic(() => { $('#finsurvie').hidden = true; J.lancerSurvie(J.idSurvie); }); $('#finmenu').onclick = clic(() => { $('#finsurvie').hidden = true; J.versMenu(); });
+    $('#cartes').onclick = e => { const b = e.target.closest('button'); if (b) J.pouvoirs.prendre(+b.dataset.i); };
     $$('[data-onglet]').forEach(b => { b.onclick = clic(() => this.onglet(b.dataset.onglet)); });
     $$('[data-ouvre]').forEach(b => { b.onclick = clic(() => { this.ouvrirPause(b.dataset.ouvre, true); }); });
     $('#ameliorations').onclick = e => { const b = e.target.closest('button'); if (b && !b.disabled) J.ameliorer(b.dataset.id); };
@@ -64,21 +70,21 @@ class Interface {
   touches() {
     const k = c => Commandes.touche(c), dep = ['KeyW', 'KeyA', 'KeyS', 'KeyD'].map(k).join(' ');
     const L = Commandes.tactile
-      ? [['À pied', [['Pouce gauche', 'Marcher, loin = courir'], ['Glisser à droite', 'Regarder'], ['Saut maintenu', 'Sac-fusée'], ['Mur', 'Poser un mur'], ['Navette', 'Appeler la navette']]], ['En navette', [['Pouce gauche', 'Avancer, tourner'], ['Turbo', 'Pleine vitesse'], ['Viser', 'Missile guidé'], ['Saut', 'Sauter en planeur']]]]
-      : [['À pied', [[dep, 'Se déplacer'], ['Maj', 'Courir'], ['Espace', 'Sauter, puis maintenir pour le sac-fusée'], ['Clic gauche', 'Tirer'], ['Clic droit', 'Viser'], ['1 2 3', 'Changer d’arme'], [k('KeyR'), 'Recharger'], [k('KeyQ'), 'Dash'], [k('KeyF'), 'Poser un mur'], [k('KeyE'), 'Ouvrir, monter à bord'], [k('KeyV'), 'Appeler la navette'], ['P', 'Pause et atelier']]],
+      ? [['À pied', [['Pouce gauche', 'Marcher, loin = courir'], ['Glisser à droite', 'Regarder'], ['Saut maintenu', 'Sac-fusée'], ['Mur, Rampe, Tour', 'Construire'], ['Grappin', 'S’accrocher, attraper un ennemi'], ['Navette', 'Appeler la navette']]], ['En navette', [['Pouce gauche', 'Avancer, tourner'], ['Turbo', 'Pleine vitesse'], ['Viser', 'Missile guidé'], ['Saut', 'Sauter en planeur']]]]
+      : [['À pied', [[dep, 'Se déplacer'], ['Maj', 'Courir'], ['Espace', 'Sauter, puis maintenir pour le sac-fusée'], ['Clic gauche', 'Tirer'], ['Clic droit', 'Viser'], ['1 à 5', 'Changer d’arme'], [k('KeyR'), 'Recharger'], [k('KeyQ'), 'Dash'], [k('KeyC') + ' ou molette', 'Grappin'], [k('KeyF'), 'Mur'], [k('KeyG'), 'Rampe, maintenir pour enchaîner'], [k('KeyX'), 'Tour sous tes pieds'], [k('KeyT'), 'Choisir un pouvoir'], [k('KeyE'), 'Ouvrir, monter à bord'], [k('KeyV'), 'Appeler la navette'], ['P', 'Pause et atelier']]],
         ['En navette', [['Souris', 'Diriger'], [k('KeyW') + ' ' + k('KeyS'), 'Avancer, freiner'], ['Maj', 'Turbo'], ['Clic gauche', 'Canons'], ['Clic droit', 'Missile guidé'], [k('KeyE'), 'Atterrir'], ['Espace', 'Sauter en planeur']]]];
     $('#listetouches').innerHTML = L.map(([t, l]) => `<h3>${t}</h3>` + l.map(([a, b]) => `<div><span>${b}</span><kbd>${a}</kbd></div>`).join('')).join('');
-    this.aides = { pied: [[dep, 'Bouger'], ['Espace', 'Sauter, maintenir pour voler'], [k('KeyQ'), 'Dash'], [k('KeyF'), 'Mur']], navette: [['Maj', 'Turbo'], [k('KeyE'), 'Atterrir'], ['Espace', 'Sauter en planeur'], ['Clic droit', 'Missile']] };
+    this.aides = { pied: [[dep, 'Bouger'], ['Espace', 'Sauter, maintenir pour voler'], [k('KeyC'), 'Grappin'], [k('KeyF'), 'Mur'], [k('KeyG'), 'Rampe'], [k('KeyX'), 'Tour'], [k('KeyQ'), 'Dash']], navette: [['Maj', 'Turbo'], [k('KeyE'), 'Atterrir'], ['Espace', 'Sauter en planeur'], ['Clic droit', 'Missile']] };
     this.cache.aide = null;
   }
   onglet(n) {
     $$('[data-onglet]').forEach(b => b.setAttribute('aria-selected', b.dataset.onglet === n));
     $$('[data-page]').forEach(p => { p.hidden = p.dataset.page !== n; });
-    if (n === 'atelier') this.atelier();
+    if (n === 'atelier') this.atelier(); if (n === 'pouvoirs') this.pagePouvoirs();
   }
   ouvrirPause(onglet, depuisMenu) {
     this.depuisMenu = depuisMenu; $('#pause').hidden = false; $('#reprendre').textContent = depuisMenu ? 'Fermer' : 'Reprendre'; $('#quitter').hidden = !!depuisMenu;
-    $('[data-onglet=atelier]').hidden = !!depuisMenu; this.onglet(onglet); $('#pause .carte').focus({ preventScroll: true });
+    $('[data-onglet=atelier]').hidden = !!depuisMenu || !!JEU.survie; $('[data-onglet=pouvoirs]').hidden = !!depuisMenu; this.onglet(onglet); $('#pause .carte').focus({ preventScroll: true });
   }
   fermerPause() { $('#pause').hidden = true; }
   atelier() {
@@ -90,6 +96,27 @@ class Interface {
       return `<div><span style="color:${n < 0 ? '#8fa6de' : r.c}">${icone(a.icone)}</span><div><h3>${a.nom}</h3><p>${n < 0 ? 'À trouver dans un coffre' : `${r.nom}. ${a.texte}`}</p><div class="n">${[0, 1, 2, 3, 4].map(i => `<i style="${i <= n ? `background:${RARETES[i].c}` : ''}"></i>`).join('')}</div></div>${bouton}</div>`;
     }).join('');
   }
+  carte(p, n) { return `<svg><use href="#p-${p.id}"/></svg><h3>${p.nom}</h3><p>${p.t(n)}</p>`; }
+  choix(l, reste) {
+    $('#cartes').innerHTML = l.map((p, i) => { const n = p.fusion ? 1 : JEU.pouv[p.id] + 1; return `<button data-i="${i}" class="${p.fusion ? 'fusion' : ''}" style="--c:${p.c}"><kbd>${i + 1}</kbd>${this.carte(p, n)}<div class="n">${p.fusion ? '<em>Fusion</em>' : Array.from({ length: p.max }, (_, k) => `<i class="${k < n ? 'ok' : ''}"></i>`).join('')}</div></button>`; }).join('');
+    $('#choixpouvoir h2').textContent = reste > 1 ? `Choisis un pouvoir (${reste} en attente)` : 'Choisis un pouvoir'; $('#choixpouvoir').hidden = false;
+  }
+  fermerChoix() { $('#choixpouvoir').hidden = true; }
+  pagePouvoirs() {
+    const P = JEU.pouv, l = [...FUSIONS, ...POUVOIRS].filter(p => P[p.id]), nom = id => POUVOIRS.find(p => p.id === id).nom;
+    $('#mespouvoirs').innerHTML = l.length ? l.map(p => `<div style="--c:${p.c}" class="${p.faut ? 'fusion' : ''}">${this.carte(p, P[p.id])}${p.max ? `<div class="n">${Array.from({ length: p.max }, (_, k) => `<i class="${k < P[p.id] ? 'ok' : ''}"></i>`).join('')}</div>` : ''}</div>`).join('') : '<p>Aucun pouvoir pour l’instant. Bats des Grignoteurs pour monter de niveau.</p>';
+    $('#fusions').innerHTML = FUSIONS.filter(f => !P[f.id]).map(f => `<li><b>${f.nom}</b><span>${f.faut.map(k => `<i class="${P[k] ? 'ok' : ''}">${nom(k)}</i>`).join(' + ')}</span></li>`).join('');
+  }
+  ouvrirSurvie() {
+    $('#arenes').innerHTML = PLANETES.map(p => { const a = JEU.records[p.id]; return `<button data-p="${p.id}" style="--a:${p.sol};--b:${p.merCol[1]}"><i></i><b>${p.nom}</b><span>${a ? `${a.score} pts, vague ${a.vague}` : 'Pas encore de record'}</span></button>`; }).join('');
+    $('#survie').hidden = false; $('#survie .carte').focus({ preventScroll: true });
+  }
+  bilanSurvie(S, s, n) {
+    $('#finsurvie h1').textContent = n.mieux ? 'Nouveau record' : 'Partie terminée'; $('#finsurvie .grand').textContent = S.score; $('#finsurvie .sous').textContent = n.mieux ? (n.avant ? `Ancien record sur ${S.P.nom} : ${n.avant}` : `Premier score sur ${S.P.nom}`) : `Record sur ${S.P.nom} : ${n.avant}`;
+    $('#bilansurvie').innerHTML = [['Vague atteinte', S.vague], ['Ennemis vaincus', s.kills], ['Meilleur combo', '×' + (s.combo || 0)], ['Temps', `${Math.floor(s.temps / 60)} min ${Math.floor(s.temps % 60)} s`]].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
+    const l = [...FUSIONS, ...POUVOIRS].filter(p => JEU.pouv[p.id]); $('#finpouvs').innerHTML = l.map(p => `<span style="color:${p.c}" title="${p.nom}"><svg><use href="#p-${p.id}"/></svg></span>`).join(''); $('#finsurvie').hidden = false; $('#finsurvie .carte').focus({ preventScroll: true });
+  }
+  titre(t) { const e = $('#titre'); e.textContent = t; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); }
   bilan(s) {
     const m = Math.floor(s.temps / 60), l = [['Temps de jeu', `${m} min`], ['Ennemis vaincus', s.kills], ['Tirs critiques', s.crits], ['Anneaux turbo', s.anneaux], ['Planètes libres', `${JEU.nbLibres()} sur 5`], ['Coffres ouverts', s.coffres], ['Murs posés', s.murs], ['Chutes au combat', s.morts]];
     $('#bilan').innerHTML = l.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
@@ -122,7 +149,8 @@ class Interface {
     /* Vie, munitions. */
     const bm = J.bouclierMax(), ec = (c, v, f) => this.ecrire(c, v, f), S = (s, k) => { $(s).style.transform = `scaleX(${k})`; };
     ec('s', Math.ceil(J.bouclier), v => { S('.s i', v / bm); $('.s b').textContent = v; }); ec('bm', bm, () => { this.cache.s = null; });
-    ec('v', Math.ceil(J.pv), v => { S('.v i', v / 100); $('.v b').textContent = v; $('.v').classList.toggle('bas', v < 31); });
+    const pm = J.pvMax(); ec('pm', pm, () => { this.cache.v = null; }); ec('v', Math.ceil(J.pv), v => { S('.v i', v / pm); $('.v b').textContent = v; $('.v').classList.toggle('bas', v < 31); });
+    ec('xp', J.survie ? -1 : Math.round(J.xp / xpPour(J.niveau) * 60), v => S('.x i', v < 0 ? 0 : v / 60)); ec('ni', J.niveau, v => { $('.x b').textContent = v + 1; });
     ec('c', Math.round(j.carb * 40), v => S('.j i', clamp(v / 40)));
     ec('g', J.gemmes, v => { $('.g b').textContent = v; }); ec('m', J.mats, v => { $('.m b').textContent = v; });
     this.slots.forEach((s, i) => {
@@ -131,6 +159,11 @@ class Interface {
       ec('sb' + i, n < 0 ? '' : ARMES[i].chargeur ? (j.etats[i].recharge > 0 && i === j.arme ? '…' : j.etats[i].balles) : `${Math.round((1 - j.etats[i].chauffe) * 20) * 5}`, v => { s.querySelector('b').textContent = v; });
     });
     if (vol) { ec('vt', Math.round(J.navette.v.length() / 2) * 2, v => { $('#vitesse').textContent = v; }); ec('ms', J.navette.missiles, v => $$('#missiles svg').forEach((s, i) => s.classList.toggle('non', i >= v))); }
+
+    ec('dus', J.pouvoirs.dus > 0 && !J.survie, v => $('#pret').classList.toggle('on', v)); ec('sc', J.survie ? J.survie.score : -1, v => { $('#score').textContent = v < 0 ? '' : v; });
+    ec('pv', JSON.stringify(J.pouv), () => { $('#pouvs').innerHTML = [...FUSIONS, ...POUVOIRS].filter(p => J.pouv[p.id]).map(p => `<span style="color:${p.c}"><svg><use href="#p-${p.id}"/></svg>${J.pouv[p.id] > 1 ? J.pouv[p.id] : ''}</span>`).join(''); });
+    const co = J.pouvoirs.combo; ec('co', co.n > 1 ? co.n : 0, v => { const c = $('#combo'); c.classList.toggle('on', v > 0); if (v) { c.querySelector('b').textContent = '×' + v; const m = J.pouvoirs.multCombo(); c.querySelector('span').textContent = m > 1 ? `Bonus ×${String(m).replace('.', ',')}` : 'K.-O. à la suite'; c.classList.remove('saute'); void c.offsetWidth; c.classList.add('saute'); } }); if (co.n > 1) $('#combo i').style.transform = `scaleX(${clamp(co.t / 4.5)})`;
+    ec('lu', !vol ? Math.round((j.lunette || 0) * 20) : 0, v => { $('#lunette').style.opacity = v / 20; }); if (J.temps > (this.tCroc || 0)) { this.tCroc = J.temps + 0.12; this.cibleCroc = !vol && !j.grap && j.grapDelai <= 0 && J.vivant && !!j.cibleGrappin(); } ec('gp', vol ? 0 : j.grap ? 2 : this.cibleCroc ? 3 : 1, v => { $('#croc').className = ['off', 'attend', 'tendu', ''][v]; });
 
     /* Viseur. */
     const V = $('#viseur'), a = ARMES[j.arme];
@@ -142,7 +175,7 @@ class Interface {
     /* Nombres de dégâts, barres de vie, provenance des coups. */
     for (const o of this.nb) if (o.t > 0) { o.t -= dt; o.s = amorti(o.s, 1, 14, dt); if (o.t <= 0) { o.e.style.display = 'none'; continue; } const p = this.projeter(o.p), y = (0.85 - o.t) * 46; o.e.style.transform = `translate(${p.x + o.dx}px,${p.y - y - 26}px) translate(-50%,-50%) scale(${o.s})`; o.e.style.opacity = p.der ? 0 : clamp(o.t * 4); }
     let nb = 0;
-    for (const x of [...J.ennemis, ...J.foreuses]) { if (x.mort || x.vu <= 0 || nb >= 10) continue; const f = x instanceof Foreuse, p = this.projeter(x.centre(_i1).addScaledVector(x.up, f ? 6.5 : x.e.r * 1.25 + 0.75)); if (p.der) continue; const b = this.barres[nb++]; b.style.display = ''; b.style.transform = `translate(${p.x}px,${p.y}px)${f ? ' scale(1.9,1.3)' : ''}`; b.firstChild.style.transform = `scaleX(${clamp(x.pv / x.max)})`; }
+    for (const x of [...J.ennemis, ...J.foreuses]) { if (x.mort || x.vu <= 0 || nb >= 10 || x.type === 'ver') continue; const f = x instanceof Foreuse, p = this.projeter(x.centre(_i1).addScaledVector(x.up, f ? 6.5 : x.e.r * 1.25 + 0.75)); if (p.der) continue; const b = this.barres[nb++]; b.style.display = ''; b.style.transform = `translate(${p.x}px,${p.y}px)${f ? ' scale(1.9,1.3)' : ''}`; b.firstChild.style.transform = `scaleX(${clamp(x.pv / x.max)})`; }
     for (; nb < 10; nb++) this.barres[nb].style.display = 'none';
     for (const d of this.dirs) if (d.t > 0) { d.t -= dt * 1.1; const l = _i1.copy(d.p).sub(J.cible()).applyQuaternion(_iq.copy(J.cam.quaternion).invert()), an = Math.atan2(l.x, -l.z + l.y * 0.3); d.e.style.transform = `rotate(${an}rad) translateY(-96px)`; d.e.style.opacity = clamp(d.t * 1.6); }
 
@@ -166,7 +199,7 @@ class Interface {
     ec('mi', m.t + '|' + m.s + '|' + m.n + '/' + m.max, () => { $('#mission h2').textContent = m.t; $('#mission p').textContent = m.s; $('#pips').innerHTML = Array.from({ length: m.max }, (_, i) => `<i class="${i < m.n ? 'ok' : ''}"></i>`).join(''); });
     const inv = J.invite;
     ec('in', inv ? inv.k + inv.t : '', () => { $('#invite').classList.toggle('on', !!inv); document.body.classList.toggle('action', !!inv && inv.k === 'KeyE'); if (inv) { $('#invite kbd').textContent = inv.k === 'Space' ? 'Espace' : Commandes.touche(inv.k); $('#invite span').textContent = inv.t; } });
-    const B = J.boss, bb = B && !B.mort && B.etat !== 'dort'; ec('bb', bb, v => { $('#barreboss').classList.toggle('on', !!v); $('#barreboss h3').textContent = v ? B.e.nom : ''; }); if (bb) ec('bp', Math.ceil((B.pv / B.max) * 300), v => S('#barreboss i', v / 300));
+    const B = J.vedette(), bb = !!B; ec('bb', B ? B.e.nom : '', v => { $('#barreboss').classList.toggle('on', !!v); $('#barreboss').classList.toggle('ami', !!v && !!B.ami); $('#barreboss h3').textContent = v; }); if (bb) ec('bp', Math.ceil((B.pv / B.max) * 300), v => S('#barreboss i', v / 300));
     this.ann -= dt; if (this.ann < 0 && this.ann > -1) { $('#annonce').classList.remove('on'); this.ann = -2; }
     ec('aide', J.mode, v => { $('#aide').innerHTML = this.aides[v].map(([a, b]) => `<div><kbd>${a}</kbd>${b}</div>`).join(''); this.tAide = 16; $('#aide').classList.remove('off'); });
     this.tAide -= dt; ec('ao', this.tAide < 0, v => $('#aide').classList.toggle('off', v));
@@ -188,9 +221,10 @@ class Interface {
       else { t.copy(p).sub(J.cible()); L = t.length(); t.multiplyScalar(1 / (L || 1)); }
       const l = Math.min(L / portee, 0.93) * R; return [t.dot(d) * l, -t.dot(f) * l, L > portee];
     };
+    if (J.survie) { const [x, y] = pos(J.survie.zone.pos), z = J.survie.zone.r / portee * R; c.save(); c.beginPath(); c.arc(0, 0, R - 3, 0, TAU); c.clip(); c.strokeStyle = '#b79aff'; c.lineWidth = 5; c.beginPath(); c.arc(x, y, z, 0, TAU); c.stroke(); c.restore(); }
     const pt = (p, coul, r, cache) => { const [x, y, loin] = pos(p); if (loin && cache) return; c.fillStyle = coul; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); c.lineWidth = 2; c.strokeStyle = 'rgba(8,18,60,.8)'; c.stroke(); };
     J.coffres.forEach(k => { if (!k.ouvert) pt(k.pos, '#ffd23d', 7, true); });
-    J.ennemis.forEach(e => pt(e.pos, '#ff4b5c', e.type === 'costaud' ? 9 : 6, true));
+    J.ennemis.forEach(e => pt(e.pos, e.type === 'ver' || e.champion ? '#ff9a3a' : '#ff4b5c', e.type === 'ver' || e.champion ? 13 : e.type === 'costaud' ? 9 : 6, true));
     J.foreuses.forEach(o => { if (!o.mort) { const [x, y] = pos(o.pos); c.fillStyle = '#ff3fae'; c.beginPath(); c.moveTo(x, y - 13); c.lineTo(x + 11, y + 8); c.lineTo(x - 11, y + 8); c.fill(); c.stroke(); } });
     if (J.boss && !J.boss.mort) pt(J.boss.pos, '#ff3fae', 15);
     if (!P) J.planetes.forEach(o => pt(o.pos, o.def.sol, 11));

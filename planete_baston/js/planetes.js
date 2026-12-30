@@ -12,40 +12,40 @@ const PLANETES = [
     ennemis: ['grunt', 'grunt', 'grunt', 'kamikaze'],
   },
   {
-    id: 'ambrelune', nom: 'Ambrelune', devise: 'Canyons et cactus géants', pos: [1050, 180, 580], R: 102, graine: 23,
+    id: 'ambrelune', mission: 'ver', nom: 'Ambrelune', devise: 'Canyons et cactus géants', pos: [1050, 180, 580], R: 102, graine: 23,
     relief: { amp: 11, f: 1.25, marche: 5.2, terrasse: 0.95, crete: 0 }, mer: -6.2, eau: 'eau',
     merCol: ['#5ff0cf', '#1597a8'], ciel: ['#2f8fe8', '#ffdca0', '#fff0c0'], sol: '#f0a94e',
     sol4: { bas: '#f2b45a', bas2: '#ffcf78', haut: '#ea8d45', rive: '#8fce4a', roche: '#d9693a', roche2: '#a8432f', chemin: '#ffe3a3', fond: '#3aa893' },
     cime: 8, herbe: ['#c9962f', '#f7dc79', 0.22], fleurs: ['#ff5f7f', '#ffffff', '#ffe14d'],
     decor: [['cactus', 170], ['rocherRouge', 110], ['arche', 9], ['palmier', 60], ['champi', 10], ['pyramide', 3]], foret: 0.2,
-    ennemis: ['grunt', 'kamikaze', 'kamikaze', 'drone', 'grunt'],
+    ennemis: ['grunt', 'kamikaze', 'tireur', 'drone', 'grunt'],
   },
   {
-    id: 'givrale', nom: 'Givrale', devise: 'Neige, cristaux et igloos', pos: [-890, 340, 860], R: 106, graine: 37,
+    id: 'givrale', mission: 'phares', nom: 'Givrale', devise: 'Neige, cristaux et igloos', pos: [-890, 340, 860], R: 106, graine: 37,
     relief: { amp: 9, f: 1.2, marche: 4, terrasse: 0.6, crete: 9 }, mer: -2.6, eau: 'eau',
     merCol: ['#a8f4ff', '#3a9be0'], ciel: ['#3b7fe0', '#d6f3ff', '#ffffff'], sol: '#e6f4ff',
     sol4: { bas: '#dff0fb', bas2: '#ffffff', haut: '#cfe6fb', rive: '#9fdcf5', roche: '#7d93b8', roche2: '#5a6f9c', chemin: '#b9d0e6', fond: '#4aa6d8' },
     cime: 9, herbe: ['#9fd0e8', '#ffffff', 0.16], fleurs: ['#7ae7ff', '#c9b4ff', '#ffffff'],
     decor: [['sapinNeige', 240], ['cristal', 80], ['rocherNeige', 80], ['champi', 10], ['igloo', 10]], foret: 0.45,
-    ennemis: ['grunt', 'grunt', 'drone', 'costaud', 'drone'],
+    ennemis: ['grunt', 'drone', 'tireur', 'costaud', 'drone'],
   },
   {
-    id: 'sucrelin', nom: 'Sucrelin', devise: 'Sucettes et lac de grenadine', pos: [-760, -260, -970], R: 96, graine: 53,
+    id: 'sucrelin', mission: 'gateau', nom: 'Sucrelin', devise: 'Sucettes et lac de grenadine', pos: [-760, -260, -970], R: 96, graine: 53,
     relief: { amp: 8, f: 1.35, marche: 3, terrasse: 0.4, crete: 0 }, mer: -1.6, eau: 'eau',
     merCol: ['#ff9ac0', '#e2447f'], ciel: ['#4fa6f5', '#ffd3e6', '#fff4d6'], sol: '#ffa9cf',
     sol4: { bas: '#ff9cc8', bas2: '#ffc6df', haut: '#fff1dc', rive: '#fff3d0', roche: '#b06a45', roche2: '#7c4630', chemin: '#ffe9b8', fond: '#d5487c' },
     cime: 5.5, herbe: ['#4fd6b0', '#c9ffe4', 0.75], fleurs: ['#ffffff', '#ffe14d', '#7ad7ff'],
     decor: [['sucette', 130], ['canne', 80], ['guimauve', 110], ['donut', 26], ['champi', 14], ['painEpice', 9], ['glace', 24]], foret: 0.3,
-    ennemis: ['kamikaze', 'kamikaze', 'grunt', 'drone', 'costaud'],
+    ennemis: ['kamikaze', 'bouclier', 'grunt', 'kamikaze', 'costaud'],
   },
   {
-    id: 'fournaise', nom: 'Fournaise', devise: 'Volcans et rivières de lave', pos: [1000, -120, -1080], R: 116, graine: 71,
+    id: 'fournaise', mission: 'champions', nom: 'Fournaise', devise: 'Volcans et rivières de lave', pos: [1000, -120, -1080], R: 116, graine: 71,
     relief: { amp: 9.5, f: 1.3, marche: 4.4, terrasse: 0.7, crete: 6 }, mer: -1.9, eau: 'lave', volcans: 3,
     merCol: ['#ffd23d', '#ff4a12'], ciel: ['#7a2f4e', '#ff9a5c', '#ffe0a0'], sol: '#5b4048', veine: ['#ff5a1a', 0.5],
     sol4: { bas: '#5d434d', bas2: '#7a5553', haut: '#3f3440', rive: '#2e2229', roche: '#4a3a48', roche2: '#2f2735', chemin: '#a0705a', fond: '#ff5a14' },
     cime: 7, herbe: ['#a33a26', '#ff9b45', 0.1], fleurs: ['#ff9b45', '#ffd23d', '#ff5a3a'],
     decor: [['arbreBrule', 130], ['rocheLave', 150], ['champi', 10], ['forge', 8], ['cristalFeu', 60]], foret: 0.25,
-    ennemis: ['costaud', 'grunt', 'grunt', 'drone', 'kamikaze', 'kamikaze'],
+    ennemis: ['bouclier', 'grunt', 'tireur', 'drone', 'kamikaze', 'kamikaze'],
   },
   {
     id: 'necroz', nom: 'Nécroz', devise: 'Le repaire de Goinfrax', pos: [80, 630, 2110], R: 92, graine: 97, boss: true,
@@ -362,7 +362,7 @@ class Planete {
     this.groupe = new THREE.Group();
     this.groupe.position.copy(this.pos);
     this.decors = []; this.especes = []; this.foreuses = []; this.coffres = [];
-    this.libre = false; this.temp = v3();
+    this.libre = false; this.temp = v3(); this.maree = 0;
     const r = alea(def.graine * 7 + 1);
     this.alea = r;
 
@@ -440,11 +440,11 @@ class Planete {
     return k;
   }
   /* Rayon du sol sur lequel on marche (on patauge dans l'eau peu profonde). */
-  sol(d) { return this.R + Math.max(this.relief(d), this.mer - 0.75); }
+  sol(d) { return this.R + Math.max(this.relief(d), this.mer + this.maree - 0.75); }
   altitude(p) { this.temp.copy(p).sub(this.pos); const r = this.temp.length(); return r - this.sol(this.temp.multiplyScalar(1 / r)); }
   haut(p, s) { return s.copy(p).sub(this.pos).normalize(); }
   point(d, h = 0, s = v3()) { return s.copy(d).multiplyScalar(this.sol(d) + h).add(this.pos); }
-  mouille(d) { return this.relief(d) < this.mer - 0.15; }
+  mouille(d) { return this.relief(d) < this.mer + this.maree - 0.15; }
   pente(d) {
     const t = tangenteFixe(d), u = v3().crossVectors(d, t), h = this.relief(d);
     return Math.max(Math.abs(this.relief(glisser(d, t, 1.4, this.R)) - h), Math.abs(this.relief(glisser(d, u, 1.4, this.R)) - h)) / 1.4;

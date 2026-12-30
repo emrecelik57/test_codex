@@ -10,11 +10,28 @@ La progression est gardée dans le navigateur.
 
 ## But du jeu
 
-1. Sur chaque planète, détruire les trois foreuses des Grignoteurs.
-2. Avec trois planètes libérées, le bouclier de Nécroz tombe.
-3. Aller y battre Goinfrax.
+### Campagne
 
-Les coffres donnent les deux autres armes, puis des améliorations. Les cristaux s'échangent dans l'atelier (touche P).
+Chaque planète a sa mission. Avec trois planètes libérées, le bouclier de Nécroz tombe et on peut aller battre Goinfrax.
+
+| Planète | Mission |
+| --- | --- |
+| Verdane | Détruire trois foreuses |
+| Ambrelune | Vaincre le ver des dunes, qui bondit puis serpente en surface |
+| Givrale | Rallumer douze phares volants contre la montre, au grappin |
+| Sucrelin | Défendre le Grand Gâteau pendant cinq vagues |
+| Fournaise | Battre trois champions pendant que la lave monte et descend |
+| Nécroz | Battre Goinfrax |
+
+Les coffres donnent les quatre autres armes, puis des améliorations. Les cristaux s'échangent dans l'atelier (touche P).
+
+### Pouvoirs
+
+Chaque ennemi vaincu donne de l'expérience, et enchaîner les K.-O. la multiplie. À chaque niveau, on choisit un pouvoir parmi trois : il y en a 18, et cinq couples débloquent une fusion.
+
+### Survie
+
+Des vagues sans fin sur la planète de son choix, avec une zone qui se déplace, un pouvoir après chaque vague, un largage toutes les deux vagues et un champion ou le ver toutes les cinq. Le meilleur score est gardé pour chaque planète. La campagne n'est pas touchée.
 
 ## Commandes
 
@@ -24,13 +41,17 @@ Les coffres donnent les deux autres armes, puis des améliorations. Les cristaux
 | Courir | Maj | Avancer, freiner | Z, S |
 | Sauter, puis sac-fusée | Espace | Turbo | Maj |
 | Tirer, viser | Clic gauche, clic droit | Canons | Clic gauche |
-| Changer d'arme | 1 2 3 ou molette | Missile guidé | Clic droit |
+| Changer d'arme | 1 à 5 ou molette | Missile guidé | Clic droit |
 | Recharger | R | Atterrir | E |
 | Dash | A | Sauter en planeur | Espace |
-| Poser un mur | F | | |
+| Grappin | C ou clic molette | | |
+| Mur, rampe, tour | F, G, X | | |
+| Choisir un pouvoir | T, puis 1 2 3 | | |
 | Ouvrir, monter à bord | E | | |
 | Appeler la navette | V | | |
 | Pause et atelier | P | | |
+
+En gardant G appuyé, les rampes s'enchaînent. Le grappin ramène les petits ennemis, arrache les boucliers et tire le joueur vers le décor ou les gros ennemis.
 
 Les touches suivent leur position sur le clavier : sur un clavier QWERTY, ce sont W A S D. Sur téléphone et tablette, des commandes tactiles s'affichent.
 
@@ -42,12 +63,15 @@ Les touches suivent leur position sur le clavier : sur un clavier QWERTY, ce son
 | `js/planetes.js` | Les six planètes, leur décor, l'herbe et le ciel |
 | `js/modeles.js` | Personnages, armes, navette, ennemis, boss |
 | `js/effets.js` | Rendu, particules, projectiles, butin |
+| `js/construction.js` | Murs, rampes, tours, câble du grappin, trou noir |
+| `js/pouvoirs.js` | Pouvoirs, fusions, expérience, combo |
 | `js/ennemis.js` | Comportement des ennemis, du boss et des soucoupes |
-| `js/joueur.js` | Armes, personnage, pilotage de la navette |
+| `js/missions.js` | Mission de chaque planète, survie, zone, largages |
+| `js/joueur.js` | Armes, grappin, construction, pilotage de la navette |
 | `js/commandes.js` | Clavier, souris, tactile |
 | `js/interface.js` | Affichage, atelier, radar |
 | `js/son.js` | Sons et musique, générés par le code |
-| `js/jeu.js` | Boucle de jeu, missions, sauvegarde |
+| `js/jeu.js` | Boucle de jeu, collisions des tirs, sauvegarde |
 | `js/three.min.js` | Three.js 0.160.1 (licence MIT) |
 
-Pour ajouter une planète ou une tenue, partir de `PLANETES` dans `js/planetes.js` et de `TENUES` dans `js/modeles.js`.
+Pour ajouter du contenu, partir de `PLANETES` dans `js/planetes.js`, de `TENUES` dans `js/modeles.js`, de `POUVOIRS` et `FUSIONS` dans `js/pouvoirs.js`.

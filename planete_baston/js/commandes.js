@@ -12,7 +12,9 @@ const Commandes = {
     addEventListener('keydown', e => {
       if (e.target.closest && e.target.closest('input,select')) return;
       if (e.code === 'Escape' || e.key === 'p' || e.key === 'P') { if (JEU.etat === 'jeu' && !this.verrou) JEU.pause(); else if (JEU.etat === 'pause' && !e.repeat && e.code !== 'Escape') JEU.reprendre(); else if (e.code !== 'Escape' && actif()) JEU.pause(); return; }
+      if (JEU.etat === 'choix') { JEU.pouvoirs.touche(e); return; }
       if (!actif()) return;
+      if (e.code === 'KeyT' && !e.repeat) { JEU.pouvoirs.proposer(true); return; }
       if (['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code) || (e.code.startsWith('Key') && !e.ctrlKey && !e.metaKey)) e.preventDefault();
       if (!e.repeat) this.appuis.add(e.code);
       this.t.add(e.code);
@@ -24,7 +26,7 @@ const Commandes = {
       if (!actif() || this.tactile) return;
       e.preventDefault();
       if (!this.verrou) { if (!this.sansVerrou) { this.capturer(); return; } if (this.refus < 3) this.capturer(); }
-      if (e.button === 0) this.g = this.gA = true; if (e.button === 2) this.d = this.dA = true;
+      if (e.button === 0) this.g = this.gA = true; if (e.button === 1) this.mA = true; if (e.button === 2) this.d = this.dA = true;
     });
     addEventListener('mouseup', e => { if (e.button === 0) this.g = false; if (e.button === 2) this.d = false; });
     addEventListener('mousemove', e => {
@@ -71,14 +73,14 @@ const Commandes = {
     let dx = this.sx * k, dy = this.sy * k * iv;
     if (this.sansVerrou && this.survol && !this.tactile) { const s = this.survol, bord = v => Math.sign(v) * Math.max(0, Math.abs(v) - 0.72) / 0.28; dx += bord(s.x) * 2.6 * dt; dy += bord(s.y) * 1.5 * dt * iv; }
     let arme = -1;
-    ['Digit1', 'Digit2', 'Digit3'].forEach((c, i) => { if (A(c) || A('Numpad' + (i + 1))) arme = i; });
+    ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'].forEach((c, i) => { if (A(c) || A('Numpad' + (i + 1))) arme = i; });
     const C = {
       x: clamp(x, -1, 1), z: clamp(z, -1, 1), dx, dy,
       tir: this.g || !!b.tir, tirAppuye: this.gA || !!ba.tir, vise: this.d || !!b.vise, viseAppuye: this.dA || !!ba.vise,
       saut: T('Space') || !!b.saut, sautAppuye: A('Space') || !!ba.saut, court: T('ShiftLeft') || T('ShiftRight') || !!b.turbo || (this.tactile && j.fond),
-      dash: A('KeyQ') || !!ba.dash, mur: A('KeyF') || !!ba.mur, action: A('KeyE') || !!ba.action, recharge: A('KeyR'), appel: A('KeyV') || !!ba.appel, arme, tourneArme: this.molette || (ba.arme ? 1 : 0),
+      dash: A('KeyQ') || !!ba.dash, mur: T('KeyF') || !!b.mur, rampe: T('KeyG') || !!b.rampe, tour: A('KeyX') || !!ba.tour, grappin: A('KeyC') || this.mA || !!ba.grappin, action: A('KeyE') || !!ba.action, recharge: A('KeyR'), appel: A('KeyV') || !!ba.appel, arme, tourneArme: this.molette || (ba.arme ? 1 : 0),
     };
-    this.sx = this.sy = this.molette = 0; this.gA = this.dA = false; this.appuis.clear(); this.btnA = {};
+    this.sx = this.sy = this.molette = 0; this.gA = this.dA = this.mA = false; this.appuis.clear(); this.btnA = {};
     return C;
   },
 

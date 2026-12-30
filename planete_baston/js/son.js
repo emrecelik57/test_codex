@@ -111,6 +111,18 @@ const Son = {
       case 'arme': B(0.05, 0.18 * v, 2600, 1200, { type: 'bandpass' }); N('square', 300, 380, 0.05, 0.06 * v); break;
       case 'vide': N('square', 170, 130, 0.07, 0.09 * v); break;
       case 'surchauffe': B(0.8, 0.26 * v, 4600, 700, { type: 'highpass' }); N('sawtooth', 440, 110, 0.5, 0.1 * v); break;
+      case 'rayon': N('sawtooth', 2400 * r, 160, 0.26, 0.2 * v); N('sine', 900, 60, 0.3, 0.42 * v); B(0.4, 0.3 * v, 7000, 500, { type: 'highpass' }); break;
+      case 'graviton': N('sine', 90, 480, 0.3, 0.4 * v); N('triangle', 700, 90, 0.35, 0.2 * v); break;
+      case 'aspire': N('sawtooth', 60, 220, 2.5, 0.16 * v, { att: 0.3 }); N('sine', 40, 130, 2.6, 0.4 * v, { att: 0.2 }); B(2.5, 0.22 * v, 300, 2600, { type: 'bandpass' }); break;
+      case 'grappin': B(0.16, 0.3 * v, 1200, 5200, { type: 'bandpass' }); N('square', 500, 1500, 0.12, 0.08 * v); break;
+      case 'accroche': N('square', 1250, 620, 0.07, 0.13 * v); N('triangle', 300, 900, 0.22, 0.16 * v); break;
+      case 'eclair': B(0.14, 0.34 * v, 9000, 2200, { type: 'highpass' }); N('sawtooth', 1700 * r, 300, 0.1, 0.09 * v); break;
+      case 'gel': [1568, 2093, 2637].forEach((f, i) => N('sine', f, f * 0.98, 0.25, 0.08 * v, { t: this.ctx.currentTime + i * 0.03 })); break;
+      case 'visee': N('sine', 1500, 1900, 0.9, 0.07 * v); break;
+      case 'pare': N('square', 900 * r, 700, 0.06, 0.1 * v); N('triangle', 1800, 1500, 0.09, 0.08 * v); break;
+      case 'niveau': [523, 659, 784, 1046, 1318].forEach((f, i) => { N('triangle', f, f, 0.32, 0.2 * v, { t: this.ctx.currentTime + i * 0.06 }); }); break;
+      case 'combo': N('triangle', 660 * v, 990 * v, 0.12, 0.14); break;
+      case 'phare': N('sine', 523 * v, 523 * v, 0.5, 0.24); N('triangle', 1046 * v, 1046 * v, 0.6, 0.12); break;
       case 'clic': N('sine', 660, 880, 0.06, 0.11 * v); break;
       case 'non': N('square', 190, 140, 0.16, 0.08 * v); break;
       case 'achat': [659, 880, 1318].forEach((f, i) => N('triangle', f, f, 0.2, 0.15 * v, { t: this.ctx.currentTime + i * 0.055 })); break;

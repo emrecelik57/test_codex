@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Planète Baston</title>
-<meta name="claude:search" content="Jeu de tir 3D en français, au style cartoon coloré. On court sur de petites planètes rondes, on pilote une navette de l'une à l'autre et on tire avec une sulfateuse à plasma. Six planètes, des foreuses à détruire, des coffres, des murs à poser, des soucoupes et un boss final. Third-person space shooter, planet hopping, minigun, jetpack, spaceship.">
+<meta name="claude:search" content="Jeu de tir 3D en français, au style cartoon coloré. On court sur de petites planètes rondes, on pilote une navette de l'une à l'autre et on tire avec une sulfateuse à plasma. Six planètes avec chacune sa mission, cinq armes, un grappin, des murs, rampes et tours à construire, 18 pouvoirs à combiner, un boss final et un mode survie par vagues avec records. Third-person space shooter, planet hopping, minigun, grappling hook, building, roguelite powers, wave survival, jetpack, spaceship.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Rubik:wght@500;700;800&display=swap">
@@ -25,6 +25,35 @@
   <symbol id="i-arme0" viewBox="0 0 64 30"><path d="M2 9h6l3-3h15v4h5V7h4v3h26v2.5H35v1.800h26v2.400H35v1.800h26V21H35v3h-4v-3h-5l-2 7h-6l1-7h-5v6H8v-6l-6-3z"/></symbol>
   <symbol id="i-arme1" viewBox="0 0 64 30"><path d="M2 14l12-5h14V7h34v4H50v1h12v4H48v3H32v-2h-6l-3 9h-6l2-8-6 .5L4 24z"/></symbol>
   <symbol id="i-arme2" viewBox="0 0 64 30"><path d="M3 5l7 3h32l5-4h14v18H47l-5-4H31l-2 8h-6l1-8h-6l-2 7h-5l1-7-9 3z"/><circle cx="54" cy="13" r="5" fill="#fff"/></symbol>
+  <symbol id="i-arme3" viewBox="0 0 64 30"><path d="M2 12l12-3h16V6h3V3h14v5h-3v2h17v4H34v3h-6l-2 8h-6l1-7h-5L4 22z"/></symbol>
+  <symbol id="i-arme4" viewBox="0 0 64 30"><path fill-rule="evenodd" d="M4 10h20l6-4 6 5a13 13 0 0122-3l-5 4a7 7 0 100 7l5 4a13 13 0 01-22-3l-8 2-2 7h-6l1-7h-6l-2 6H8l1-7-5-2z"/><circle cx="48" cy="15" r="4"/></symbol>
+  <symbol id="i-phare" viewBox="0 0 24 24"><path d="M12 3l5 8-5 10-5-10z"/><path d="M2 12c0 3 4 5 10 5s10-2 10-5" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+  <symbol id="i-gateau" viewBox="0 0 24 24"><path d="M11 1h2v5h-2zM7 7h10v5H7zM4 13h16v4H4zM2 18h20v4H2z"/></symbol>
+  <symbol id="i-zone" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-etoile" viewBox="0 0 24 24"><path d="M12 1l3.300 7.300 8 .8-6 5.300 1.800 7.900L12 18.200l-7.100 4.100 1.800-7.900-6-5.300 8-.8z"/></symbol>
+  <symbol id="p-ricochet" viewBox="0 0 24 24"><path d="M2 20l6-11 5 7 6-11M14 4.500h6v6" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/></symbol>
+  <symbol id="p-foudre" viewBox="0 0 24 24"><path d="M14 1L4 14h6l-2 9 12-14h-7z"/></symbol>
+  <symbol id="p-feu" viewBox="0 0 24 24"><path d="M13 1c1 4 6.500 6.500 6.500 13a7.500 7.500 0 01-15 0c0-3.500 2-5 2.500-8 2 1 2.500 2.500 2.500 4 2-2 4-5 3.500-9z"/></symbol>
+  <symbol id="p-givre" viewBox="0 0 24 24"><path d="M12 1.500v21M3 6.800l18 10.400M21 6.800L3 17.200M9 3.500l3 3 3-3M9 20.500l3-3 3 3" fill="none" stroke="currentColor" stroke-width="2.400"/></symbol>
+  <symbol id="p-boum" viewBox="0 0 24 24"><path d="M12 1l2.600 6L20 3.500l-1.800 6L23.500 12l-5.300 2.500 1.800 6-5.400-3.500L12 23l-2.600-6L4 20.500l1.800-6L.5 12l5.300-2.500L4 3.500 9.400 7z"/></symbol>
+  <symbol id="p-soif" viewBox="0 0 24 24"><path d="M5 8h14l-2 15H7zM14 7l2-6h5v2.400h-3.300L16.500 7z"/></symbol>
+  <symbol id="p-copain" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M11 2h2v4h6v11a4 4 0 01-4 4H9a4 4 0 01-4-4V6h6zM8 10v4h3v-4zm5 0v4h3v-4zM1 9h3v7H1zM20 9h3v7h-3z"/></symbol>
+  <symbol id="p-lynx" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 12c3-5 7-7.500 11-7.500S20 7 23 12c-3 5-7 7.500-11 7.500S4 17 1 12zm11-4.500a4.500 4.500 0 100 9 4.500 4.500 0 000-9z"/><circle cx="12" cy="12" r="2"/></symbol>
+  <symbol id="p-dash" viewBox="0 0 24 24"><path d="M2 4h5l7 8-7 8H2l7-8zM11 4h5l7 8-7 8h-5l7-8z"/></symbol>
+  <symbol id="p-grappin" viewBox="0 0 24 24"><path d="M12 1v10M12 11c-1 4-8 3-8 8M12 11c1 4 8 3 8 8M12 11v11M1.500 16.500L4 20l3-3M17 17l3 3 2.500-3.500" fill="none" stroke="currentColor" stroke-width="2.400"/></symbol>
+  <symbol id="p-rage" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2a10 10 0 100 20 10 10 0 000-20zM5 8l5 2.500-1 2.500-4-1.500zm14 0l-5 2.500 1 2.500 4-1.500zM7 18c1-3 9-3 10 0z"/></symbol>
+  <symbol id="p-frais" viewBox="0 0 24 24"><path d="M12 10c-5 0-7-3-5-6s7-2 5 6zM13.700 13c2.500-4.300 6-4.500 7.700-1.300S19 18.500 13.700 13zM10.300 13c2.500 4.300.9 7.500-2.700 7.700S3.500 15.500 10.300 13z"/><circle cx="12" cy="12" r="2"/></symbol>
+  <symbol id="p-coeur" viewBox="0 0 24 24"><path d="M12 22C5 16 1.500 12.500 1.500 8A5.500 5.500 0 0112 5.500 5.500 5.500 0 0122.500 8c0 4.500-3.500 8-10.500 14z"/></symbol>
+  <symbol id="p-aimant" viewBox="0 0 24 24"><path d="M3 9h6v4a3 3 0 006 0V9h6v4a9 9 0 01-18 0zM3 3h6v4H3zM15 3h6v4h-6z"/></symbol>
+  <symbol id="p-tourelle" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M3 22V3h4v3h3V3h4v3h3V3h4v19zM9 12v5h6v-5z"/></symbol>
+  <symbol id="p-comete" viewBox="0 0 24 24"><circle cx="7.500" cy="16.500" r="6"/><path d="M8 8.500L22 1l-9 12.500zM3 10L9 2.500 7 9zM22 9l-7 8-.5-2z"/></symbol>
+  <symbol id="p-double" viewBox="0 0 24 24"><path d="M3 22V9c0-4 2-6 4-8 2 2 4 4 4 8v13zM13 22V9c0-4 2-6 4-8 2 2 4 4 4 8v13z"/></symbol>
+  <symbol id="p-semelles" viewBox="0 0 24 24"><path d="M6 1h8v9l8 4v5H6zM2 21h20v2H2z"/></symbol>
+  <symbol id="p-barbecue" viewBox="0 0 24 24"><path d="M13 .5c.500 3 4 4.500 4 8.500a5 5 0 01-10 0c0-2 1.500-3 1.500-5 1.500.7 2 1.500 2 3 1.500-1.500 3-4 2.500-6.500zM2 14h20l-3 5H5zM7 20h2l-1 4H6zM15 20h2l1 4h-2z"/></symbol>
+  <symbol id="p-blizzard" viewBox="0 0 24 24"><path d="M13 5l-5 8h4l-1.500 6L17 11h-4z"/><path d="M12 .5l2 3h-4zM12 23.500l-2-3h4zM.5 7l3.500-.2L2 10zM23.500 17l-3.500.2L22 14zM.5 17l1.500-3 2 3.200zM23.500 7L22 10l-2-3.200z"/></symbol>
+  <symbol id="p-flipper" viewBox="0 0 24 24"><circle cx="12" cy="6" r="5"/><path d="M1 13l9 5-1 4-8-5zM23 13l-9 5 1 4 8-5z"/></symbol>
+  <symbol id="p-bastion" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 23V8h3v2h2V8h2V3l4-2.500L16 3v5h2v2h2V8h3v15h-8v-6H9v6z"/></symbol>
+  <symbol id="p-catapulte" viewBox="0 0 24 24"><circle cx="18" cy="5" r="4"/><path d="M1 18L13 6l2.500 2.500L6 18h16v3H1zM12 13l5 5h-4z"/></symbol>
   <symbol id="i-jet" viewBox="0 0 24 24"><path d="M5 5a3 3 0 016 0v9H5zM13 5a3 3 0 016 0v9h-6zM6 15h4l-2 8zM14 15h4l-2 8z"/></symbol>
   <symbol id="i-missile" viewBox="0 0 24 24"><path d="M12 1c2.5 2.5 3.5 5 3.5 8v7l3.5 3v3l-4-1.5h-6L5 22v-3l3.5-3V9c0-3 1-5.5 3.5-8z"/></symbol>
 </svg>
@@ -38,20 +67,27 @@
   <div id="viseur">
     <svg viewBox="-50 -50 100 100"><circle id="anneau0" r="34"/><circle id="anneau" r="34" pathLength="100"/></svg>
     <i></i><i></i><i></i><i></i><b></b>
+    <u id="croc"><svg viewBox="0 0 24 24"><use href="#p-grappin"/></svg></u>
     <svg id="touche" viewBox="-20 -20 40 40"><path d="M-14-14l7 7M14-14l-7 7M-14 14l7-7M14 14l-7-7"/></svg>
   </div>
   <div id="dirs"></div>
-  <section id="mission"><h2></h2><p></p><div id="pips"></div></section>
+  <div id="lunette"></div>
+  <div id="combo"><b></b><span></span><div><i></i></div></div>
+  <div id="titre"></div>
+  <section id="mission"><h2></h2><p></p><div id="pips"></div><strong id="score"></strong></section>
   <section id="droite">
     <canvas id="radar" width="264" height="264"></canvas>
     <div id="bourse"><span class="g"><svg><use href="#i-gemme"/></svg><b>0</b></span><span class="m"><svg><use href="#i-mat"/></svg><b>0</b></span></div>
+    <div id="pouvs"></div>
   </section>
   <div id="barreboss"><h3></h3><div><i></i></div></div>
   <div id="feed"></div>
   <div id="banniere"><h1></h1><p></p></div>
   <div id="annonce"></div>
   <div id="invite"><kbd></kbd><span></span></div>
+  <div id="pret"><kbd>T</kbd>Pouvoir à choisir</div>
   <section id="vie">
+    <div class="b x"><svg><use href="#i-etoile"/></svg><div><i></i></div><b>1</b></div>
     <div class="b s"><svg><use href="#i-bouclier"/></svg><div><i></i></div><b></b></div>
     <div class="b v"><svg><use href="#i-coeur"/></svg><div><i></i></div><b></b></div>
     <div class="b j"><svg><use href="#i-jet"/></svg><div><i></i></div></div>
@@ -68,6 +104,9 @@
   <button data-b="vise">Viser</button>
   <button data-b="dash">Dash</button>
   <button data-b="mur">Mur</button>
+  <button data-b="rampe">Rampe</button>
+  <button data-b="tour">Tour</button>
+  <button data-b="grappin" aria-label="Grappin"><svg viewBox="0 0 24 24"><use href="#p-grappin"/></svg></button>
   <button data-b="arme">Arme</button>
   <button data-b="turbo">Turbo</button>
   <button data-b="action">Action</button>
@@ -84,6 +123,7 @@
     <fieldset id="tenues"><legend>Ta tenue</legend></fieldset>
     <div class="ligne">
       <button id="jouer" class="gros" disabled>Chargement</button>
+      <button id="bsurvie" class="plat" disabled>Survie</button>
       <button id="neuf" class="plat" hidden>Nouvelle partie</button>
     </div>
     <div class="ligne petits">
@@ -98,12 +138,18 @@
   <div class="carte" tabindex="-1">
     <nav>
       <button data-onglet="atelier">Atelier</button>
+      <button data-onglet="pouvoirs">Pouvoirs</button>
       <button data-onglet="commandes">Commandes</button>
       <button data-onglet="reglages">Réglages</button>
     </nav>
     <section data-page="atelier">
       <p class="solde"><svg><use href="#i-gemme"/></svg><b id="solde">0</b><span>cristaux à dépenser</span></p>
       <div id="ameliorations"></div>
+    </section>
+    <section data-page="pouvoirs">
+      <div id="mespouvoirs"></div>
+      <h3>Fusions à découvrir</h3>
+      <ul id="fusions"></ul>
     </section>
     <section data-page="commandes"><div id="listetouches"></div></section>
     <section data-page="reglages">
@@ -127,6 +173,31 @@
   </div>
 </div>
 
+<div id="choixpouvoir" role="dialog" aria-modal="true" aria-label="Choix d’un pouvoir" hidden>
+  <h2>Choisis un pouvoir</h2>
+  <div id="cartes"></div>
+</div>
+
+<div id="survie" role="dialog" aria-modal="true" aria-label="Survie" hidden>
+  <div class="carte" tabindex="-1">
+    <h1>Survie</h1>
+    <p>Des vagues sans fin, une zone qui se déplace et un pouvoir après chaque vague. Choisis ton arène. Ta campagne n’est pas touchée.</p>
+    <div id="arenes"></div>
+    <footer><button id="fermersurvie" class="plat">Retour au menu</button></footer>
+  </div>
+</div>
+
+<div id="finsurvie" role="dialog" aria-modal="true" aria-label="Fin de la survie" hidden>
+  <div class="carte" tabindex="-1">
+    <h1></h1>
+    <p class="grand"></p>
+    <p class="sous"></p>
+    <dl id="bilansurvie"></dl>
+    <div id="finpouvs"></div>
+    <footer><button id="rejouer" class="gros">Rejouer</button><button id="finmenu" class="plat">Retour au menu</button></footer>
+  </div>
+</div>
+
 <noscript>Ce jeu a besoin de JavaScript.</noscript>
 <script src="js/three.min.js"></script>
 <script src="js/outils.js"></script>
@@ -134,7 +205,10 @@
 <script src="js/planetes.js"></script>
 <script src="js/modeles.js"></script>
 <script src="js/effets.js"></script>
+<script src="js/construction.js"></script>
+<script src="js/pouvoirs.js"></script>
 <script src="js/ennemis.js"></script>
+<script src="js/missions.js"></script>
 <script src="js/joueur.js"></script>
 <script src="js/commandes.js"></script>
 <script src="js/interface.js"></script>

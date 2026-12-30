@@ -108,7 +108,7 @@ class Perso {
     /* Porte-arme, flammes du sac-fusée, planeur. */
     this.porte = new THREE.Group();
     this.buste.add(this.porte);
-    this.armes = [0, 1, 2].map(i => { const w = creerArme(i, M); w.visible = false; this.porte.add(w); return w; });
+    this.armes = [0, 1, 2, 3, 4].map(i => { const w = creerArme(i, M); w.visible = false; this.porte.add(w); return w; });
     this.flammes = [-1, 1].map(s => { const f = creerFlamme(0.1, 0.8, '#59d8ff'); f.position.set(s * 0.15, -0.04, -0.4); f.rotation.x = Math.PI; this.buste.add(f); return f; });
     this.planeur = creerPlaneur(t, M);
     this.racine.add(this.planeur);
@@ -256,6 +256,31 @@ function creerArme(i, M) {
     a.add(boite(0.03, 0.07, 0.22, 0.01), '#ffe14d', { p: [0, 0.17, 0.02], lum: 0.8 });
     g.add(a.maille(M));
     g.userData = { bouche: v3(0, 0.09, 0.82), droite: v3(0, -0.12, -0.12), gauche: v3(0, -0.06, 0.45) };
+  } else if (i === 3) {
+    /* Sniper Aiguille : long canon fin, lunette et bobines lumineuses. */
+    a.add(boite(0.14, 0.18, 0.5, 0.05, 5), '#1f9e8f', { p: [0, 0.05, 0], haut: '#4fe3c4', bas: '#0f5f5c' });
+    a.add(boite(0.1, 0.17, 0.34, 0.05, 5), '#f2f6ff', { p: [0, 0, -0.4], r: [-0.12, 0, 0] });
+    a.add(cyl(0.04, 0.05, 1.05, 12), '#e9eef5', { p: [0, 0.08, 0.74], r: [Math.PI / 2, 0, 0], bas: '#7f8fb8' });
+    [0.42, 0.62, 0.82].forEach(z => a.add(tore(0.075, 0.02, 14, 6), '#ff4b7a', { p: [0, 0.08, z], lum: 1.9 }));
+    a.add(cyl(0.065, 0.065, 0.12, 12), '#1f9e8f', { p: [0, 0.08, 1.24], r: [Math.PI / 2, 0, 0] });
+    a.add(cyl(0.06, 0.06, 0.36, 14), '#24346e', { p: [0, 0.25, 0.02], r: [Math.PI / 2, 0, 0] });
+    a.add(cyl(0.052, 0.052, 0.02, 14), '#ff4b7a', { p: [0, 0.25, 0.21], r: [Math.PI / 2, 0, 0], lum: 2 });
+    a.add(boite(0.07, 0.16, 0.09, 0.03), '#14314a', { p: [0, -0.12, -0.12], r: [0.3, 0, 0] });
+    a.add(boite(0.08, 0.09, 0.26, 0.03), '#14314a', { p: [0, -0.05, 0.36] });
+    g.add(a.maille(M));
+    g.userData = { bouche: v3(0, 0.08, 1.32), droite: v3(0, -0.12, -0.12), gauche: v3(0, -0.08, 0.36) };
+  } else if (i === 4) {
+    /* Trou noir de poche : une bille sombre tenue par trois griffes. */
+    a.add(boite(0.24, 0.24, 0.46, 0.08, 5), '#33255f', { p: [0, 0.06, -0.05], haut: '#6a4fc0' });
+    a.add(cyl(0.17, 0.13, 0.16, 16), '#ffd83d', { p: [0, 0.06, 0.24], r: [Math.PI / 2, 0, 0] });
+    a.add(boule(0.13, 18), '#0a0618', { p: [0, 0.06, 0.52], bas: '#0a0618', haut: '#2a1650' });
+    a.add(tore(0.19, 0.018, 24, 6), '#b06bff', { p: [0, 0.06, 0.52], r: [1.2, 0.3, 0], lum: 2.6 });
+    for (let k = 0; k < 3; k++) { const t = k / 3 * TAU + Math.PI / 2; a.add(boite(0.05, 0.05, 0.42, 0.02), '#e9eef5', { p: [Math.cos(t) * 0.2, 0.06 + Math.sin(t) * 0.2, 0.46], r: [Math.sin(t) * 0.35, -Math.cos(t) * 0.35, 0] }); }
+    [-0.2, -0.08].forEach(z => a.add(tore(0.16, 0.02, 18, 6), '#b06bff', { p: [0, 0.06, z], lum: 1.4 }));
+    a.add(boite(0.08, 0.17, 0.09, 0.03), '#1d1440', { p: [0, -0.12, -0.14], r: [0.3, 0, 0] });
+    a.add(boite(0.08, 0.14, 0.09, 0.03), '#1d1440', { p: [0, -0.12, 0.2] });
+    g.add(a.maille(M));
+    g.userData = { bouche: v3(0, 0.06, 0.72), droite: v3(0, -0.13, -0.14), gauche: v3(0, -0.14, 0.2) };
   } else {
     a.add(tourne([[0.13, -0.45], [0.17, -0.4], [0.14, -0.2], [0.14, 0.3], [0.2, 0.42], [0.22, 0.62], [0.17, 0.62], [0.15, 0.3], [0, 0.2]], 18), '#8a4fe0', { p: [0, 0.1, 0.1], r: [Math.PI / 2, 0, 0], haut: '#c08aff', bas: '#56309c' });
     a.add(boule(0.15, 14), '#ff6ae8', { p: [0, 0.1, 0.5], lum: 2.2 });
@@ -353,6 +378,8 @@ const ESPECES = {
   kamikaze: { nom: 'Boule de nerfs', pv: 38, r: 0.75, yc: 0.75, vit: 10.5, deg: 32, prime: 3 },
   drone: { nom: 'Moustik', pv: 45, r: 0.85, yc: 0, vit: 8, deg: 7, prime: 4 },
   costaud: { nom: 'Gros Mandibule', pv: 340, r: 1.6, yc: 1.9, vit: 3, deg: 15, prime: 14 },
+  tireur: { nom: 'Œil Rouge', pv: 70, r: 0.8, yc: 1.5, vit: 4, deg: 27, prime: 6 },
+  bouclier: { nom: 'Casse-tête', pv: 130, r: 0.95, yc: 1.2, vit: 4.6, deg: 9, prime: 7 },
   soucoupe: { nom: 'Soucoupe', pv: 130, r: 2.7, yc: 0, vit: 58, deg: 9, prime: 10 },
 };
 function creerEnnemi(type, elite) {
@@ -423,6 +450,38 @@ function creerEnnemi(type, elite) {
     }, s * 1.35, 2.5, 0));
     g.jambes = [0.55, -0.55].map(x => ajoute(q => { q.add(capsule(0.3, 0.3), m, { p: [0, -0.35, 0] }); q.add(boite(0.75, 0.4, 0.95, 0.16, 5), c, { p: [0, -0.95, 0.1], bas: cb }); }, x, 1.2, 0));
     g.bouche = v3(1.35, 1.7, 1.2);
+  } else if (type === 'tireur') {
+    const o = '#ff3b55';
+    a.add(tourne([[0.2, 0.75], [0.52, 0.8], [0.44, 1.5], [0.36, 2.1], [0.2, 2.5], [0, 2.62]], 18), c, { bas: cb, haut: ch });
+    a.add(tourne([[0.6, 1.2], [0.5, 1.62], [0.42, 2.12], [0.28, 2.6], [0, 3]], 16), m, { p: [0, 0, -0.05], haut: '#6a5fa8' });
+    a.add(boule(0.3, 18), '#160c2a', { p: [0, 2.02, 0.22] });
+    a.add(boule(0.15, 14), o, { p: [0, 2.02, 0.46], e: [1, 1, 0.6], lum: 3 });
+    a.add(boite(0.2, 0.5, 0.24, 0.06), m, { p: [0.05, 1.5, -0.45] });
+    g.add(a.maille(M));
+    g.bras = ajoute(q => {
+      q.add(boite(0.16, 0.24, 0.8, 0.05), m, { p: [0, 0, 0.2], haut: '#8a7fd0' });
+      q.add(cyl(0.05, 0.06, 1.5, 10), '#c9d0e8', { p: [0, 0.03, 1.2], r: [Math.PI / 2, 0, 0] });
+      [0.8, 1.2, 1.6].forEach(z => q.add(tore(0.09, 0.025, 12, 6), o, { p: [0, 0.03, z], lum: 2 }));
+      q.add(cyl(0.07, 0.07, 0.4, 10), '#160c2a', { p: [0, 0.22, 0.2], r: [Math.PI / 2, 0, 0] });
+    }, -0.48, 1.62, 0.1);
+    g.jambes = [0.24, -0.24].map(x => ajoute(q => { q.add(capsule(0.11, 0.35), m, { p: [0, -0.15, 0] }); q.add(boite(0.28, 0.16, 0.46, 0.07, 5), c, { p: [0, -0.48, 0.08], bas: cb }); }, x, 0.58, 0));
+    g.bouche = v3(-0.48, 1.65, 2);
+  } else if (type === 'bouclier') {
+    a.add(boite(1.35, 1.25, 1.05, 0.42, 5), c, { p: [0, 1.25, 0], bas: cb, haut: ch });
+    a.add(new THREE.SphereGeometry(0.62, 20, 10, 0, TAU, 0, 1.5), '#ffd83d', { p: [0, 1.7, 0], e: [1.1, 0.75, 1], haut: '#fff0a0', bas: '#d89a1a' });
+    a.add(cone(0.12, 0.5, 8), '#ffffff', { p: [0, 2.3, 0] });
+    [-1, 1].forEach(s => { a.add(boule(0.17, 12), '#ffffff', { p: [s * 0.24, 1.42, 0.5], e: [1, 1, 0.6], lum: 0.25 }); a.add(boule(0.085, 10), '#1a1030', { p: [s * 0.22, 1.4, 0.6] }); });
+    a.add(capsule(0.15, 0.3), c, { p: [0.72, 1.1, 0.35], r: [1.1, 0, 0] });
+    g.add(a.maille(M));
+    g.bras = ajoute(q => { q.add(boule(0.2, 12), m); q.add(cyl(0.13, 0.16, 0.7, 12), m, { p: [0, 0, 0.42], r: [Math.PI / 2, 0, 0], haut: '#7a6fc0' }); q.add(tore(0.13, 0.045, 14, 6), l, { p: [0, 0, 0.78], lum: 2 }); }, -0.82, 1.25, 0.05);
+    g.pavois = ajoute(q => {
+      q.add(new THREE.CylinderGeometry(1.5, 1.5, 2.1, 14, 1, true, -0.62, 1.24), '#38a6ff', { p: [0, 0, -1.5], bas: '#1f5fd0', haut: '#8fdcff' });
+      q.add(new THREE.CylinderGeometry(1.42, 1.42, 2.1, 14, 1, true, -0.62, 1.24).scale(-1, 1, 1), '#24346e', { p: [0, 0, -1.5] });
+      [-1.02, 1.02].forEach(y => q.add(new THREE.TorusGeometry(1.48, 0.09, 8, 14, 1.24).rotateX(Math.PI / 2).rotateY(-Math.PI / 2 + 0.62), '#ffd83d', { p: [0, y, -1.5] }));
+      q.add(boule(0.3, 14), '#ffd83d', { p: [0, 0, 0], e: [1, 1, 0.5] }); q.add(boule(0.14, 10), '#ff4b5c', { p: [0, 0, 0.16], lum: 2.2 });
+    }, 0.12, 1.18, 1.15);
+    g.jambes = [0.34, -0.34].map(x => ajoute(q => { q.add(capsule(0.16, 0.2), m, { p: [0, -0.2, 0] }); q.add(boite(0.4, 0.22, 0.56, 0.1, 5), c, { p: [0, -0.47, 0.08], bas: cb }); }, x, 0.58, 0));
+    g.bouche = v3(-0.82, 1.25, 0.95);
   } else {
     a.add(tourne([[0, -0.75], [1.2, -0.6], [2.7, -0.05], [2.75, 0.1], [1.4, 0.5], [0, 0.6]], 30), c, { bas: cb, haut: ch });
     a.add(tore(2.6, 0.16, 34, 8), m, { r: [Math.PI / 2, 0, 0], haut: '#8a7fd0' });
@@ -570,4 +629,84 @@ function creerMur() {
   v.position.y = 1.65; v.renderOrder = 3;
   g.add(v);
   return g;
+}
+
+/* Rampe : 4,8 de long, monte de 3,4 vers l'avant. */
+function creerRampe() {
+  const a = new Atelier(), an = -Math.atan2(3.4, 4.8), L = Math.hypot(3.4, 4.8);
+  a.add(boite(4.1, 0.16, L, 0.05), '#e8b06a', { p: [0, 1.62, 0], r: [an, 0, 0], bas: '#c98a48', haut: '#ffd49a' });
+  for (let i = -3; i <= 3; i++) a.add(boite(3.7, 0.07, 0.16, 0.02), '#fff1d8', { p: [0, 1.74 + i * 0.44, i * 0.62], r: [an, 0, 0] });
+  [-2.05, 2.05].forEach(x => { a.add(boite(0.2, 0.3, L + 0.1, 0.06), '#e9eef5', { p: [x, 1.66, 0], r: [an, 0, 0] }); a.add(boite(0.22, 0.09, L - 0.4, 0.03), '#38e8ff', { p: [x, 1.86, 0], r: [an, 0, 0], lum: 1.7 }); a.add(boite(0.22, 3.2, 0.22, 0.05), '#ffd83d', { p: [x, 1.6, 2.2] }); });
+  a.add(boite(4.1, 0.2, 0.2, 0.05), '#ffd83d', { p: [0, 1.1, 2.2] });
+  return a.fin();
+}
+/* Tour éclair : 5 de haut, créneaux au sommet. */
+function creerTour() {
+  const a = new Atelier();
+  a.add(boite(3.4, 4.9, 3.4, 0.16), '#f0c88a', { p: [0, 2.45, 0], bas: '#c98a48', haut: '#ffe2b0' });
+  a.add(boite(3.9, 0.3, 3.9, 0.1), '#e9eef5', { p: [0, 4.85, 0] }); a.add(boite(3.8, 0.4, 3.8, 0.1), '#5a6fb8', { p: [0, 0.15, 0] });
+  for (const x of [-1, 1]) for (const z of [-1, 1]) { a.add(boite(0.9, 0.85, 0.32, 0.08), '#ffd83d', { p: [x * 1.42, 5.3, z * 1.78] }); a.add(boite(0.32, 0.85, 0.9, 0.08), '#ffd83d', { p: [x * 1.78, 5.3, z * 1.42] }); a.add(boite(0.2, 4.5, 0.2, 0.05), '#38e8ff', { p: [x * 1.68, 2.4, z * 1.68], lum: 1.5 }); }
+  for (let k = 0; k < 4; k++) { const r = [0, k * Math.PI / 2, 0], s = Math.sin(r[1]), c = Math.cos(r[1]); a.add(boite(1.1, 1.1, 0.12, 0.08), '#3c50a0', { p: [s * 1.7, 2.9, c * 1.7], r }); a.add(boite(0.7, 0.7, 0.14, 0.06), '#8fe8ff', { p: [s * 1.72, 2.9, c * 1.72], r, lum: 0.9 }); }
+  return a.fin();
+}
+/* Petit drone allié. */
+function creerCopain() {
+  const a = new Atelier();
+  a.add(boule(0.3, 16), '#f7f4ee', { e: [1, 0.85, 1.1] }); a.add(boule(0.19, 14), '#14213f', { p: [0, 0.02, 0.2], e: [1.1, 0.8, 0.8] });
+  [-1, 1].forEach(s => { a.add(boule(0.045, 8), '#38e8ff', { p: [s * 0.08, 0.04, 0.35], lum: 3 }); a.add(tore(0.17, 0.035, 14, 6), '#ff7a2f', { p: [s * 0.4, 0.08, 0], r: [Math.PI / 2, 0, 0] }); a.add(boite(0.28, 0.02, 0.05, 0.01), '#ffffff', { p: [s * 0.4, 0.08, 0] }); });
+  a.add(cyl(0.035, 0.045, 0.3, 8), '#ffd83d', { p: [0, -0.16, 0.24], r: [Math.PI / 2, 0, 0] });
+  const m = new THREE.Mesh(a.fin(), MAT.brillant); m.castShadow = true; return m;
+}
+/* Le Grand Gâteau de Sucrelin. */
+function creerGateau() {
+  const g = new THREE.Group(), a = new Atelier(), M = g.mat = matCartoon({ rugueux: 0.5 });
+  a.add(cyl(3.9, 4.1, 0.5, 30), '#ffffff', { p: [0, 0.25, 0], bas: '#b9c8f0' });
+  [[3.2, 2, 1.5, '#ff8fc0'], [2.3, 1.7, 3.35, '#fff1dc'], [1.4, 1.4, 4.9, '#8fe6d0']].forEach(([r, h, y, c], n) => {
+    a.add(cyl(r, r, h, 30), c, { p: [0, y, 0] }); a.add(cyl(r + 0.1, r + 0.1, 0.3, 30), '#fff8ec', { p: [0, y + h / 2, 0] });
+    for (let i = 0; i < 12 - n * 2; i++) { const t = i / (12 - n * 2) * TAU; a.add(capsule(0.17, 0.3 + (i * 7 % 3) * 0.2), '#fff8ec', { p: [Math.cos(t) * (r + 0.03), y + h / 2 - 0.35, Math.sin(t) * (r + 0.03)] }); a.add(boule(0.17, 8), ['#ff4b5c', '#ffd23d', '#6fc4ff'][i % 3], { p: [Math.cos(t + 0.26) * (r - 0.1), y + h / 2 + 0.25, Math.sin(t + 0.26) * (r - 0.1)], lum: 0.3 }); }
+  });
+  a.add(boule(0.55, 16), '#ff2f4f', { p: [0, 6.1, 0], haut: '#ff8a9a' });
+  g.add(a.maille(M));
+  const f = new Atelier();
+  for (let i = 0; i < 6; i++) { const t = i / 6 * TAU, x = Math.cos(t) * 1.85, z = Math.sin(t) * 1.85; f.add(boule(0.17, 10), '#ffb52e', { p: [x, 5.35, z], e: [1, 1.7, 1], lum: 3 }); }
+  g.flammes = new THREE.Mesh(f.fin(), M); g.flammes.visible = false; g.add(g.flammes);
+  const b = new Atelier(); for (let i = 0; i < 6; i++) { const t = i / 6 * TAU; b.add(cyl(0.11, 0.11, 0.9, 8), i % 2 ? '#6fc4ff' : '#ffd23d', { p: [Math.cos(t) * 1.85, 4.65, Math.sin(t) * 1.85] }); }
+  g.add(b.maille(M));
+  return g;
+}
+/* Phare de glace suspendu ; allume(oui) change son éclat. */
+function creerPhare() {
+  const g = new THREE.Group(), fais = (c, h, lum) => {
+    const a = new Atelier();
+    a.add(new THREE.OctahedronGeometry(0.95), c, { e: [0.8, 1.35, 0.8], haut: h, lum }); a.add(tore(1.7, 0.12, 30, 8), h, { r: [Math.PI / 2, 0, 0], lum: lum * 0.8 }); a.add(tore(1.35, 0.07, 26, 6), '#ffffff', { r: [1.1, 0.4, 0], lum: lum * 0.6 });
+    [0, 1, 2, 3].forEach(k => a.add(cone(0.16, 0.5, 5), h, { p: [Math.cos(k * TAU / 4) * 1.7, -0.3, Math.sin(k * TAU / 4) * 1.7], r: [Math.PI, 0, 0], lum }));
+    const m = new THREE.Mesh(a.fin(), MAT.brillant); g.add(m); return m;
+  };
+  g.eteint = fais('#4f8fd8', '#a8e4ff', 0.35); g.vif = fais('#ffb52e', '#fff3a8', 2.2); g.vif.visible = false;
+  const h = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.9, 60, 12, 1, true).translate(0, -28, 0), matLueur('#ffd06a', 0.55)); h.renderOrder = 3; h.visible = false; g.rayon = h; g.add(h);
+  g.allume = o => { g.eteint.visible = !o; g.vif.visible = o; h.visible = o; };
+  return g;
+}
+/* Ver des dunes : une tête à mâchoires et des anneaux. */
+function creerVer(n) {
+  const M = matCartoon({ rugueux: 0.5, lisere: '#ffd9a0', force: 0.7 }), g = new THREE.Group(), c = '#ffc04a', cb = '#e07a3a', ch = '#ffe9a8';
+  g.mat = M; let a = new Atelier();
+  a.add(boule(2.1, 26), c, { e: [1, 0.95, 1.1], bas: cb, haut: ch }); a.add(boule(1.6, 20), '#5b1440', { p: [0, -0.15, 0.95], e: [1, 0.85, 0.8] }); a.add(boule(0.9, 14), '#ff3fae', { p: [0, -0.15, 1.5], e: [1, 0.8, 0.8], lum: 1.6 });
+  a.add(tore(1.62, 0.34, 26, 10), '#a35aff', { p: [0, -0.1, 1.35], bas: '#5a1fc0' });
+  for (let i = 0; i < 10; i++) { const t = i / 10 * TAU; a.add(cone(0.24, 0.95, 7), '#ffffff', { p: [Math.cos(t) * 1.4, -0.1 + Math.sin(t) * 1.35, 1.85], r: [Math.PI / 2 + Math.sin(t) * 0.55, 0, 0], m: new Mat4() }); }
+  [-1, 1].forEach(s => { a.add(boule(0.52, 16), '#ffffff', { p: [s * 1.05, 1.5, 0.75], lum: 0.3 }); a.add(boule(0.26, 12), '#1a1030', { p: [s * 1, 1.6, 1.16] }); a.add(boite(1, 0.24, 0.36, 0.1), '#7a2cf0', { p: [s * 1.02, 2.02, 0.85], r: [0, 0, -s * 0.42] }); a.add(cone(0.3, 1.5, 8), '#7a2cf0', { p: [s * 1.5, 1.5, -0.6], r: [-0.8, 0, -s * 0.7], haut: '#c99aff' }); });
+  g.tete = a.maille(M); g.add(g.tete);
+  a = new Atelier();
+  a.add(boule(1.75, 20), c, { e: [1, 0.95, 0.9], bas: cb, haut: ch }); a.add(tore(1.62, 0.24, 24, 8), '#ff8f3a', { bas: '#c9502a' }); a.add(boule(1, 12), '#fff3d0', { p: [0, -0.95, 0], e: [1.1, 0.8, 1] });
+  a.add(cone(0.42, 1.3, 8), '#7a2cf0', { p: [0, 1.95, -0.1], r: [-0.4, 0, 0], haut: '#c99aff' }); [-1, 1].forEach(s => a.add(boule(0.2, 8), '#9dff2a', { p: [s * 1.5, 0.45, 0.4], lum: 1.8 }));
+  const geo = a.fin(); g.anneaux = Array.from({ length: n }, () => { const m = new THREE.Mesh(geo, M); m.castShadow = true; g.add(m); return m; });
+  return g;
+}
+/* Ballon qui porte les largages. */
+function creerBallon() {
+  const a = new Atelier();
+  a.add(boule(1.7, 24), '#38a6ff', { p: [0, 5.2, 0], e: [1, 1.12, 1], bas: '#1f5fd0', haut: '#a8e4ff' });
+  for (let i = 0; i < 4; i++) { const t = i / 4 * TAU + 0.78; a.add(boite(0.5, 3.4, 0.08, 0.03), '#ffffff', { p: [Math.cos(t) * 1.62, 5.2, Math.sin(t) * 1.62], r: [0, -t + Math.PI / 2, 0], e: [1, 0.55, 1] }); a.add(cyl(0.025, 0.025, 2.9, 5), '#fff1d8', { p: [Math.cos(t) * 0.75, 2.55, Math.sin(t) * 0.75], r: [Math.sin(t) * 0.24, 0, -Math.cos(t) * 0.24] }); }
+  a.add(cone(0.4, 0.5, 10), '#ffd83d', { p: [0, 3.3, 0] });
+  return a.maille(MAT.brillant);
 }
