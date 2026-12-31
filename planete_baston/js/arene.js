@@ -58,9 +58,9 @@ class Combattant {
   }
 
   /* ---------- Joueur à distance : on glisse entre les positions reçues, avec un léger retard ---------- */
-  recevoir(s, t) { this.tampon.push({ t, ...s }); if (this.tampon.length > 12) this.tampon.shift(); this.pv = s.pv; this.bouclier = s.bo; this.arme = s.arme; }
+  recevoir(s, t) { this.tampon.push({ t, ...s }); if (this.tampon.length > 12) this.tampon.shift(); this.pv = s.pv; this.bouclier = s.bo; this.arme = s.arme; this.dash = s.dash ? 0.1 : 0; if (s.mort && !this.mort) { this.mort = true; this.m.visible = this.anneau.visible = false; } else if (!s.mort && this.mort && (this.tRevient = (this.tRevient || 0) + 1) > 6) { this.tRevient = 0; this.renaitre(); } if (!this.mort) this.tRevient = 0; }
   suivre(dt) {
-    const T = this.tampon; if (!T.length) return; const t = this.A.horloge - 0.12; while (T.length > 2 && T[1].t < t) T.shift(); const a = T[0], b = T[1] || a, k = b === a ? 0 : clamp((t - a.t) / Math.max(0.01, b.t - a.t), 0, 1.6), p = _i3.lerpVectors(a.p, b.p, k).clone();
+    const T = this.tampon; if (!T.length) return; const t = this.A.horloge - 0.15; while (T.length > 2 && T[1].t < t) T.shift(); const a = T[0], b = T[1] || a, k = b === a ? 0 : clamp((t - a.t) / Math.max(0.01, b.t - a.t), 0, 1.6), p = _i3.lerpVectors(a.p, b.p, k).clone();
     if (p.distanceTo(this.pos) > 14) this.pos.copy(p); this.v.copy(p).sub(this.pos).multiplyScalar(1 / Math.max(dt, 0.01)); this.pos.copy(p); this.P.haut(this.pos, this.up); this.vr = this.v.dot(this.up); this.v.addScaledVector(this.up, -this.vr).clampLength(0, 32); this.cap.lerpVectors(a.c, b.c, clamp(k)).addScaledVector(this.up, -this.cap.dot(this.up)).normalize(); this.tangage = lerp(a.ta, b.ta, clamp(k)); this.auSol = !!b.sol; this.jet = !!b.jet; if (b.tir) this.tirant = 0.3; if (b.prot) this.protege = 0.2;
   }
 
@@ -122,11 +122,11 @@ class Combattant {
 
 /* Le joueur de cet appareil, vu comme un combattant parmi les autres. */
 class Moi {
-  constructor(A, o) { Object.assign(this, { A, id: o.id, nom: o.nom, camp: o.camp, robot: false, local: true, moi: true, idTenue: o.tenue, stats: { ko: 0, morts: 0, pts: 0 }, porte: false, protege: 0, e: { nom: o.nom, r: 0.62, yc: 1.05 } }); }
+  constructor(A, o) { Object.assign(this, { A, id: o.id, nom: A.reseau ? o.nom : 'Toi', camp: o.camp, robot: false, local: true, moi: true, idTenue: o.tenue, stats: { ko: 0, morts: 0, pts: 0 }, porte: false, protege: 0, e: { nom: o.nom, r: 0.62, yc: 1.05 } }); }
   get pos() { return JEU.joueur.pos; } get up() { return JEU.joueur.up; } get c() { return JEU.joueur.c; } get v() { return JEU.joueur.v; } get cap() { return JEU.joueur.cap; } get mort() { return !JEU.vivant; } get pv() { return JEU.pv; } get bouclier() { return JEU.bouclier; }
   centre(s) { return s.copy(JEU.joueur.c); }
   touche(a, dir, L, r) { if (JEU.joueur.dash > 0) return null; const t = rayonSphere(a, dir, L, JEU.joueur.c, 0.62 + r); return t < 0 ? null : { t, crit: false }; }
-  encaisser(d, par) { const f = this.A.qui(par); this.par = par; this.tPar = JEU.temps; JEU.blesser(d, f ? f.pos : null); }
+  encaisser(d, par) { if (JEU.joueur.dash > 0) return; const f = this.A.qui(par); this.par = par; this.tPar = JEU.temps; JEU.blesser(d, f ? f.pos : null); }
   tomber() {}
   maj(dt) { this.protege = Math.max(0, this.protege - dt); if (this.protege > 0) JEU.joueur.perso.mat.u.uFlash.value = 0.25 + 0.25 * Math.sin(JEU.temps * 18); }
   retirer() {}
@@ -142,14 +142,19 @@ class Arene {
     /* Ce qu'on ne traverse pas : les colonnes des bases, les nids et les phares. */
     this.solides = []; P.bases.forEach(d => { const t = this.versCentre(d), g = v3().crossVectors(d, t); for (const s of [-1, 1]) this.solides.push({ pos: P.point(glisser(glisser(d, t, -5.4, P.R), g, s * 7.4, P.R), 0), r: 0.85, h: 8 }); });
     this.l = []; for (const f of o.equipe) this.l.push(f.id === o.moi ? (this.moi = new Moi(this, f)) : new Combattant(this, { ...f, local: f.robot && this.hote })); this.l.forEach(f => f.moi || f.renaitre(true)); this.trier(); this.mode = new this.fiche.classe(this);
+    if (o.cours) { this.t = clamp(+o.cours.t || 0, 0, 600); this.score = [0, 1].map(i => clamp(+o.cours.sc[i] || 0, 0, 100)); this.etat = 'jeu'; } if (this.reseau) this.reseau.brancher(this);
   }
+  /* Une place change de main : un robot cède la sienne à un joueur, ou l'inverse. */
+  remplacer(id, f) { const i = this.l.findIndex(x => x.id === id); if (i < 0 || this.l[i].moi) return; const v = this.l[i]; v.porte = false; if (this.hote) this.mode.tombe(v); v.retirer(); v.mort = true; const n = this.l[i] = new Combattant(this, { ...f, local: f.robot && this.hote }); n.renaitre(true); n.protege = PROTEGE; this.trier(); }
+  robotNeuf(camp) { const l = complete(this.l.filter(f => f.camp !== camp).map(f => ({ id: f.id, nom: f.nom, camp: f.camp, tenue: f.idTenue })).concat(this.l.filter(f => f.camp === camp).slice(0, 2).map(f => ({ id: f.id, nom: f.nom, camp, tenue: f.idTenue }))), JEU.carriere.etoiles); return { ...l[l.length - 1], id: 'r' + (Math.random() * 1e6 | 0) }; }
+  changerHote(oui) { this.hote = oui; for (const f of this.l) if (f.robot) { f.local = oui; f.tampon = []; if (oui) { f.alt = Math.max(0, this.P.altitude(f.pos)); f.auSol = f.alt < 0.1; f.vr = 0; if (f.mort) f.tMort = REVIENT; } } }
   relation(c) { return c === this.camp ? 'ami' : 'rival'; }
   qui(id) { return this.l.find(f => f.id === id) || null; }
   trier() { JEU.ennemis = this.l.filter(f => f.camp !== this.camp && !f.mort && !f.moi); }
   rang(f) { return this.l.filter(x => x.camp === f.camp).indexOf(f); }
   attente() { return REVIENT; }
   versCentre(d) { const t = v3(0, 1, 0).addScaledVector(d, -d.y); return t.lengthSq() < 1e-4 ? v3(d.x > 0 ? -1 : 1, 0, 0) : t.normalize(); }
-  depart(camp, n) { const d = this.P.bases[camp], t = this.versCentre(d), g = v3().crossVectors(d, t); return glisser(glisser(d, t, n === 0 ? 4 : 1.5, this.P.R), g, [0, 4.6, -4.6][Math.max(0, n)] || 0, this.P.R); }
+  depart(camp, n) { const d = this.P.bases[camp], t = this.versCentre(d), g = v3().crossVectors(d, t); return glisser(glisser(d, t, n === 0 ? 8 : 6, this.P.R), g, [0, 4.6, -4.6][Math.max(0, n)] || 0, this.P.R); }
 
   /* ---------- Voisinage et tirs ---------- */
   cle(p) { return Math.floor((p.x - this.P.pos.x) / 14) * 4096 + Math.floor((p.z - this.P.pos.z) / 14); }
@@ -167,14 +172,14 @@ class Arene {
     for (const x of this.voisins(a, 2 + L)) { if (!x.rc || x.ressort && x.h < 1) continue; const k = rayonSphere(a, dir, L, _i1.copy(x.p).addScaledVector(x.d, x.yc), x.r > 0 ? Math.min(x.rc, x.r + 0.6) : 0); if (x.r > 0 && k >= 0 && k < t) { t = k; quoi = 'd'; } }
     if (this.P.altitude(_i1.copy(a).addScaledVector(dir, Math.min(t, L))) < 0) { let b = 0, c = Math.min(t, L); for (let i = 0; i < 5; i++) { const x = (b + c) / 2; if (this.P.altitude(_i1.copy(a).addScaledVector(dir, x)) < 0) c = x; else b = x; } if (b < t) { t = b; quoi = 's'; } }
     if (!quoi) return null; const point = v3().copy(a).addScaledVector(dir, t);
-    if (!o.zone) { if (quoi === 'f') { if (!o.fantome) this.degats(f, o.deg * K_ARENE * (crit ? CRIT_ARENE : 1), o.auteur ?? this.moi.id, crit, point); } else if (quoi === 'm') m.blesser(o.deg * 1.3); else if (quoi === 'b') this.mode.pousser(dir, o.deg * (o.fantome && !this.hote ? 0 : 1), o.auteur ?? this.moi.id); }
+    if (!o.zone) { if (quoi === 'f') { if (!o.fantome) this.degats(f, o.deg * K_ARENE * (crit ? CRIT_ARENE : 1), o.auteur ?? this.moi.id, crit, point); } else if (quoi === 'm') m.blesser(o.deg * 1.3); else if (quoi === 'b') this.mode.pousser(dir, o.fantome ? 0 : o.deg, o.auteur ?? this.moi.id); }
     return { point, o: null };
   }
   explosion(o, p) {
     const camp = o.camp ?? this.camp, auteur = o.auteur ?? this.moi.id, f = d => 1 - d / o.zone * 0.6; JEU.fx.explosion(p, o.zone / 5, ['#ff9aea', '#ff3fd0', '#8a4fff']);
     if (!o.fantome) for (const x of [...this.l]) if (x.camp !== camp && !x.mort) { const d = Math.max(0, x.centre(_i1).distanceTo(p) - 0.7); if (d < o.zone) this.degats(x, o.deg * K_ARENE * f(d), auteur, false, x.centre(v3())); }
     for (const m of JEU.murs) if (m.camp !== camp && m.milieu(_i3).distanceTo(p) < o.zone + 1.5) m.blesser(o.deg * 1.5);
-    if (this.mode.souffle) this.mode.souffle(p, o.zone, o.deg * (o.fantome && !this.hote ? 0 : 1), auteur);
+    if (this.mode.souffle) this.mode.souffle(p, o.zone, o.fantome ? 0 : o.deg, auteur);
     const j = JEU.joueur; if (auteur === this.moi.id && JEU.vivant) { const d = j.c.distanceTo(p); if (d < 4.5) { j.vr = Math.max(j.vr, 15 * (1 - d / 7)); j.auSol = false; } }
   }
   /* Tir instantané du sniper, pour un robot ou pour le joueur. */
@@ -203,11 +208,13 @@ class Arene {
   /* Personne ne bouge avant le signal ; celui qui porte Bidou ne peut ni courir ni s'envoler. */
   brider(C) { if (this.etat === 'compte') Object.assign(C, { x: 0, z: 0, tir: false, tirAppuye: false, saut: false, sautAppuye: false, dash: false, mur: false, rampe: false, grappin: false }); if (this.moi.porte) { C.court = C.dash = C.grappin = false; JEU.joueur.plane = false; } }
   /* ---------- Déroulement ---------- */
-  marquer(camp, n, f, texte) {
-    this.score[camp] = Math.min(this.fiche.but, this.score[camp] + n); if (f) f.stats.pts++; if (texte) { const nous = camp === this.camp; JEU.ui.banniere(nous ? texte[0] : texte[1], `${this.score[this.camp]} à ${this.score[1 - this.camp]}`); Son.jouer(nous ? 'coffre' : 'alarme'); }
-    if (this.score[camp] >= this.fiche.but || this.prolonge) this.finir();
+  /* `dire` : un vrai but, annoncé en grand à tout le monde. */
+  marquer(camp, n, f, dire) {
+    this.score[camp] = Math.min(this.fiche.but, this.score[camp] + n); if (f) f.stats.pts++; if (dire) { if (this.hote) this.dire({ k: 'pt', ca: camp, n, f: f ? f.id : null }); const nous = camp === this.camp; JEU.ui.banniere(this.mode.cri[nous ? 0 : 1], `${this.score[this.camp]} à ${this.score[1 - this.camp]}`); Son.jouer(nous ? 'coffre' : 'alarme'); }
+    if (this.hote && (this.score[camp] >= this.fiche.but || this.prolonge)) this.finir();
   }
-  finir() { if (this.etat === 'fin') return; const a = this.score[this.camp], b = this.score[1 - this.camp]; this.etat = 'fin'; this.compte = 3.4; this.issue = a > b ? 'Victoire' : a < b ? 'Défaite' : 'Égalité'; JEU.ui.banniere(this.issue, `${a} à ${b}`); Son.jouer(a > b ? 'victoire' : a < b ? 'casse' : 'coffre'); if (a > b) JEU.feteT = 5; this.diffuser(); }
+  finir() { if (this.etat === 'fin') return; if (this.hote) this.dire({ k: 'fin', sc: this.score }); const a = this.score[this.camp], b = this.score[1 - this.camp]; this.etat = 'fin'; this.compte = 3.4; this.issue = a > b ? 'Victoire' : a < b ? 'Défaite' : 'Égalité'; JEU.ui.banniere(this.issue, `${a} à ${b}`); Son.jouer(a > b ? 'victoire' : a < b ? 'casse' : 'coffre'); if (a > b) JEU.feteT = 5; this.diffuser(); }
+  engager() { this.mode.centrer(); this.replacer(); this.etat = 'compte'; this.compte = 3.2; }
   replacer() { for (const f of this.l) { if (f.moi) JEU.placerArene(false); else if (f.local) f.renaitre(true); } this.trier(); }
   maj(dt) {
     this.horloge += dt; this.zone.maj(dt); this.bases.forEach(b => b.maj(dt)); this.reste = (this.reste || 0) + 1.6 * dt; if (this.reste >= 1) { this.reste--; JEU.mats = Math.min(60, JEU.mats + 1); }
@@ -223,7 +230,7 @@ class Arene {
 
   texte() { const T = this.mode.texte(); return { t: this.fiche.nom, s: this.etat === 'compte' ? 'Prépare-toi' : T, n: 0, max: 0 }; }
   reperes() { return this.mode.reperes(); }
-  retirer() { this.l.forEach(f => f.retirer()); this.zone.retirer(); this.bases.forEach(b => { JEU.sc.remove(b); b.jeter(); }); this.mode.retirer(); if (this.reseau) this.reseau.fermer(); }
+  retirer() { this.l.forEach(f => f.retirer()); this.zone.retirer(); this.bases.forEach(b => { JEU.sc.remove(b); b.jeter(); }); this.mode.retirer(); }
 }
 /* Positions raccourcies pour le réseau, comptées depuis le centre de la planète. */
 const nb3 = (p, P) => [p.x - P.pos.x, p.y - P.pos.y, p.z - P.pos.z].map(x => Math.round(x * 100) / 100), nb3v = v => [v.x, v.y, v.z].map(x => Math.round(x * 1000) / 1000), lire3 = (a, P) => v3(a[0], a[1], a[2]).add(P.pos);
@@ -262,7 +269,7 @@ function creerPhare3() {
 /* ---------- Rapt de Bidou ---------- */
 class ModeBidou {
   constructor(A) {
-    this.A = A; const P = A.P; this.l = [0, 1].map(c => { const d = P.bases[c], coul = COUL_CAMP[A.relation(c)], nid = creerNid(coul), m = creerBidou(coul); nid.position.copy(P.point(d, 0.1)); repere(d, A.versCentre(d), nid.quaternion); JEU.sc.add(nid, m); return { camp: c, d: d.clone(), nid, m, pn: P.point(d, 0.95), pos: P.point(d, 0.95), up: d.clone(), cap: A.versCentre(d), etat: 'nid', par: null, t: 0 }; });
+    this.A = A; this.cri = ['Bidou est à nous', 'Ils ont volé Bidou']; const P = A.P; this.l = [0, 1].map(c => { const d = P.bases[c], coul = COUL_CAMP[A.relation(c)], nid = creerNid(coul), m = creerBidou(coul); nid.position.copy(P.point(d, 0.1)); repere(d, A.versCentre(d), nid.quaternion); JEU.sc.add(nid, m); return { camp: c, d: d.clone(), nid, m, pn: P.point(d, 0.95), pos: P.point(d, 0.95), up: d.clone(), cap: A.versCentre(d), etat: 'nid', par: null, t: 0 }; });
   }
   maj(dt) {
     const A = this.A, P = A.P;
@@ -270,7 +277,7 @@ class ModeBidou {
       if (A.hote && A.etat === 'jeu') {
         if (b.etat === 'sol') { b.t -= dt; if (b.t <= 0) this.changer(b, 'nid', null, 'retour'); }
         for (const f of A.l) { if (f.mort || b.etat === 'porte') continue; const p = f.pos.distanceTo(b.etat === 'nid' ? P.point(b.d, 0, _i1) : b.pos); if (f.camp !== b.camp && p < 2.9 && !f.porte && !(f.protege > 1)) { this.changer(b, 'porte', f.id); break; } if (f.camp === b.camp && b.etat === 'sol' && p < 2.6) { f.stats.pts++; this.changer(b, 'nid', f.id, 'sauve'); break; } }
-        if (b.etat === 'porte') { const f = A.qui(b.par); if (!f || f.mort) this.lacher(b); else if (f.pos.distanceTo(P.point(this.l[f.camp].d, 0, _i1)) < 4.6) { this.changer(b, 'nid', f.id, 'but'); A.marquer(f.camp, 1, f, ['Bidou est à nous', 'Ils ont volé Bidou']); A.diffuser(); } }
+        if (b.etat === 'porte') { const f = A.qui(b.par); if (!f || f.mort) this.lacher(b); else if (f.pos.distanceTo(P.point(this.l[f.camp].d, 0, _i1)) < 4.6) { this.changer(b, 'nid', f.id, 'but'); A.marquer(f.camp, 1, f, true); A.diffuser(); } }
       }
       const f = b.etat === 'porte' ? A.qui(b.par) : null; if (f && !f.mort) { b.up.copy(f.up); b.pos.copy(f.pos).addScaledVector(f.up, 1.5).addScaledVector(f.cap, -0.55); b.cap.copy(f.cap); } else if (b.etat === 'nid') { b.pos.copy(b.pn); b.up.copy(b.d); }
       const k = b.etat === 'porte' ? 0.62 : 1; b.m.position.copy(b.pos); repere(b.up, b.cap, b.m.quaternion); b.m.scale.set(k, k * (1 + Math.sin(JEU.temps * 2.2 + b.camp) * 0.035), k); b.tz = (b.tz || 0) - dt; if (b.tz < 0) { b.tz = 0.8; JEU.fx.part.emettre(b.pos.clone().addScaledVector(b.up, 2 * k), b.up.clone().multiplyScalar(1.2).add(tangenteAuHasard(b.up).multiplyScalar(0.5)), '#ffffff', 1.4, 0.22, 0.4, { f: 1.2 }); }
@@ -301,19 +308,21 @@ class ModeBidou {
 /* ---------- Météoboule ---------- */
 class ModeBoulet {
   constructor(A) {
-    this.A = A; const P = A.P; this.m = creerBoulet(); JEU.sc.add(this.m); this.r = 1.7; this.pos = v3(); this.v = v3(); this.vr = 0; this.up = v3(0, 1, 0); this.rot = new Quat(); this.pause = 0; this.der = [null, null];
+    this.A = A; this.cri = ['But', 'But adverse']; const P = A.P; this.m = creerBoulet(); JEU.sc.add(this.m); this.r = 1.7; this.pos = v3(); this.v = v3(); this.vr = 0; this.up = v3(0, 1, 0); this.rot = new Quat(); this.pause = 0; this.der = [null, null];
     this.buts = P.buts.map((d, c) => { const m = creerBut(COUL_CAMP[A.relation(c)]); m.position.copy(P.point(d, 0.05)); m.scale.set(1.25, 1, 1.25); repere(d, A.versCentre(d), m.quaternion); JEU.sc.add(m); return { d, m, pos: P.point(d, 0) }; }); this.centrer();
   }
-  centrer() { this.up.set(0, 1, 0); this.alt = 9; this.vr = 0; this.v.set(0, 0, 0); this.A.P.point(this.up, this.r + this.alt, this.pos); this.der = [null, null]; }
+  centrer() { this.pause = 0; this.corr = null; this.up.set(0, 1, 0); this.alt = 9; this.vr = 0; this.v.set(0, 0, 0); this.A.P.point(this.up, this.r + this.alt, this.pos); this.der = [null, null]; }
   centre(s) { return s.copy(this.pos); }
   touche(a, dir, L, r) { return this.pause > 0 ? -1 : rayonSphere(a, dir, L, this.pos, this.r + r); }
   /* Le dernier de chaque équipe à avoir touché la boule est noté : c'est lui qui aura marqué. */
   noter(id) { const f = this.A.qui(id); if (f) this.der[f.camp] = id; }
-  pousser(dir, deg, id) { if (this.pause > 0 || !deg) return; this.noter(id); const k = deg * 0.1; this.v.addScaledVector(dir, k); const u = this.v.dot(this.up); this.v.addScaledVector(this.up, -u); this.vr += Math.max(0, u) * 0.6 + k * 0.12; this.v.clampLength(0, 34); }
+  pousser(dir, deg, id) { if (this.pause > 0 || !deg) return; this.noter(id); const k = deg * 0.1; this.v.addScaledVector(dir, k); const u = this.v.dot(this.up); this.v.addScaledVector(this.up, -u); this.vr += Math.max(0, u) * 0.6 + k * 0.12; this.v.clampLength(0, 34); if (!this.A.hote && this.A.reseau) this.A.reseau.impulsion.addScaledVector(dir, k); }
+  /* Poussée venue d'un autre joueur. */
+  recevoirElan(e, id) { const k = e.length(); if (k > 0.05) this.pousser(e.multiplyScalar(1 / k), Math.min(k, 40) / 0.1, id); }
   souffle(p, zone, deg, id) { const d = v3().copy(this.pos).sub(p), l = d.length(); if (l < zone + this.r + 1) this.pousser(d.multiplyScalar(1 / (l || 1)), deg * (1 - l / (zone + this.r + 2) * 0.6), id); }
   maj(dt) {
     const A = this.A, P = A.P; this.buts.forEach(b => b.m.tours.forEach((t, i) => { t.rotation.y -= dt * (1.4 + i * 0.9); }));
-    if (this.pause > 0) { this.pause -= dt; if (A.hote && this.pause <= 0 && A.etat === 'jeu') { this.centrer(); A.replacer(); A.etat = 'compte'; A.compte = 3.2; A.dire({ k: 'engage' }); A.diffuser(); } this.m.visible = false; return; }
+    if (this.pause > 0) { this.pause -= dt; if (this.pause <= 0) { if (A.hote) { if (A.etat === 'jeu') { A.engager(); A.dire({ k: 'engage' }); A.diffuser(); } } else this.pause = 0.01; } this.m.visible = false; return; }
     this.m.visible = true; const h = this.up, av = this.pos.clone();
     /* Contacts : on pousse la boule avec le corps, et très fort avec un dash. */
     for (const f of A.l) { if (f.mort) continue; const n = v3().copy(this.pos).sub(f.centre(_i1)), l = n.length(), m = this.r + 0.75; if (l < m) { n.multiplyScalar(1 / (l || 1)); const rel = f.v.dot(n) - this.v.dot(n), dash = f.moi ? JEU.joueur.dash > 0 : f.dash > 0; if (rel > 0 || l < m - 0.4) { this.v.addScaledVector(n, Math.max(rel, 1.5) * (dash ? 1.15 : 1.05)); if (dash && !(this.tDash > A.horloge)) { this.tDash = A.horloge + 0.3; this.vr += 5; JEU.fx.impact(this.pos.clone(), n, '#ffd23d'); Son.jouer('sol', JEU.volume(this.pos)); } this.noter(f.id); } this.pos.addScaledVector(n, (m - l) * 0.6); if (f.moi && JEU.joueur.pos.distanceTo(this.pos) < m) JEU.joueur.pos.addScaledVector(n, -(m - l) * 0.4); } }
@@ -329,7 +338,7 @@ class ModeBoulet {
     const dep = v3().copy(this.pos).sub(av), l = dep.length(); if (l > 1e-4 && l < 6) { const ax = v3().crossVectors(h, dep.multiplyScalar(1 / l)); if (ax.lengthSq() > 0.01) this.rot.premultiply(_iqa.setFromAxisAngle(ax.normalize(), l / this.r)).normalize(); }
     this.m.position.copy(this.pos); this.m.quaternion.copy(this.rot); if (this.v.length() > 14 && Math.random() < dt * 40) JEU.fx.part.emettre(this.pos.clone(), v3(), '#ffd23d', 0.4, 1.4, 0.1, { f: 1.6 });
     if (this.corr) { this.pos.addScaledVector(this.corr, Math.min(1, dt * 6)); this.corr.multiplyScalar(Math.max(0, 1 - dt * 6)); }
-    if (A.hote && A.etat === 'jeu') this.buts.forEach((b, c) => { if (this.pause <= 0 && this.alt < 3 && this.pos.distanceTo(b.pos) < 5.8) { this.avaler(c); A.dire({ k: 'but', c }); A.marquer(1 - c, 1, A.qui(this.der[1 - c]), ['But', 'But adverse']); A.diffuser(); } });
+    if (A.hote && A.etat === 'jeu') this.buts.forEach((b, c) => { if (this.pause <= 0 && this.alt < 3 && this.pos.distanceTo(b.pos) < 5.8) { this.avaler(c); A.dire({ k: 'but', c }); A.marquer(1 - c, 1, A.qui(this.der[1 - c]), true); A.diffuser(); } });
   }
   avaler(c) { this.pause = 2.6; const p = this.buts[c].pos.clone().addScaledVector(this.buts[c].d, 1); JEU.fx.explosion(p, 3.2, ['#b06bff', COUL_CAMP[this.A.relation(1 - c)], '#ffffff'], { debris: 16, couleurs: ['#6a5a8a', '#ffd23d', '#5affe0'] }); JEU.fx.onde(p, this.buts[c].d, 16, COUL_CAMP[this.A.relation(1 - c)], 0.9); Son.jouer('implose' in Son ? 'implose' : 'boum', 1); JEU.fx.trembler(0.5); this.m.visible = false; }
   tombe() {}
@@ -350,7 +359,7 @@ class ModeBoulet {
 
 /* ---------- Trois Phares ---------- */
 class ModePhares {
-  constructor(A) { this.A = A; const P = A.P; this.pts = [0, 0]; this.l = P.phares.map((d, i) => { const m = creerPhare3(), pos = P.point(d, 0); m.position.copy(pos); repere(d, tangenteFixe(d), m.quaternion); JEU.sc.add(m); A.solides.push({ pos, r: 1.6, h: 7 }); return { d, m, pos, k: 0, camp: -1, i, c: new Color('#ffffff') }; }); }
+  constructor(A) { this.A = A; this.cri = ['Phare allumé', 'Phare perdu']; const P = A.P; this.pts = [0, 0]; this.l = P.phares.map((d, i) => { const m = creerPhare3(), pos = P.point(d, 0); m.position.copy(pos); repere(d, tangenteFixe(d), m.quaternion); JEU.sc.add(m); A.solides.push({ pos, r: 1.6, h: 7 }); return { d, m, pos, k: 0, camp: -1, i, c: new Color('#ffffff') }; }); }
   presents(o, c) { return this.A.l.filter(f => f.camp === c && !f.mort && f.pos.distanceTo(o.pos) < 8.4).length; }
   maj(dt) {
     const A = this.A;
@@ -383,4 +392,4 @@ function complete(l, etoiles) {
   for (const camp of [0, 1]) { const s = m([0, 1, 2, 3]).filter((x, i, v) => !(x === 3 && niv < 0.25) || v.length < 4); let i = 0; while (l.filter(f => f.camp === camp).length < 3) { const n = noms.pop(); l.push({ id: 'r' + l.length + camp, nom: n, camp, tenue: tenues.pop() || 'gus', robot: true, style: s[i++ % s.length], niv: clamp(niv + rand(-0.08, 0.08) + (camp === 0 ? 0.05 : 0), 0.05, 1) }); } }
   return l;
 }
-const equipeSolo = mode => ({ mode, moi: 'moi', hote: true, equipe: complete([{ id: 'moi', nom: JEU.carriere.pseudo || 'Toi', camp: 0, tenue: JEU.idTenue }], JEU.carriere.etoiles) });
+const equipeSolo = mode => ({ mode, moi: 'moi', hote: true, equipe: complete([{ id: 'moi', nom: 'Toi', camp: 0, tenue: JEU.idTenue }], JEU.carriere.etoiles) });

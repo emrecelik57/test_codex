@@ -257,6 +257,7 @@ class Projectiles {
   }
   /* o : deg, ami, vie, zone, poids, guide, joueur (vient d'une arme à pied) */
   tirer(type, p, v, o) {
+    if (JEU.arene && JEU.arene.reseau && !o.fantome) JEU.arene.reseau.tir(type, p, v, o);
     if (this.l.length >= this.max) this.l.shift();
     this.l.push({ type, m: MUNITIONS[type], p: p.clone(), v: v.clone(), t: 0, vie: 1.5, ...o });
   }

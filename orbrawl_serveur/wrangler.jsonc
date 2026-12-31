@@ -1,0 +1,9 @@
+{
+  // Serveur en ligne d'Orbrawl : il sert le jeu dans un navigateur et relaie les messages entre joueurs d'un même salon.
+  "name": "orbrawl",
+  "main": "src/index.js",
+  "compatibility_date": "2026-01-01",
+  "assets": { "directory": "../planete_baston", "binding": "JEU", "run_worker_first": ["/api/*"] },
+  "durable_objects": { "bindings": [{ "name": "SALONS", "class_name": "Salon" }, { "name": "ACCUEIL", "class_name": "Accueil" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Salon", "Accueil"] }]
+}

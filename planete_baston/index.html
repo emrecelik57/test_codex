@@ -247,8 +247,23 @@
   <div class="carte" tabindex="-1">
     <header><h1>En équipe</h1><p id="rang"></p></header>
     <p>Trois contre trois sur Colosse, la plus grosse planète du coin.</p>
+    <div id="typejeu" hidden><button data-j="ligne" aria-pressed="false">En ligne</button><button data-j="solo" aria-pressed="true">Avec des robots</button></div>
     <div id="modes"></div>
+    <div id="ligne" hidden>
+      <p>Ton nom <b id="pseudo"></b><button id="autrepseudo" class="plat">Changer</button></p>
+      <div><button id="creersalon" class="plat">Créer un salon</button><form id="rejoindre"><label for="codesalon">Code</label><input id="codesalon" inputmode="text" autocomplete="off" autocapitalize="characters" maxlength="4" size="5"><button class="plat">Rejoindre</button></form></div>
+    </div>
+    <p id="avisligne" role="status"></p>
     <footer><button id="fermerequipe" class="plat">Retour au menu</button></footer>
+  </div>
+</div>
+<div id="salon" role="dialog" aria-modal="true" aria-label="Salon" hidden>
+  <div class="carte" tabindex="-1">
+    <h1></h1>
+    <p id="salontexte" role="status"></p>
+    <ul id="membres"></ul>
+    <div id="modesalon"></div>
+    <footer><button id="lancersalon" class="gros">Lancer</button><button id="quittersalon" class="plat">Quitter le salon</button></footer>
   </div>
 </div>
 <div id="chantier" role="status" hidden><h2>On approche de Colosse</h2><div><i></i></div></div>
@@ -282,6 +297,7 @@
 <script src="js/maitres.js"></script>
 <script src="js/ferme.js"></script>
 <script src="js/arene.js"></script>
+<script src="js/reseau.js"></script>
 <script src="js/joueur.js"></script>
 <script src="js/commandes.js"></script>
 <script src="js/boutique.js"></script>

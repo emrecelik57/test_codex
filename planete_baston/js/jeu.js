@@ -76,7 +76,7 @@ const JEU = {
     await new Promise(r => setTimeout(r, 60));
     Boutique.vues[this.idTenue] = this.portrait(this.tenue()); this.ui.boutonSkins();
     barre.style.width = '100%'; document.body.classList.remove('chargement');
-    const b = document.getElementById('jouer'); b.disabled = false; for (const id of ['barene', 'bsurvie']) document.getElementById(id).disabled = false; document.getElementById('barene').textContent = 'En équipe'; this.majBoutons();
+    const b = document.getElementById('jouer'); b.disabled = false; for (const id of ['barene', 'bsurvie']) document.getElementById(id).disabled = false; document.getElementById('barene').textContent = 'En équipe'; this.majBoutons(); EnLigne.chercher().then(ok => this.ui.enLigne(ok));
   },
   majBoutons() { document.getElementById('jouer').textContent = 'Farming'; document.getElementById('neuf').hidden = !this.entame; },
   tenue() { return TENUES.find(t => t.id === this.idTenue); },
@@ -139,7 +139,7 @@ const JEU = {
   /* Bouton Retour du téléphone : ferme ce qui est ouvert. Renvoie vrai s'il n'y a plus rien à fermer. */
   retourArriere() {
     const o = id => !document.getElementById(id).hidden, clic = id => { document.getElementById(id).click(); return false; };
-    if (o('boutique')) return clic('fermerboutique'); if (o('survie')) return clic('fermersurvie'); if (o('finsurvie')) return clic('finmenu'); if (o('finmatch')) return clic('fmmenu'); if (o('equipe')) return clic('fermerequipe'); if (o('fin')) return clic('continuer');
+    if (o('boutique')) return clic('fermerboutique'); if (o('survie')) return clic('fermersurvie'); if (o('finsurvie')) return clic('finmenu'); if (o('finmatch')) return clic('fmmenu'); if (o('salon')) return clic('quittersalon'); if (o('equipe')) return clic('fermerequipe'); if (o('fin')) return clic('continuer');
     if (o('pause')) return clic('reprendre'); if (this.etat === 'jeu') { this.pause(); return false; } return this.etat === 'menu' || this.etat === 'chargement';
   },
   pause() { if (this.etat !== 'jeu') return; this.etat = 'pause'; document.body.classList.add('pause'); document.body.classList.remove('jeu'); Commandes.liberer(); Son.couper(true); this.ui.ouvrirPause(this.arene ? 'commandes' : this.survie ? 'pouvoirs' : 'atelier'); this.sauver(); },
@@ -393,7 +393,9 @@ const JEU = {
     /* Une esquive parfaite ralentit le temps un court instant. */
     if (this.lent > 0 && this.etat === 'jeu') { this.lent -= dt; dt *= 0.3; } this.dt = dt;
     this.mesurer(brut);
-    if (this.etat === 'jeu') this.avancer(dt, Commandes.lire(dt));
+    /* En ligne, tout le monde vit à la même vitesse : un téléphone lent rattrape son retard par petits pas. */
+    const lie = this.arene && this.arene.reseau, n = lie && brut > 0.05 ? Math.min(5, Math.ceil(brut / 0.05)) : 1; if (n > 1) { dt = Math.min(brut, 0.25) / n; const c = this.etat === 'jeu' ? Commandes.lire(dt) : Commandes.neutre(); for (let i = 0; i < n && ['jeu', 'pause'].includes(this.etat); i++) this.avancer(dt, i ? { ...Commandes.neutre(), x: c.x, z: c.z, tir: c.tir, court: c.court, saut: c.saut } : c); }
+    else if (this.etat === 'jeu') this.avancer(dt, Commandes.lire(dt));
     else if (this.etat === 'menu') { this.temps += dt; this.majMenu(dt); }
     /* En ligne, la partie continue pendant une pause : le personnage reste simplement sur place. */
     else if (this.etat === 'pause' && this.arene && this.arene.reseau) this.avancer(dt, Commandes.neutre());
@@ -475,9 +477,9 @@ const JEU = {
   finArene() {
     const A = this.arene, c = this.carriere, avant = c.etoiles, s = A.moi.stats, l = [...A.l].sort((x, y) => A.note(y) - A.note(x)), heros = l[0] === A.moi, g = A.issue === 'Victoire' ? 12 : A.issue === 'Égalité' ? 3 : -6;
     c.jouees++; if (A.issue === 'Victoire') c.gagnees++; c.etoiles = Math.max(0, c.etoiles + g + (heros ? 3 : 0)); const cristaux = (A.issue === 'Victoire' ? 60 : A.issue === 'Égalité' ? 35 : 25) + s.ko * 4 + s.pts * 8; this.campagne.gemmes += cristaux; this.sauver();
-    this.etat = 'fin'; document.body.classList.add('pause'); document.body.classList.remove('jeu', 'action'); Commandes.liberer(); Son.couper(true); this.ui.bilanArene(A, l, { avant, cristaux, heros });
+    this.etat = 'fin'; document.body.classList.add('pause'); document.body.classList.remove('jeu', 'action'); Commandes.liberer(); Son.couper(true); this.ui.bilanArene(A, l, { avant, cristaux, heros, salon: !!A.reseau }); if (A.reseau) { A.reseau.S.fini(); A.reseau = null; }
   },
-  quitterArene() { this.arene.retirer(); this.vider(); this.arene = null; this.colosse.groupe.visible = false; this.revenir(); },
+  quitterArene() { EnLigne.quitter(); this.arene.retirer(); this.vider(); this.arene = null; this.colosse.groupe.visible = false; this.revenir(); },
   /* ---------- Survie ---------- */
   lancerSurvie(id) {
     const P = this.planetes.find(p => p.id === id) || this.planetes[0]; this.aPart(90); this.idSurvie = P.id;

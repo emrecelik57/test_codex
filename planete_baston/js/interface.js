@@ -50,8 +50,12 @@ class Interface {
     $('#arenes').onclick = e => { const b = e.target.closest('button'); if (!b) return; Son.demarrer(); Son.jouer('clic'); $('#survie').hidden = true; J.lancerSurvie(b.dataset.p); };
     $('#rejouer').onclick = clic(() => { $('#finsurvie').hidden = true; J.lancerSurvie(J.idSurvie); }); $('#finmenu').onclick = clic(() => { $('#finsurvie').hidden = true; J.versMenu(); });
     $('#barene').onclick = clic(() => this.ouvrirEquipe()); $('#fermerequipe').onclick = clic(() => { $('#equipe').hidden = true; });
-    $('#modes').onclick = e => { const b = e.target.closest('button'); if (!b) return; Son.demarrer(); Son.jouer('clic'); $('#equipe').hidden = true; J.lancerArene(equipeSolo(b.dataset.m)); };
-    $('#fmrejouer').onclick = clic(() => { $('#finmatch').hidden = true; J.lancerArene(equipeSolo(J.arene.fiche.id)); }); $('#fmmodes').onclick = clic(() => { $('#finmatch').hidden = true; J.versMenu(); this.ouvrirEquipe(); }); $('#fmmenu').onclick = clic(() => { $('#finmatch').hidden = true; J.versMenu(); });
+    $('#modes').onclick = e => { const b = e.target.closest('button'); if (!b) return; Son.demarrer(); Son.jouer('clic'); if (!$('#ligne').hidden) { this.tenter(() => EnLigne.rapide(b.dataset.m)); return; } $('#equipe').hidden = true; J.lancerArene(equipeSolo(b.dataset.m)); };
+    $('#typejeu').onclick = e => { const b = e.target.closest('button'); if (b) { Son.demarrer(); Son.jouer('clic'); this.typeJeu(b.dataset.j); } };
+    $('#autrepseudo').onclick = clic(() => { $('#pseudo').textContent = EnLigne.pseudo(true); }); $('#creersalon').onclick = clic(() => this.tenter(() => EnLigne.creer('bidou')));
+    $('#codesalon').oninput = e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4); }; $('#rejoindre').onsubmit = e => { e.preventDefault(); const c = $('#codesalon').value; Son.jouer('clic'); if (c.length < 4) $('#avisligne').textContent = 'Un code fait quatre lettres'; else EnLigne.rejoindre(c); };
+    $('#modesalon').onclick = e => { const b = e.target.closest('button'); if (b && EnLigne.salon) { Son.jouer('clic'); EnLigne.salon.choisirMode(b.dataset.m); } }; $('#lancersalon').onclick = clic(() => EnLigne.salon && EnLigne.salon.lancer()); $('#quittersalon').onclick = clic(() => { EnLigne.quitter(); $('#salon').hidden = true; if (J.arene) J.versMenu(); this.ouvrirEquipe(); });
+    $('#fmrejouer').onclick = clic(() => { $('#finmatch').hidden = true; const S = EnLigne.salon; if (S) { this.salon(S); return; } J.lancerArene(equipeSolo(J.arene.fiche.id)); }); $('#fmmodes').onclick = clic(() => { $('#finmatch').hidden = true; J.versMenu(); this.ouvrirEquipe(); }); $('#fmmenu').onclick = clic(() => { $('#finmatch').hidden = true; J.versMenu(); });
     $('#cartes').onclick = e => { const b = e.target.closest('button'); if (b) J.pouvoirs.prendre(+b.dataset.i); };
     $$('[data-onglet]').forEach(b => { b.onclick = clic(() => this.onglet(b.dataset.onglet)); });
     $$('[data-ouvre]').forEach(b => { b.onclick = clic(() => { this.ouvrirPause(b.dataset.ouvre, true); }); });
@@ -152,8 +156,22 @@ class Interface {
   ouvrirEquipe() {
     const c = JEU.carriere, r = rangDe(c.etoiles), s = RANGS[RANGS.indexOf(r) + 1]; $('#rang').innerHTML = `${icone('i-etoile')}<b>${c.etoiles}</b><span>${r[1]}${s ? `, encore ${s[0] - c.etoiles} étoiles pour devenir ${s[1]}` : ''}</span>`;
     $('#modes').innerHTML = MODES.map(m => `<button data-m="${m.id}" style="--c:${m.c}">${icone(m.icone)}<b>${m.nom}</b><span>${m.texte}</span></button>`).join('');
-    $('#equipe').hidden = false; $('#equipe .carte').focus({ preventScroll: true }); JEU.preparerArene();
+    this.typeJeu(this.ligneVoulue && EnLigne.url ? 'ligne' : 'solo'); $('#equipe').hidden = false; $('#equipe .carte').focus({ preventScroll: true }); JEU.preparerArene();
   }
+  /* ---------- En ligne ---------- */
+  enLigne(ok) { $('#typejeu').hidden = !ok; this.ligneVoulue = ok; }
+  typeJeu(t) { this.ligneVoulue = t === 'ligne'; $$('#typejeu button').forEach(b => b.setAttribute('aria-pressed', b.dataset.j === t)); $('#ligne').hidden = t !== 'ligne'; $('#avisligne').textContent = ''; if (t === 'ligne') $('#pseudo').textContent = EnLigne.pseudo(); }
+  async tenter(f) { const a = $('#avisligne'); a.textContent = 'Connexion au serveur'; try { await f(); a.textContent = ''; } catch (e) { a.textContent = 'Le serveur ne répond pas. Vérifie ta connexion.'; } }
+  /* Le salon d'attente ; sans salon, on revient au choix du mode avec une explication. */
+  salon(S, motif) {
+    if (!S) { const ouvert = !$('#salon').hidden; $('#salon').hidden = true; if (ouvert) { this.ouvrirEquipe(); $('#avisligne').textContent = motif || ''; } else if (JEU.etat === 'fin') $('#fmrejouer').textContent = 'Rejouer avec des robots'; return; }
+    if (S.lien || (JEU.etat === 'fin' && !$('#finmatch').hidden)) return; $('#equipe').hidden = true; const e = $('#salon'), neuf = e.hidden; e.hidden = false; if (neuf) $('#salon .carte').focus({ preventScroll: true });
+    const m = MODES.find(x => x.id === S.mode), n = S.l.length; $('#salon h1').textContent = S.public ? m.nom : `Salon ${S.code}`;
+    $('#salontexte').textContent = !S.moi ? 'Connexion au salon' : S.public ? (S.depart > 0 ? `Départ dans ${S.depart} s. Des robots prennent les places libres.` : 'On cherche un match') : S.chef ? 'Donne ce code à tes amis, choisis le mode, puis lance. Des robots prennent les places libres.' : 'Le chef du salon va lancer le match.';
+    const l = $('#membres'); l.textContent = ''; for (const x of S.l) { const d = document.createElement('li'), b = document.createElement('b'), t = TENUES.find(k => k.id === x.tenue); b.textContent = x.nom; d.style.setProperty('--t', t ? t.c1 : '#3fb0ff'); d.append(b, x.id === S.moi ? 'toi' : x.id === S.hote ? 'chef' : ''); l.append(d); } for (let i = n; i < 6; i++) { const d = document.createElement('li'); d.className = 'libre'; d.textContent = 'Place libre'; l.append(d); }
+    $('#modesalon').hidden = S.public; $('#modesalon').innerHTML = MODES.map(x => `<button data-m="${x.id}" aria-pressed="${x.id === S.mode}" ${S.chef ? '' : 'disabled'} style="--c:${x.c}">${icone(x.icone)}${x.nom}</button>`).join(''); $('#lancersalon').hidden = S.public || !S.chef;
+  }
+  fermerSalon() { $('#salon').hidden = $('#equipe').hidden = $('#finmatch').hidden = true; }
   /* Avancement de la construction de Colosse ; -1 pour refermer. */
   chantier(k) { $('#chantier').hidden = k < 0; $('#chantier i').style.width = clamp(k) * 100 + '%'; }
   /* Score et temps, en haut de l'écran. */
@@ -170,8 +188,8 @@ class Interface {
   bilanArene(A, l, o) {
     const c = JEU.carriere, r = rangDe(c.etoiles), d = c.etoiles - o.avant; $('#finmatch').className = { Victoire: 'gagne', Défaite: 'perdu' }[A.issue] || ''; $('#finmatch h1').textContent = A.issue; $('#finmatch .grand').innerHTML = `<b>${A.score[A.camp]}</b><i>à</i><b>${A.score[1 - A.camp]}</b>`;
     $('#finmatch .sous').innerHTML = `${icone('i-etoile')}${c.etoiles} étoiles (${d >= 0 ? '+' : '−'}${Math.abs(d)}), ${r[1]}${rangDe(o.avant) !== r && d > 0 ? ', nouveau rang' : ''}<br>${icone('i-gemme')}+${o.cristaux} cristaux pour le farming${o.heros ? '<br>Tu es la star du match' : ''}`;
-    $('#feuille').innerHTML = [A.camp, 1 - A.camp].map(k => `<table class="${k === A.camp ? 'ami' : 'rival'}"><thead><tr><th>${k === A.camp ? 'Ton équipe' : 'Adversaires'}</th><th>K.-O.</th><th>Chutes</th><th>Objectif</th></tr></thead><tbody>${l.filter(f => f.camp === k).map(f => `<tr class="${f.moi ? 'moi' : ''}"><td></td><td>${f.stats.ko}</td><td>${f.stats.morts}</td><td>${f.stats.pts}</td></tr>`).join('')}</tbody></table>`).join('');
-    const noms = [...l.filter(f => f.camp === A.camp), ...l.filter(f => f.camp !== A.camp)]; $$('#feuille tbody td:first-child').forEach((e, i) => { e.textContent = noms[i].nom; }); $('#finmatch').hidden = false; $('#finmatch .carte').focus({ preventScroll: true });
+    $('#feuille').innerHTML = [A.camp, 1 - A.camp].map(k => `<table class="${k === A.camp ? 'ami' : 'rival'}"><thead><tr><th>${k === A.camp ? 'Ton équipe' : 'Adversaires'}</th><th>K.-O.</th><th>Tombé</th><th>Objectif</th></tr></thead><tbody>${l.filter(f => f.camp === k).map(f => `<tr class="${f.moi ? 'moi' : ''}"><td></td><td>${f.stats.ko}</td><td>${f.stats.morts}</td><td>${f.stats.pts}</td></tr>`).join('')}</tbody></table>`).join('');
+    const noms = [...l.filter(f => f.camp === A.camp), ...l.filter(f => f.camp !== A.camp)]; $$('#feuille tbody td:first-child').forEach((e, i) => { e.textContent = noms[i].nom; }); $('#fmrejouer').textContent = o.salon ? 'Match suivant' : 'Rejouer'; $('#finmatch').hidden = false; $('#finmatch .carte').focus({ preventScroll: true });
   }
   /* Un éclair de couleur pendant un voyage. */
   voile(c) { const e = $('#voile'); e.style.background = `radial-gradient(circle, #fff, ${c})`; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); }
