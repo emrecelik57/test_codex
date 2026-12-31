@@ -646,6 +646,21 @@ function creerRampe() {
   a.add(boite(4.1, 0.2, 0.2, 0.05), '#ffd83d', { p: [0, 1.1, 2.2] });
   return a.fin();
 }
+/* Portail de voyage : une arche aux couleurs de la planète d'arrivée, et sa miniature qui tourne au sommet. */
+function creerPortail(Q) {
+  const g = new THREE.Group(), a = new Atelier(), D = Q.def, c = D.sol, l = D.ciel[1];
+  for (let i = 0; i < 15; i++) { const t = -0.55 + i / 14 * (Math.PI + 1.1), x = Math.cos(t) * 2.1, y = 2.0 + Math.sin(t) * 2.1; a.add(boite(0.62, 0.72, 0.66, 0.14, 5), i % 2 ? '#e9eef5' : c, { p: [x, y, 0], r: [0, 0, t - Math.PI / 2] }); }
+  a.add(boite(3.6, 0.36, 1.9, 0.12, 5), '#5a6fb8', { p: [0, 0.1, 0], haut: '#8fa6ea' }); a.add(tore(1.78, 0.09, 40, 8), l, { p: [0, 2.0, 0.05], lum: 1.8 }); g.add(a.maille(MAT.objet));
+  g.voile = new THREE.Mesh(new THREE.CircleGeometry(1.8, 40), new THREE.MeshBasicMaterial({ color: new Color(l), transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false, map: TEX_TOURBILLON() })); g.voile.position.set(0, 2.0, 0.02); g.voile.renderOrder = 3; g.add(g.voile);
+  const b = new Atelier(); b.add(bosse(0.72, 2, 0.1, D.graine), c, { bas: D.merCol[1], haut: D.sol4.haut }); b.add(tore(1.05, 0.06, 36, 6), l, { r: [1.2, 0.3, 0], lum: 1.4 }); g.boule = b.maille(MAT.objet); g.boule.position.y = 5.2; g.add(g.boule); return g;
+}
+let _tourbillon = null;
+/* Spirale dessinée une seule fois. */
+function TEX_TOURBILLON() {
+  if (_tourbillon) return _tourbillon; const n = 256, c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d'), g = x.createRadialGradient(n / 2, n / 2, 4, n / 2, n / 2, n / 2); g.addColorStop(0, '#ffffff'); g.addColorStop(0.35, '#cfd8ff'); g.addColorStop(1, '#8a9cf0'); x.fillStyle = g; x.fillRect(0, 0, n, n); x.translate(n / 2, n / 2); x.lineCap = 'round';
+  for (let k = 0; k < 6; k++) { x.beginPath(); for (let i = 0; i < 50; i++) { const t = k / 6 * TAU + i * 0.075, r = 6 + i * 2.5; x[i ? 'lineTo' : 'moveTo'](Math.cos(t) * r, Math.sin(t) * r); } x.strokeStyle = k % 2 ? 'rgba(255,255,255,.9)' : 'rgba(70,60,190,.55)'; x.lineWidth = k % 2 ? 7 : 12; x.stroke(); }
+  _tourbillon = new THREE.CanvasTexture(c); _tourbillon.colorSpace = THREE.SRGBColorSpace; return _tourbillon;
+}
 /* Petit drone allié. */
 function creerCopain() {
   const a = new Atelier();

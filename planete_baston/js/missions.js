@@ -216,10 +216,10 @@ class Zone {
 /* ---------- Survie : des vagues sans fin, un pouvoir entre chaque, un record à battre ---------- */
 const COUT_VAGUE = { grunt: 1, kamikaze: 1, drone: 1.4, tireur: 2, bouclier: 2.2, costaud: 4 };
 class Survie {
-  constructor(P) { this.P = P; this.vague = 0; this.etat = 'pause'; this.t = 6; this.choix = 2.4; this.choisis = 0; this.score = 0; this.file = []; this.ts = 0; this.stagne = 0; this.zone = new Zone(P, P.depart); this.maree = P.def.eau === 'lave' ? new Maree(P) : null; this.largages = []; }
+  constructor(P) { this.P = P; this.parcours = [P.id]; this.portails = null; this.vague = 0; this.etat = 'pause'; this.t = 6; this.choix = 2.4; this.choisis = 0; this.score = 0; this.file = []; this.ts = 0; this.stagne = 0; this.zone = new Zone(P, P.depart); this.maree = P.def.eau === 'lave' ? new Maree(P) : null; this.largages = []; }
   /* Les premières vagues laissent le temps de s'installer ; à partir de la dixième, plus aucun cadeau. */
   composer(v) {
-    const l = [], dispo = ['grunt', 'kamikaze', ...(v > 2 ? ['drone'] : []), ...(v > 4 ? ['tireur', 'bouclier'] : []), ...(v > 6 ? ['costaud'] : [])]; let b = v < 7 ? 2.2 + v * 1.75 : 3.5 + v * 2.3 - Math.max(0, 10 - v);
+    const l = [], ok = ['grunt', 'kamikaze', ...(v > 2 ? ['drone'] : []), ...(v > 4 ? ['tireur', 'bouclier'] : []), ...(v > 6 ? ['costaud'] : [])], dispo = [...ok, ...this.P.def.ennemis.filter(t => ok.includes(t) && t !== 'grunt')]; let b = v < 7 ? 2.2 + v * 1.75 : 3.5 + v * 2.3 - Math.max(0, 10 - v);
     if (v % 10 === 0) { l.push(TITANS_SURVIE[(v / 10 - 1) % TITANS_SURVIE.length]); b *= 0.5; } else if (v % 5 === 0) { l.push(CHAMPIONS[((v / 5) | 0) % 3]); b *= 0.6; }
     while (b > 0.5) { const t = Math.random() < 0.3 ? 'grunt' : pioche(dispo); if (COUT_VAGUE[t] > b + 0.6) { l.push('grunt'); b -= 1; continue; } l.push(t); b -= COUT_VAGUE[t]; }
     return l;
@@ -232,10 +232,10 @@ class Survie {
     const c = typeof t === 'object' ? t : null, e = new Ennemi(c ? c.type : t, this.P, d, { camp: 30, alt: 30 + rand(12), alerte: true, champion: c }); e.traque = true; J.ennemis.push(e); if (c) J.ui.banniere(c.nom, 'Un champion entre dans la zone');
   }
   maj(dt) {
-    const J = JEU; this.zone.maj(dt); if (this.maree) this.maree.maj(dt); this.largages = this.largages.filter(l => l.maj(dt)); if (!J.vivant) return;
+    const J = JEU; this.zone.maj(dt); if (this.portails && this.portails.maj(dt)) return; if (this.maree) this.maree.maj(dt); this.largages = this.largages.filter(l => l.maj(dt)); if (!J.vivant) return;
     if (this.etat === 'pause') {
       if (this.choix > 0) { this.choix -= dt; if (this.choix <= 0) { J.pouvoirs.dus = Math.max(1, J.pouvoirs.dus); if (!J.pouvoirs.proposer(true)) this.choix = 0.2; } return; }
-      this.t -= dt; if (this.t > 0) return; this.vague++; this.file = this.composer(this.vague); this.etat = 'combat'; this.ts = 0; this.stagne = 0; this.front = tangenteAuHasard(J.joueur.up); J.ui.banniere(`Vague ${this.vague}`, { 1: 'Ils arrivent tous du même côté', 4: 'Attention, ils arrivent de deux côtés', 7: 'Cette fois, ils tombent de partout' }[this.vague] || ''); Son.jouer('alarme'); return;
+      this.t -= dt; if (this.t > 0) return; this.fermerPortails(); this.vague++; this.file = this.composer(this.vague); this.etat = 'combat'; this.ts = 0; this.stagne = 0; this.front = tangenteAuHasard(J.joueur.up); J.ui.banniere(`Vague ${this.vague}`, { 1: 'Ils arrivent tous du même côté', 4: 'Attention, ils arrivent de deux côtés', 7: 'Cette fois, ils tombent de partout' }[this.vague] || ''); Son.jouer('alarme'); return;
     }
     const vifs = J.ennemis.filter(e => !e.mort); this.ts -= dt; this.stagne += dt;
     if (this.file.length && this.ts < 0 && vifs.length < ([4, 5, 6, 7, 9, 11][this.vague - 1] || 13)) { this.ts = this.vague < 5 ? 1 : 0.5; this.apparaitre(this.file.shift()); this.stagne = 0; }
@@ -245,10 +245,38 @@ class Survie {
   }
   finVague() {
     const J = JEU, v = this.vague; this.etat = 'pause'; this.t = v < 4 ? 10 : 8; this.choix = 1.3; const b = 100 * v; this.score += b; J.mats = Math.min(999, J.mats + 40); J.ui.banniere('Vague repoussée', `+${b} points et 40 matériaux`); Son.jouer('coffre'); J.fx.part.gerbe(J.joueur.c, 30, ['#ffe23d', '#5affe0', '#ff5ae0'], 11, 1, 0.5, 0.05, { f: 2, g: 6 });
-    if (v % 2 === 0 || v === 1) this.largages.push(new Largage(this.P, this.lieu(7, 14))); if (v > 3 && v % 3 === 0) { this.zone.bouger(); J.ui.annonce('La zone se déplace : suis-la'); }
+    if (v % 2 === 0 || v === 1) this.largages.push(new Largage(this.P, this.lieu(7, 14))); if (v % 5 === 0) this.ouvrirPortails(); else if (v > 3 && v % 3 === 0) { this.zone.bouger(); J.ui.annonce('La zone se déplace : suis-la'); }
+  }
+  /* ---------- Voyage : toutes les cinq vagues, deux portails mènent à d'autres planètes. La vague, les pouvoirs et le score suivent le joueur. ---------- */
+  ouvrirPortails() {
+    const J = JEU, vus = n => this.parcours.lastIndexOf(n.id), l = J.planetes.filter(p => p !== this.P).sort((a, b) => vus(a) - vus(b) || Math.random() - 0.5).slice(0, 2); this.t = 24; this.portails = new Portails(this.P, l, this); J.ui.banniere('Les portails s’ouvrent', 'Change de planète, ou reste ici');
+  }
+  neuve(P) { return !this.parcours.includes(P.id); }
+  fermerPortails() { if (this.portails) { this.portails.retirer(); this.portails = null; } }
+  voyager(P) {
+    const J = JEU, neuve = this.neuve(P), tours = J.murs.filter(m => m.type === 'tour' && !m.mort).reduce((s, m) => s + 30 + 15 * (m.niveau - 1), 0); this.fermerPortails(); this.zone.retirer(); if (this.maree) this.maree.retirer(); this.largages.forEach(l => l.retirer()); this.largages = [];
+    this.P = P; this.parcours.push(P.id); J.voyager(P, tours); this.zone = new Zone(P, P.depart); this.maree = P.def.eau === 'lave' ? new Maree(P) : null; this.front = null; this.etat = 'pause'; this.t = 9; if (neuve) { this.choix = 2.2; this.score += 250; }
+    J.ui.banniere(P.nom, neuve ? `Nouvelle planète : un pouvoir en plus. Vague ${this.vague + 1}, on continue` : `Vague ${this.vague + 1}, on continue`); if (tours) J.ui.fil(`Tours démontées : +${tours} matériaux`);
   }
   vaincu(e) { const n = Math.round(e.e.prime * 10 * JEU.pouvoirs.multCombo()); this.score += n; return n; }
-  texte() { const r = JEU.ennemis.filter(e => !e.mort).length + this.file.length; return { t: `Vague ${Math.max(1, this.vague + (this.etat === 'pause' ? 1 : 0))}`, s: this.etat === 'pause' ? `Prépare-toi : ${Math.max(0, Math.ceil(this.t))} s` : `${r} Grignoteur${r > 1 ? 's' : ''} à vaincre`, n: 0, max: 0 }; }
-  reperes() { const J = JEU, l = []; if (this.zone.dehors(J.joueur.c) || this.zone.bouge) l.push({ id: 'zone', i: 'i-zone', c: '#b79aff', p: J.balise(this.P.point(this.zone.but), this.zone.but, 5), pos: this.P.point(this.zone.but) }); return l; }
-  retirer() { this.zone.retirer(); if (this.maree) this.maree.retirer(); this.largages.forEach(l => l.retirer()); }
+  texte() { const r = JEU.ennemis.filter(e => !e.mort).length + this.file.length; return { t: `Vague ${Math.max(1, this.vague + (this.etat === 'pause' ? 1 : 0))}`, s: this.portails ? `Portails ouverts : ${Math.max(0, Math.ceil(this.t))} s` : this.etat === 'pause' ? `Prépare-toi : ${Math.max(0, Math.ceil(this.t))} s` : `${r} Grignoteur${r > 1 ? 's' : ''} à vaincre`, n: 0, max: 0 }; }
+  reperes() { const J = JEU, l = this.portails ? this.portails.reperes() : []; if (this.zone.dehors(J.joueur.c) || this.zone.bouge) l.push({ id: 'zone', i: 'i-zone', c: '#b79aff', p: J.balise(this.P.point(this.zone.but), this.zone.but, 5), pos: this.P.point(this.zone.but) }); return l; }
+  retirer() { this.fermerPortails(); this.zone.retirer(); if (this.maree) this.maree.retirer(); this.largages.forEach(l => l.retirer()); }
+}
+/* Deux arches qui montrent la planète d'arrivée. On les franchit à pied. */
+class Portails {
+  constructor(P, dest, S) {
+    const J = JEU, j = J.joueur; this.P = P; this.S = S; this.t = 0;
+    this.l = dest.map((Q, i) => {
+      let d = null; for (let k = 0; k < 60 && !d; k++) { const a = (i ? 1 : -1) * (0.5 + k * 0.05), c = glisser(j.up, v3().copy(j.cap).applyAxisAngle(j.up, a), 11 + (k % 5) * 1.5, P.R), p = P.point(c); if (!P.mouille(c) && P.pente(c) < 0.5 && p.distanceTo(S.zone.pos) < S.zone.r - 4 && !J.proches.some(o => o.vif && o.r > 0 && o.p.distanceTo(p) < o.r + 3) && !J.murs.some(m => m.pos.distanceTo(p) < 6)) d = c; }
+      d = d || glisser(S.zone.d, tangenteFixe(S.zone.d), i ? 7 : -7, P.R); const pos = P.point(d, 0), m = creerPortail(Q), f = v3().copy(j.pos).sub(pos); m.position.copy(pos); repere(d, f.addScaledVector(d, -f.dot(d)).normalize(), m.quaternion); J.sc.add(m); J.fx.onde(pos.clone().addScaledVector(d, 0.3), d, 5, Q.def.ciel[1], 0.6); return { Q, d, pos, m, c: pos.clone().addScaledVector(d, 1.9) };
+    }); Son.jouer('coffre');
+  }
+  maj(dt) {
+    const J = JEU; this.t += dt; const k = doux(0, 0.7, this.t);
+    for (const o of this.l) { o.m.scale.setScalar(Math.max(0.01, k)); o.m.boule.rotation.y += dt * 0.5; o.m.voile.rotation.z -= dt * 0.8; o.m.voile.material.opacity = 0.55 + Math.sin(this.t * 4) * 0.12; if (Math.random() < dt * 14) J.fx.part.emettre(o.c.clone().add(_i1.copy(tangenteAuHasard(o.d)).multiplyScalar(rand(0.5, 2))), o.d.clone().multiplyScalar(2), pioche([o.Q.def.ciel[1], o.Q.def.sol, '#ffffff']), 0.8, 0.4, 0.05, { f: 1.8 }); }
+    if (k >= 1 && J.vivant && J.etat === 'jeu') for (const o of this.l) if (o.c.distanceTo(J.joueur.c) < 1.9) { this.S.voyager(o.Q); return true; } return false;
+  }
+  reperes() { return this.l.map((o, i) => ({ id: 'port' + i, i: 'i-planete', c: MINERAIS[o.Q.id].haut, p: v3().copy(o.pos).addScaledVector(o.d, 5), pos: o.pos, t: o.Q.nom + (this.S.neuve(o.Q) ? ' (+1 pouvoir)' : '') })); }
+  retirer() { this.l.forEach(o => { JEU.sc.remove(o.m); o.m.traverse(x => { if (x.geometry) x.geometry.dispose(); }); o.m.voile.material.dispose(); }); }
 }

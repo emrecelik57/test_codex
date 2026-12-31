@@ -446,7 +446,12 @@ const JEU = {
     this.survie = new Survie(P); this.activer(P); this.joueur.poser(P, P.depart, tangenteFixe(P.depart), 26); this.joueur.auSol = false; this.joueur.tangage = -0.2; this.joueur.perso.racine.visible = true; this.navette.etat = 'absente'; this.navette.m.visible = false; this.navette.pos.copy(this.joueur.pos); this.retour = { P, d: P.depart.clone() }; this.trans = null;
     this.etat = 'jeu'; document.body.classList.add('jeu', 'survie'); document.body.classList.remove('navette', 'pause', 'choix'); Son.couper(false); this.ui.cache = {}; Commandes.liberer(); Commandes.capturer(); this.ui.banniere('Survie', 'Choisis ton premier renfort');
   },
-  noterSurvie() { const S = this.survie, a = this.records[S.P.id] || { score: 0, vague: 0 }, mieux = S.score > a.score; if (mieux) this.records[S.P.id] = { score: S.score, vague: S.vague }; return { mieux, avant: a.score }; },
+  /* Survie : on tombe du ciel sur une autre planète, sans rien perdre. */
+  voyager(P, mats) {
+    const J = this.joueur; this.ui.voile(P.def.ciel[1]); Son.jouer('dash', 0.7); this.vider(); this.mats = Math.min(999, this.mats + mats); this.activer(P); const d = P.depart; J.poser(P, d, tangenteFixe(d), 26); J.auSol = false; J.tangage = -0.2; J.perso.racine.visible = true; this.navette.pos.copy(J.pos); this.retour = { P, d: d.clone() }; this.trans = null;
+    this.pv = Math.min(this.pvMax(), this.pv + 40); this.bouclier = this.bouclierMax(); this.fovL = undefined; this.tp = 0; this.proches = []; J.camera(this.vue);
+  },
+  noterSurvie() { const S = this.survie, id = this.idSurvie, a = this.records[id] || { score: 0, vague: 0 }, mieux = S.score > a.score; if (mieux) this.records[id] = { score: S.score, vague: S.vague, planetes: new Set(S.parcours).size }; return { mieux, avant: a.score }; },
   finSurvie() { const S = this.survie, n = this.noterSurvie(); this.sauver(); this.etat = 'fin'; document.body.classList.add('pause'); document.body.classList.remove('jeu'); Commandes.liberer(); Son.couper(true); if (n.mieux) Son.jouer('victoire'); this.ui.bilanSurvie(S, this.stats, n); },
   quitterSurvie() { if (this.etat !== 'fin') this.noterSurvie(); this.survie.retirer(); this.vider(); this.survie = null; const c = this.campagne; this.campagne = null; this.importer({ ...c, records: this.records }); this.navette.etat = 'sol'; document.body.classList.remove('survie'); },
   interagir(C) {

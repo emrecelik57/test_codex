@@ -137,14 +137,16 @@ class Interface {
     $('#fusions').innerHTML = FUSIONS.filter(f => !P[f.id]).map(f => `<li><b>${f.nom}</b><span>${f.faut.map(k => `<i class="${P[k] ? 'ok' : ''}">${nom(k)}</i>`).join(' + ')}</span></li>`).join('');
   }
   ouvrirSurvie() {
-    $('#arenes').innerHTML = PLANETES.map(p => { const a = JEU.records[p.id]; return `<button data-p="${p.id}" style="--a:${p.sol};--b:${p.merCol[1]}"><i></i><b>${p.nom}</b><span>${a ? `${a.score} pts, vague ${a.vague}` : 'Pas encore de record'}</span></button>`; }).join('');
+    $('#arenes').innerHTML = PLANETES.map(p => { const a = JEU.records[p.id]; return `<button data-p="${p.id}" style="--a:${p.sol};--b:${p.merCol[1]}"><i></i><b>${p.nom}</b><span>${a ? `${a.score} pts, vague ${a.vague}${a.planetes > 1 ? `, ${a.planetes} planètes` : ''}` : 'Pas encore de record'}</span></button>`; }).join('');
     $('#survie').hidden = false; $('#survie .carte').focus({ preventScroll: true });
   }
   bilanSurvie(S, s, n) {
-    $('#finsurvie h1').textContent = n.mieux ? 'Nouveau record' : 'Partie terminée'; $('#finsurvie .grand').textContent = S.score; $('#finsurvie .sous').textContent = n.mieux ? (n.avant ? `Ancien record sur ${S.P.nom} : ${n.avant}` : `Premier score sur ${S.P.nom}`) : `Record sur ${S.P.nom} : ${n.avant}`;
-    $('#bilansurvie').innerHTML = [['Vague atteinte', S.vague], ['Ennemis vaincus', s.kills], ['Meilleur combo', '×' + (s.combo || 0)], ['Temps', `${Math.floor(s.temps / 60)} min ${Math.floor(s.temps % 60)} s`]].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
+    $('#finsurvie h1').textContent = n.mieux ? 'Nouveau record' : 'Partie terminée'; $('#finsurvie .grand').textContent = S.score; $('#finsurvie .sous').textContent = (d => n.mieux ? (n.avant ? `Ancien record au départ de ${d} : ${n.avant}` : `Premier score au départ de ${d}`) : `Record au départ de ${d} : ${n.avant}`)(PLANETES.find(p => p.id === S.parcours[0]).nom);
+    $('#bilansurvie').innerHTML = [['Vague atteinte', S.vague], ['Planètes visitées', `${new Set(S.parcours).size} sur 6`], ['Ennemis vaincus', s.kills], ['Meilleur combo', '×' + (s.combo || 0)], ['Temps', `${Math.floor(s.temps / 60)} min ${Math.floor(s.temps % 60)} s`]].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
     const l = [...FUSIONS, ...POUVOIRS].filter(p => JEU.pouv[p.id]); $('#finpouvs').innerHTML = l.map(p => `<span style="color:${p.c}" title="${p.nom}"><svg><use href="#p-${p.id}"/></svg></span>`).join(''); $('#finsurvie').hidden = false; $('#finsurvie .carte').focus({ preventScroll: true });
   }
+  /* Un éclair de couleur pendant un voyage. */
+  voile(c) { const e = $('#voile'); e.style.background = `radial-gradient(circle, #fff, ${c})`; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); }
   titre(t) { const e = $('#titre'); e.textContent = t; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); }
   bilan(s) {
     const m = Math.floor(s.temps / 60), l = [['Temps de jeu', `${m} min`], ['Ennemis vaincus', s.kills], ['Tirs critiques', s.crits], ['Anneaux turbo', s.anneaux], ['Titans vaincus', Object.values(JEU.champs).reduce((a, c) => a + c.titans, 0)], ['Contrats remplis', s.contrats || 0], ['Coffres ouverts', s.coffres], ['Murs posés', s.murs], ['Chutes au combat', s.morts]];
