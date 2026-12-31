@@ -1,16 +1,26 @@
-# Planète Baston pour Android
+# Orbrawl pour Android
 
-Application qui affiche le jeu de `../planete_baston` en plein écran, en paysage. Elle embarque tout le jeu, ne demande aucune permission et marche sans Internet. Android 8 ou plus récent.
+Application qui affiche le jeu de `../planete_baston` en plein écran, en paysage. Elle embarque tout le jeu, qui marche sans Internet. Android 8 ou plus récent, conçue pour Android 16 (API 36).
 
-## Fabriquer l'APK
+## Deux versions
 
-Il faut Java 17 ou plus, Gradle et le SDK Android 35 (`ANDROID_HOME`).
+| Version | Usage | Skins | Permissions |
+| --- | --- | --- | --- |
+| `play` | Play Store | Paiement Google Play | Paiement et réseau, ajoutés par la bibliothèque de Google |
+| `essai` | Installer soi-même pour tester | Achat simulé, rien n'est débité | Aucune |
+
+Les deux ont le même identifiant, `fr.planetebaston` : une seule des deux peut être installée à la fois. Ne pas distribuer la version `essai`, qui donne les skins.
+
+## Fabriquer
+
+Il faut Java 17 ou plus, Gradle et le SDK Android 36 (`ANDROID_HOME`).
 
 ```bash
-gradle assembleRelease
+gradle bundlePlayRelease      # app/build/outputs/bundle/playRelease/app-play-release.aab, à envoyer au Play Store
+gradle assembleEssaiRelease   # app/build/outputs/apk/essai/release/app-essai-release.apk, à installer pour tester
 ```
 
-Le fichier est créé dans `app/build/outputs/apk/release/app-release.apk`. Le jeu n'est pas copié ici : modifier `../planete_baston` puis relancer la commande suffit. Augmenter `versionCode` dans `app/build.gradle` à chaque nouvelle version.
+Le jeu n'est pas copié ici : modifier `../planete_baston` puis relancer la commande suffit. Augmenter `versionCode` dans `app/build.gradle` à chaque envoi au Play Store.
 
 ## Signature
 
@@ -22,11 +32,21 @@ motdepasse=...
 alias=baston
 ```
 
-Sans eux, l'APK est signé avec la clé de test de la machine.
+Sans eux, l'application est signée avec la clé de test de la machine, que le Play Store refuse.
+
+## Skins payants
+
+Chaque skin est un achat unique à créer dans la Play Console, avec ces identifiants exacts : `skin_kitsune`, `skin_dragon`, `skin_shogun`, `skin_empress`, `skin_reaper`, `skin_solaire`, `skin_loup`, `skin_dj`, `skin_kraken`, `skin_panda`. Le prix affiché dans le jeu vient de la Play Console.
+
+`PontBoutique.java` relie le jeu au paiement. `Achats.java` existe en deux exemplaires, dans `src/play` et `src/essai`. Il n'y a pas de serveur : l'application fait confiance à la réponse de Google Play sur le téléphone.
 
 ## Comportement
 
-- Le bouton Retour met en pause, puis reprend. Depuis le menu, il quitte le jeu.
+- Le geste ou le bouton Retour ferme la fenêtre ouverte, met en pause ou reprend. Depuis le menu, il quitte le jeu.
 - Quitter l'application met la partie en pause et coupe le son.
 - L'interface s'écarte de la caméra frontale.
 - La progression est enregistrée dans l'application. Elle est séparée de celle du navigateur.
+
+## Fiche du Play Store
+
+Tout est dans `fiche/` : textes, icône, bannière, captures et politique de confidentialité.

@@ -7,15 +7,18 @@ if (fichierCle.exists()) fichierCle.withInputStream { cle.load(it) }
 
 android {
     namespace 'fr.planetebaston'
-    compileSdk 35
-    buildToolsVersion '35.0.0'
+    compileSdk 36
+    buildToolsVersion '36.0.0'
     defaultConfig {
         applicationId 'fr.planetebaston'
         minSdk 26
-        targetSdk 35
-        versionCode 1
-        versionName '1.0'
+        targetSdk 36
+        versionCode 2
+        versionName '2.0'
     }
+    // play : paiement Google, pour le Play Store. essai : achats simulés, pour tester sur son téléphone.
+    flavorDimensions = ['boutique']
+    productFlavors { play { dimension 'boutique' }; essai { dimension 'boutique'; versionNameSuffix '-essai' } }
     // Le jeu n'est pas copié : l'application embarque directement le dossier du navigateur.
     sourceSets { main { assets.srcDirs = ['../../planete_baston'] } }
     androidResources { ignoreAssetsPattern '!README.md:!.*' }
@@ -26,4 +29,10 @@ android {
         }
     }
     buildTypes { release { minifyEnabled false; signingConfig fichierCle.exists() ? signingConfigs.perso : signingConfigs.debug } }
+}
+
+dependencies {
+    playImplementation 'com.android.billingclient:billing:9.2.1'
+    // Aligne les morceaux de Kotlin que la bibliothèque de paiement amène dans des versions différentes.
+    playImplementation platform('org.jetbrains.kotlin:kotlin-bom:1.8.22')
 }

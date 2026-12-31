@@ -53,7 +53,7 @@ class Pouvoirs {
     const P = JEU.pouv, f = FUSIONS.filter(x => !P[x.id] && x.faut.every(k => P[k])), l = POUVOIRS.filter(x => P[x.id] < x.max), r = [];
     /* En survie, le tout premier choix ne propose que du renfort, et les deux suivants en gardent toujours un. */
     const S = JEU.survie, renfort = () => { const a = l.filter(x => x.aide); if (a.length) r.push(l.splice(l.indexOf(pioche(a)), 1)[0]); };
-    if (S && !S.choisis) return ['robot', 'canon', 'fort'].map(id => l.find(x => x.id === id));
+    if (S && !S.choisis) { const a = ['robot', 'canon', 'fort', 'copain', 'tourelle'].map(id => l.find(x => x.id === id)).filter(Boolean).slice(0, 3); if (a.length) return a; }
     if (f.length && Math.random() < 0.75) r.push({ ...pioche(f), fusion: true }); if (S && S.choisis < 3) renfort();
     /* Un pouvoir déjà pris a un peu plus de chances de revenir : cela aide à construire un style. */
     while (r.length < 3 && l.length) { const poids = l.map(x => (P[x.id] ? 1.7 : 1)), tot = poids.reduce((a, b) => a + b); let k = Math.random() * tot, i = 0; while ((k -= poids[i]) > 0 && i < l.length - 1) i++; r.push(l.splice(i, 1)[0]); }

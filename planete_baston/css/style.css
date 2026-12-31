@@ -178,3 +178,4 @@ body.tactile #vol{right:auto;left:22px;bottom:84px;text-align:left}#pips i{width
 
 /* L'application Android donne la place prise par la caméra de chaque côté. */
 #mission,#feed,#aide,#joy,body.tactile #vie{margin-left:var(--eg,0px)}#droite,#armes,#vol,#pad,#bpause,#tactile [data-b=appel]{margin-right:var(--ed,0px)}
+.confid summary{min-height:48px;display:flex;align-items:center;gap:10px;font-weight:700;cursor:pointer}.confid summary::before{content:'';width:9px;height:9px;border:solid var(--jaune);border-width:0 3px 3px 0;transform:rotate(-45deg);transition:transform .15s}.confid[open] summary::before{transform:rotate(45deg)}.confid p{font-size:15px;line-height:1.5;margin:0 0 10px;max-width:64ch}

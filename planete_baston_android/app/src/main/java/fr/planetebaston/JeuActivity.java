@@ -11,15 +11,19 @@ import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.webkit.RenderProcessGoneDetail;
+import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
+import android.window.OnBackInvokedDispatcher;
 
 /** Affiche le jeu embarqué en plein écran. Tout le jeu vit dans le dossier planete_baston. */
 public class JeuActivity extends Activity {
     private static final String ACCUEIL = "file:///android_asset/index.html";
     private WebView vue;
+    private PontBoutique pont;
+    private Achats achats;
     private int gauche, droite;
     private long dernierArret;
 
@@ -32,6 +36,11 @@ public class JeuActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 28) p.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
         getWindow().setAttributes(p);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        // Depuis Android 13, le geste Retour passe par ce rappel ; onBackPressed ne sert plus qu'aux versions d'avant.
+        if (Build.VERSION.SDK_INT >= 33) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::retour);
+        pont = new PontBoutique(json -> js("window.boutiqueMaj&&boutiqueMaj(" + json + ")"));
+        achats = new Achats(this, pont);
+        pont.brancher(achats);
         ouvrir();
     }
 
@@ -52,7 +61,12 @@ public class JeuActivity extends Activity {
         r.setTextZoom(100);
         r.setAllowFileAccess(false);
         r.setAllowContentAccess(false);
+        vue.addJavascriptInterface(pont, "PontBoutique");
         vue.setWebViewClient(new WebViewClient() {
+            // Seule la page du jeu a accès au pont de la boutique : aucune autre page ne s'ouvre ici.
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest q) { return true; }
+
             @Override
             public void onPageFinished(WebView v, String url) { placerBords(); }
 
@@ -126,22 +140,24 @@ public class JeuActivity extends Activity {
     protected void onResume() {
         super.onResume();
         if (vue != null) vue.onResume();
+        achats.reprise();
         js("if(typeof JEU!=='undefined'&&JEU.etat!=='pause')Son.couper(false)");
     }
 
-    /** Retour : met en pause, puis reprend ; depuis le menu, quitte le jeu. */
     @Override
     @SuppressWarnings("deprecation")
-    public void onBackPressed() {
+    public void onBackPressed() { retour(); }
+
+    /** Retour : ferme la fenêtre ouverte, met en pause ou reprend ; depuis le menu, quitte le jeu. */
+    private void retour() {
         if (vue == null) { finish(); return; }
-        vue.evaluateJavascript("(()=>{const e=typeof JEU==='undefined'?'':JEU.etat;if(e==='jeu')JEU.pause();else if(e==='pause')JEU.reprendre();return e})()", e -> {
-            if ("\"menu\"".equals(e) || "\"\"".equals(e) || "\"chargement\"".equals(e)) moveTaskToBack(true);
-        });
+        vue.evaluateJavascript("typeof JEU==='undefined'||JEU.retourArriere()", e -> { if ("true".equals(e)) moveTaskToBack(true); });
     }
 
     @Override
     protected void onDestroy() {
         if (vue != null) { vue.destroy(); vue = null; }
+        achats.fermer();
         super.onDestroy();
     }
 }

@@ -5,6 +5,8 @@ const CONTRATS_PAR_TITAN = 3, DANGER_MAX = 20;
 /* Le premier tour de chaque planète suit un ordre choisi ; ensuite, les contrats sont tirés au sort. */
 const PREMIERS = { verdane: ['recolte', 'foreuses', 'elite'], ambrelune: ['chasse', 'largage', 'defense'], givrale: ['phares', 'recolte', 'elite'], sucrelin: ['gateau', 'recolte', 'foreuses'], fournaise: ['champions', 'recolte', 'defense'], necroz: ['foreuses', 'defense', 'chasse'] };
 const SPECIAUX = { givrale: 'phares', sucrelin: 'gateau', fournaise: 'champions' };
+/* Au milieu d'une phrase, « Le Colosse » perd sa majuscule. */
+const leTitan = id => TITANS[id].nom.replace(/^Le /, 'le ');
 const champVierge = id => ({ danger: 1, max: 1, serie: id === 'necroz' ? CONTRATS_PAR_TITAN : 0, tour: 0, contrat: null, titans: 0, ext: 0, extT: 0 });
 
 /* ---------- Extracteurs : ils produisent même quand le jeu est fermé ---------- */
@@ -68,7 +70,7 @@ class Ferme {
   constructor(P) {
     this.P = P; this.id = P.id; this.E = JEU.champs[P.id]; this.objets = []; this.camps = P.camps.map(() => ({ vif: false, t: 0 })); this.patrouille = 26; this.titan = null; this.suite = 0; this.tContrat = 1.6;
     const h = P.depart, a = tangenteFixe(h), pose = (m, ang, dist, haut = 0) => { const d = glisser(h, a.clone().applyAxisAngle(h, ang), dist, P.R), pos = P.point(d, haut); m.position.copy(pos); repere(d, tangenteFixe(d), m.quaternion); JEU.sc.add(m); this.objets.push(m); return { m, d, pos }; };
-    this.balise = pose(creerBalise(), 0.6, 10.5, -0.05); this.ext = pose(creerExtracteur(MINERAIS[P.id]), 2.7, 11, -0.05); this.plan = pose(creerPlan(), 2.7, 11, 0.12); this.solides = [{ pos: this.balise.pos, r: 2.3, h: 4 }, { pos: this.ext.pos, r: 2, h: 3 }];
+    this.balise = pose(creerBalise(), 0.6, 10.5, -0.05); this.ext = pose(creerExtracteur(MINERAIS[P.id]), 1.95, 11, -0.05); this.plan = pose(creerPlan(), 1.95, 11, 0.12); this.solides = [{ pos: this.balise.pos, r: 2.3, h: 4 }, { pos: this.ext.pos, r: 2, h: 3 }];
     P.sites.forEach(i => this.installer(i)); if (this.E.serie < CONTRATS_PAR_TITAN && this.E.contrat) this.ouvrirContrat(this.E.contrat);
     const n = Extracteurs.stock(P.id); if (n > 20) JEU.pouvoirs.retards.push({ t: 5, f: () => JEU.ui.annonce(`Ton extracteur a produit ${n} ${deMin(P.id)}`) }); this.voyants();
   }
@@ -104,7 +106,7 @@ class Ferme {
     const J = JEU, E = this.E, c = this.contrat; if (!c || c.fini) return; c.fini = true; E.avant = E.dernier; E.dernier = c.type; E.tour++; E.serie = Math.min(CONTRATS_PAR_TITAN, E.serie + 1); E.contrat = null; J.stats.contrats = (J.stats.contrats || 0) + 1;
     const g = Math.round((18 + 4 * E.serie) * (1 + (E.danger - 1) * 0.2)), m = this.valeur(12); J.gemmes += g; J.gagnerMin(this.id, m); J.pouvoirs.gagner(70); if (c.type === 'gateau') this.camps[0].t = 20; Son.jouer('victoire'); J.fx.part.gerbe(J.cible(), 34, ['#ffe23d', '#5affe0', '#ff5ae0'], 12, 1.1, 0.6, 0.05, { f: 2.2, g: 6 }); if (J.allies.robot.la) J.allies.robot.joie = 1.6;
     const pret = E.serie >= CONTRATS_PAR_TITAN; J.ui.banniere('Contrat rempli', `+${g} cristaux, +${m} ${deMin(this.id)}`); this.tContrat = 4.5; J.pouvoirs.retards.push({ t: 0.05, f: () => { c.retirer(); if (this.contrat === c) this.contrat = null; } }); this.voyants(); J.sauver();
-    if (pret) J.pouvoirs.retards.push({ t: 4.6, f: () => { if (JEU.ferme === this) { J.ui.banniere('La balise est chargée', `Appelle ${TITANS[this.id].nom} quand tu es prêt`); Son.jouer('rugir', 0.5); } } });
+    if (pret) J.pouvoirs.retards.push({ t: 4.6, f: () => { if (JEU.ferme === this) { J.ui.banniere('La balise est chargée', `Appelle ${leTitan(this.id)} quand tu es prêt`); Son.jouer('rugir', 0.5); } } });
   }
   /* Un contrat qui ne plaît pas se change, sans prime. */
   passer() { const c = this.contrat, E = this.E; if (!c || c.fini || this.titan) return; c.retirer(); this.contrat = null; if (c.type === 'gateau') this.camps[0].t = 20; E.avant = E.dernier; E.dernier = c.type; E.tour++; E.contrat = null; this.tContrat = 0.6; JEU.sauver(); }
@@ -141,14 +143,14 @@ class Ferme {
   }
   interagir() {
     const J = JEU, j = J.joueur, E = this.E, m = deMin(this.id); if (this.titan) return null;
-    if (j.pos.distanceTo(this.balise.pos) < 4.6) return E.serie >= CONTRATS_PAR_TITAN ? { t: `Appeler ${TITANS[this.id].nom}`, f: () => this.appeler() } : { t: `Balise : ${E.serie} contrat${E.serie > 1 ? 's' : ''} sur ${CONTRATS_PAR_TITAN}`, f: () => J.ui.annonce('Remplis des contrats pour charger la balise') };
+    if (j.pos.distanceTo(this.balise.pos) < 4.6) return E.serie >= CONTRATS_PAR_TITAN ? { t: `Appeler ${leTitan(this.id)}`, f: () => this.appeler() } : { t: `Balise : ${E.serie} contrat${E.serie > 1 ? 's' : ''} sur ${CONTRATS_PAR_TITAN}`, f: () => J.ui.annonce('Remplis des contrats pour charger la balise') };
     if (j.pos.distanceTo(this.ext.pos) < 4.4) { const n = Extracteurs.stock(this.id); if (n > 0) return { t: `Récupérer ${n} ${m}`, f: () => { Extracteurs.ramasser(this.id); Son.jouer('coffre'); J.sauver(); } }; if (E.ext) return { t: 'Extracteur en marche', f: () => J.ui.annonce('Améliore-le dans Pause, onglet Planète') }; const c = Extracteurs.cout(0); return { t: `Extracteur : ${c.g} cristaux, ${c.mats} matériaux, ${c.min} ${m}`, f: () => { if (Extracteurs.construire(this.id)) { Son.jouer('mur'); J.fx.explosion(this.ext.pos, 1.2, ['#5affe0', '#ffffff']); J.ui.banniere('Extracteur construit', 'Il produit même quand tu ne joues pas'); } else { Son.jouer('non'); J.ui.annonce('Il te manque des ressources'); } } }; }
     return null;
   }
   vedette() { return this.vivant() && this.titan.etat !== 'dort' ? this.titan : null; }
   texte() {
-    const E = this.E, t = `${this.P.nom} · danger ${E.danger}`, p = { t, n: E.serie, max: CONTRATS_PAR_TITAN }; if (this.titan) return { ...p, s: `Vaincs ${TITANS[this.id].nom}` };
-    if (E.serie >= CONTRATS_PAR_TITAN) return { ...p, s: `Appelle ${TITANS[this.id].nom} à la balise` }; return { ...p, s: this.contrat ? this.contrat.texte().s : 'Nouveau contrat dans un instant' };
+    const E = this.E, t = `${this.P.nom} · danger ${E.danger}`, p = { t, n: E.serie, max: CONTRATS_PAR_TITAN }; if (this.titan) return { ...p, s: `Vaincs ${leTitan(this.id)}` };
+    if (E.serie >= CONTRATS_PAR_TITAN) return { ...p, s: `Appelle ${leTitan(this.id)} à la balise` }; return { ...p, s: this.contrat ? this.contrat.texte().s : 'Nouveau contrat dans un instant' };
   }
   reperes() {
     const J = JEU, c = J.cible(), E = this.E, l = []; if (this.titan) { (this.titan.l || [this.titan]).forEach((e, i) => { if (!e.mort && !e.cache && e !== J.boss && e.pos.distanceTo(c) > 24) l.push({ id: 'ti' + i, i: 'i-boss', c: '#ffb54a', p: e.centre(v3()).addScaledVector(e.up, 5), pos: e.pos }); }); return l; }
