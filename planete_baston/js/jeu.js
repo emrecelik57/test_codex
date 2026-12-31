@@ -368,7 +368,9 @@ const JEU = {
   /* ---------- Boucle ---------- */
   boucle(t) {
     requestAnimationFrame(x => this.boucle(x));
-    const brut = (t - this.dernier) / 1000; this.dernier = t; const dt = this.dt = clamp(brut, 0.001, 0.05);
+    const brut = (t - this.dernier) / 1000; this.dernier = t; let dt = clamp(brut, 0.001, 0.05);
+    /* Une esquive parfaite ralentit le temps un court instant. */
+    if (this.lent > 0 && this.etat === 'jeu') { this.lent -= dt; dt *= 0.3; } this.dt = dt;
     this.mesurer(brut);
     if (this.etat === 'jeu') this.avancer(dt, Commandes.lire(dt));
     else if (this.etat === 'menu') { this.temps += dt; this.majMenu(dt); }

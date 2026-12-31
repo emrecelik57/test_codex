@@ -103,13 +103,14 @@ class Rayons {
   }
   trait(a, b, c, e = 0.06, d = 0.2) {
     const o = this.l[this.i = (this.i + 1) % this.l.length], v = _p1.copy(b).sub(a), l = v.length(); if (l < 0.01) return;
-    o.m.position.copy(a); o.m.quaternion.setFromUnitVectors(_Y, v.multiplyScalar(1 / l)); o.l = l; o.e = e; o.t = o.d = d; o.m.material.color.set(c).multiplyScalar(2.6); o.m.visible = true; o.m.scale.set(e, l, e);
+    o.m.position.copy(a); o.m.quaternion.setFromUnitVectors(_Y, v.multiplyScalar(1 / l)); o.l = l; o.e = e; o.t = o.d = d; o.neuf = true; o.m.material.color.set(c).multiplyScalar(2.6); o.m.visible = true; o.m.scale.set(e, l, e);
   }
   eclair(a, b, c = '#8fd8ff') {
     const n = 4, p = v3().copy(a), q = v3(), l = a.distanceTo(b);
     for (let i = 1; i <= n; i++) { q.lerpVectors(a, b, i / n); if (i < n) q.add(_p2.set(rand(-1, 1), rand(-1, 1), rand(-1, 1)).multiplyScalar(l * 0.11)); this.trait(p, q, c, 0.07, 0.17); p.copy(q); }
   }
-  maj(dt) { for (const o of this.l) if (o.m.visible) { o.t -= dt; if (o.t <= 0) { o.m.visible = false; continue; } const k = o.t / o.d; o.m.scale.set(o.e * k, o.l, o.e * k); o.m.material.opacity = k; } }
+  /* Un trait s'affiche au moins une image, même quand le téléphone tourne à 30 images par seconde. */
+  maj(dt) { for (const o of this.l) if (o.m.visible) { if (o.neuf) { o.neuf = false; o.m.material.opacity = 1; continue; } o.t -= dt; if (o.t <= 0) { o.m.visible = false; continue; } const k = o.t / o.d; o.m.scale.set(o.e * k, o.l, o.e * k); o.m.material.opacity = k; } }
 }
 Rayons.geo = new THREE.CylinderGeometry(1, 1, 1, 7, 1, true).translate(0, 0.5, 0);
 

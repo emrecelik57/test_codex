@@ -5,8 +5,12 @@ const CONTRATS_PAR_TITAN = 3, DANGER_MAX = 20;
 /* Le premier tour de chaque planète suit un ordre choisi ; ensuite, les contrats sont tirés au sort. */
 const PREMIERS = { verdane: ['recolte', 'foreuses', 'elite'], ambrelune: ['chasse', 'largage', 'defense'], givrale: ['phares', 'recolte', 'elite'], sucrelin: ['gateau', 'recolte', 'foreuses'], fournaise: ['champions', 'recolte', 'defense'], necroz: ['foreuses', 'defense', 'chasse'] };
 const SPECIAUX = { givrale: 'phares', sucrelin: 'gateau', fournaise: 'champions' };
+/* Chaque planète a un monstre et un maître. Ils se relaient à la balise, et on peut choisir dans la pause. */
+const auMaitre = id => { const E = JEU.champs[id]; return id === 'necroz' && !E.titans ? false : E.maitre ?? E.titans % 2 === 1; };
+const ficheTitan = (id, m = auMaitre(id)) => TITANS[(m ? 'm_' : '') + id];
 /* Au milieu d'une phrase, « Le Colosse » perd sa majuscule. */
-const leTitan = id => TITANS[id].nom.replace(/^Le /, 'le ');
+const leTitan = (id, m) => ficheTitan(id, m).nom.replace(/^(Le|Ton) /, x => x.toLowerCase());
+const accorder = (T, mot) => (T.pl ? 'sont ' : 'est ') + mot + (T.fem ? 'e' : '') + (T.pl ? 's' : '');
 const champVierge = id => ({ danger: 1, max: 1, serie: id === 'necroz' ? CONTRATS_PAR_TITAN : 0, tour: 0, contrat: null, titans: 0, ext: 0, extT: 0 });
 
 /* ---------- Extracteurs : ils produisent même quand le jeu est fermé ---------- */
@@ -106,7 +110,7 @@ class Ferme {
     const J = JEU, E = this.E, c = this.contrat; if (!c || c.fini) return; c.fini = true; E.avant = E.dernier; E.dernier = c.type; E.tour++; E.serie = Math.min(CONTRATS_PAR_TITAN, E.serie + 1); E.contrat = null; J.stats.contrats = (J.stats.contrats || 0) + 1;
     const g = Math.round((18 + 4 * E.serie) * (1 + (E.danger - 1) * 0.2)), m = this.valeur(12); J.gemmes += g; J.gagnerMin(this.id, m); J.pouvoirs.gagner(70); if (c.type === 'gateau') this.camps[0].t = 20; Son.jouer('victoire'); J.fx.part.gerbe(J.cible(), 34, ['#ffe23d', '#5affe0', '#ff5ae0'], 12, 1.1, 0.6, 0.05, { f: 2.2, g: 6 }); if (J.allies.robot.la) J.allies.robot.joie = 1.6;
     const pret = E.serie >= CONTRATS_PAR_TITAN; J.ui.banniere('Contrat rempli', `+${g} cristaux, +${m} ${deMin(this.id)}`); this.tContrat = 4.5; J.pouvoirs.retards.push({ t: 0.05, f: () => { c.retirer(); if (this.contrat === c) this.contrat = null; } }); this.voyants(); J.sauver();
-    if (pret) J.pouvoirs.retards.push({ t: 4.6, f: () => { if (JEU.ferme === this) { J.ui.banniere('La balise est chargée', `Appelle ${leTitan(this.id)} quand tu es prêt`); Son.jouer('rugir', 0.5); } } });
+    if (pret) J.pouvoirs.retards.push({ t: 4.6, f: () => { if (JEU.ferme === this) { J.ui.banniere('La balise est chargée', this.id === 'necroz' && !this.E.titans ? 'Appelle Goinfrax quand tu es prêt' : `Appelle ${leTitan(this.id)}, ou choisis un autre adversaire dans Pause`); Son.jouer('rugir', 0.5); } } });
   }
   /* Un contrat qui ne plaît pas se change, sans prime. */
   passer() { const c = this.contrat, E = this.E; if (!c || c.fini || this.titan) return; c.retirer(); this.contrat = null; if (c.type === 'gateau') this.camps[0].t = 20; E.avant = E.dernier; E.dernier = c.type; E.tour++; E.contrat = null; this.tContrat = 0.6; JEU.sauver(); }
@@ -114,19 +118,21 @@ class Ferme {
 
   /* ---------- Titan ---------- */
   appeler() {
-    const J = JEU, P = this.P, T = TITANS[this.id], E = this.E, mut = E.danger > 1 ? pioche(MUTATIONS) : null; if (this.titan) return; J.ennemis.filter(e => e.camp === 45 && !e.mort).forEach(e => e.retirer()); J.ennemis = J.ennemis.filter(e => !e.mort);
-    if (T.fais) { const t = T.fais(P, this.lieu(24, 32), { mut }); J.ennemis.push(t); this.titan = t.groupe || t; J.ui.banniere(t.e.nom, mut ? mut.texte : T.sous); } else { J.boss = this.titan = new Boss(P); J.ui.banniere('Goinfrax a répondu', 'Il t’attend dans son repaire'); }
+    const J = JEU, P = this.P, T = ficheTitan(this.id), E = this.E, mut = E.danger > 1 ? pioche(MUTATIONS.filter(m => m.id !== 'meute' || !auMaitre(this.id))) : null; if (this.titan) return; J.ennemis.filter(e => e.camp === 45 && !e.mort).forEach(e => e.retirer()); J.ennemis = J.ennemis.filter(e => !e.mort);
+    if (T.fais) { const t = T.fais(P, this.lieu(24, 32), { mut }); J.ennemis.push(t, ...(t.autres || [])); this.titan = t.groupe || t; J.ui.banniere(this.titan.e.nom, mut ? mut.texte : T.sous); } else { J.boss = this.titan = new Boss(P); J.ui.banniere('Goinfrax a répondu', 'Il t’attend dans son repaire'); }
     Son.jouer('rugir'); J.fx.trembler(1); this.balise.m.noyau.visible = false; this.voyants();
   }
   vivant() { const t = this.titan; return !!t && (t.l ? t.l.some(x => !x.mort) : !t.mort); }
-  repartir() { const t = this.titan; if (!t) return; (t.l || [t]).forEach(x => { if (!x.mort) x.retirer(); }); JEU.ennemis = JEU.ennemis.filter(e => !e.mort); if (JEU.boss === t) JEU.boss = null; this.titan = null; this.balise.m.noyau.visible = true; this.voyants(); JEU.ui.annonce(`${TITANS[this.id].nom} est reparti. La balise est encore chargée`); }
+  repartir() { const t = this.titan; if (!t) return; (t.l || [t]).forEach(x => { if (!x.mort) x.retirer(); }); JEU.ennemis = JEU.ennemis.filter(e => !e.mort); if (JEU.boss === t) JEU.boss = null; this.titan = null; this.balise.m.noyau.visible = true; this.voyants(); const T = ficheTitan(this.id); JEU.ui.annonce(`${T.nom} ${accorder(T, 'reparti')}. La balise est encore chargée`); }
   titanVaincu() {
-    const J = JEU, E = this.E, P = this.P, prem = !E.titans, t = this.titan; this.titan = null; this.balise.m.noyau.visible = true; E.titans++; E.serie = 0; E.contrat = null; this.tContrat = 9; const p = v3().copy(J.cible()).addScaledVector(J.joueur.up, 3), g = Math.round(40 * this.mult);
+    const J = JEU, E = this.E, P = this.P, prem = !E.titans, T = ficheTitan(this.id), m = auMaitre(this.id); this.titan = null; this.balise.m.noyau.visible = true; E.titans++; E.maitre = !m; E.serie = 0; E.contrat = null; this.tContrat = 9; const p = v3().copy(J.cible()).addScaledVector(J.joueur.up, 3), g = Math.round(40 * this.mult);
     J.gemmes += g; J.butins.lacher('min_' + this.id, p, 14, this.valeur(4)); if (this.id !== 'necroz' && J.champs.necroz.titans) J.butins.lacher('min_necroz', p, 4, this.valeur(1)); J.pv = J.pvMax(); J.bouclier = J.bouclierMax(); J.pouvoirs.dus++; J.feteT = 6; P.ouverts = []; J.poserCoffres(P); if (J.allies.robot.la) J.allies.robot.joie = 3;
-    let mieux = false; if (E.danger === E.max && E.max < DANGER_MAX) { E.max++; E.danger = E.max; mieux = true; } Son.jouer('victoire'); this.voyants(); const nom = TITANS[this.id].nom;
-    J.ui.banniere(`${nom} est vaincu`, `+${g} cristaux. ${mieux ? `Danger ${E.danger} : butin ×${String(Math.round(this.mult * 100) / 100).replace('.', ',')}` : 'Les coffres sont de nouveau pleins'}`);
+    let mieux = false; if (E.danger === E.max && E.max < DANGER_MAX) { E.max++; E.danger = E.max; mieux = true; } Son.jouer('victoire'); this.voyants();
+    J.ui.banniere(`${T.nom} ${accorder(T, 'vaincu')}`, `+${g} cristaux. ${mieux ? `Danger ${E.danger} : butin ×${String(Math.round(this.mult * 100) / 100).replace('.', ',')}` : 'Les coffres sont de nouveau pleins'}`);
     if (prem) { P.libre = true; const n = J.nbLibres(); if (this.id === 'necroz') { J.gagne = true; J.finT = 7; } else if (n === LIBRES_POUR_BOSS && !J.gagne) J.pouvoirs.retards.push({ t: 6, f: () => { J.ui.banniere('Le champ de force est tombé', 'Goinfrax t’attend sur Nécroz'); Son.jouer('rugir', 0.7); } }); } J.sauver();
   }
+  /* Monstre ou maître : on choisit son prochain combat. */
+  changerRival() { if (this.titan || (this.id === 'necroz' && !this.E.titans)) return; this.E.maitre = !auMaitre(this.id); JEU.sauver(); }
   changerDanger(k) { const E = this.E, n = clamp(E.danger + k, 1, E.max); if (n === E.danger || this.titan) return; E.danger = n; this.P.sites.forEach(i => { if (this.camps[i].vif) { this.fermer(i); this.installer(i); } }); JEU.sauver(); }
 
   /* ---------- Boucle ---------- */

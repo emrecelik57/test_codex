@@ -55,7 +55,7 @@ class Interface {
     $('#ameliorations').onclick = e => { const b = e.target.closest('button'); if (b && !b.disabled) J.ameliorer(b.dataset.id); };
     $('#extracteurs').onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; if (b.dataset.x) { Extracteurs.ramasser(b.dataset.x); Son.jouer('coffre'); J.sauver(); } else Son.jouer(Extracteurs.construire(b.dataset.c) ? 'mur' : 'non'); this.pagePlanete(); };
     $('#dmoins').onclick = clic(() => { J.ferme.changerDanger(-1); this.pagePlanete(); }); $('#dplus').onclick = clic(() => { J.ferme.changerDanger(1); this.pagePlanete(); });
-    $('#passer').onclick = clic(() => { J.ferme.passer(); J.reprendre(); });
+    $('#rival').onclick = clic(() => { J.ferme.changerRival(); this.pagePlanete(); }); $('#passer').onclick = clic(() => { J.ferme.passer(); J.reprendre(); });
     const R = J.reglages, lie = (id, k, f = parseFloat) => { const e = $(id); if (e.type === 'checkbox') e.checked = R[k]; else e.value = R[k]; e.oninput = () => { R[k] = e.type === 'checkbox' ? e.checked : f(e.value); J.appliquer(); }; };
     lie('#r-son', 'son'); lie('#r-mus', 'musique'); lie('#r-sens', 'sens'); lie('#r-touche', 'touche'); lie('#r-inv', 'inverse'); lie('#r-qual', 'qualite', String);
   }
@@ -117,8 +117,8 @@ class Interface {
   }
   /* Onglet Planète : le danger, puis un extracteur par planète. */
   pagePlanete() {
-    const J = JEU, F = J.ferme, E = F && F.E; $('#dangerbloc').hidden = $('#contratbloc').hidden = !F;
-    if (F) { const f = x => String(Math.round(x * 100) / 100).replace('.', ','); $('#dangernom').textContent = `${F.P.nom}, danger ${E.danger}`; $('#dangertexte').textContent = `Butin ×${f(F.mult)}. ${F.titan ? 'Termine le combat pour changer de danger.' : E.danger < E.max ? 'Tu peux monter jusqu’à ' + E.max + '.' : `Bats ${leTitan(F.id)} pour débloquer le danger ${E.max + 1}.`}`; $('#passer').hidden = !F.contrat || !!F.titan; $('#contratnom').textContent = F.contrat && !F.titan ? (F.contrat.obj ? F.contrat.texte().s : F.contrat.s) : F.texte().s; $('#dmoins').disabled = !!F.titan || E.danger < 2; $('#dplus').disabled = !!F.titan || E.danger >= E.max; }
+    const J = JEU, F = J.ferme, E = F && F.E; $('#dangerbloc').hidden = $('#contratbloc').hidden = $('#rivalbloc').hidden = !F;
+    if (F) { const f = x => String(Math.round(x * 100) / 100).replace('.', ','); $('#dangernom').textContent = `${F.P.nom}, danger ${E.danger}`; $('#dangertexte').textContent = `Butin ×${f(F.mult)}. ${F.titan ? 'Termine le combat pour changer de danger.' : E.danger < E.max ? 'Tu peux monter jusqu’à ' + E.max + '.' : `Bats ${leTitan(F.id)} pour débloquer le danger ${E.max + 1}.`}`; $('#passer').hidden = !F.contrat || !!F.titan; $('#contratnom').textContent = F.contrat && !F.titan ? (F.contrat.obj ? F.contrat.texte().s : F.contrat.s) : F.texte().s; $('#rivalnom').textContent = `Prochain ${auMaitre(F.id) ? 'duel' : 'monstre'} : ${leTitan(F.id)}`; $('#rival').textContent = `Affronter ${leTitan(F.id, !auMaitre(F.id))}`; $('#rival').hidden = !!F.titan || (F.id === 'necroz' && !E.titans); $('#dmoins').disabled = !!F.titan || E.danger < 2; $('#dplus').disabled = !!F.titan || E.danger >= E.max; }
     $('#extracteurs').innerHTML = PLANETES.map(p => {
       const e = J.champs[p.id], m = MINERAIS[p.id], c = Extracteurs.cout(e.ext), n = Extracteurs.stock(p.id), ok = Extracteurs.payable(p.id), vu = e.ext || (F && F.id === p.id);
       const bouton = n > 0 ? `<button data-x="${p.id}">Récupérer ${n}</button>` : e.ext >= Extracteurs.max ? '<button disabled>Max</button>' : `<button data-c="${p.id}" ${ok && vu ? '' : 'disabled'}>${e.ext ? 'Améliorer' : 'Construire'}</button>`;
@@ -232,7 +232,7 @@ class Interface {
     ec('mi', m.t + '|' + m.s + '|' + m.n + '/' + m.max, () => { $('#mission h2').textContent = m.t; $('#mission p').textContent = m.s; $('#pips').innerHTML = Array.from({ length: m.max }, (_, i) => `<i class="${i < m.n ? 'ok' : ''}"></i>`).join(''); });
     const inv = J.invite;
     ec('in', inv ? inv.k + inv.t : '', () => { $('#invite').classList.toggle('on', !!inv); document.body.classList.toggle('action', !!inv && inv.k === 'KeyE'); if (inv) { $('#invite kbd').textContent = inv.k === 'Space' ? 'Espace' : Commandes.touche(inv.k); $('#invite span').textContent = $('[data-b=action]').textContent = inv.t; } });
-    const B = J.vedette(), bb = !!B; ec('bb', B ? B.e.nom : '', v => { $('#barreboss').classList.toggle('on', !!v); $('#barreboss').classList.toggle('ami', !!v && !!B.ami); $('#barreboss h3').textContent = v; }); if (bb) ec('bp', Math.ceil((B.pv / B.max) * 300), v => S('#barreboss i', v / 300));
+    const B = J.vedette(), bb = !!B; ec('bb', B ? B.e.nom : '', v => { $('#barreboss').classList.toggle('on', !!v); $('#barreboss').classList.toggle('ami', !!v && !!B.ami); $('#barreboss h3').textContent = v; }); if (bb) { ec('bp', Math.ceil((B.pv / B.max) * 300), v => S('#barreboss div i', v / 300)); ec('bg', B.maitre ? Math.ceil(clamp(B.garde) * 100) : -1, v => { $('#barreboss p').hidden = v < 0; S('#barreboss p i', Math.max(0, v) / 100); }); }
     this.ann -= dt; if (this.ann < 0 && this.ann > -1) { $('#annonce').classList.remove('on'); this.ann = -2; }
     ec('aide', J.mode, v => { $('#aide').innerHTML = this.aides[v].map(([a, b]) => `<div><kbd>${a}</kbd>${b}</div>`).join(''); this.tAide = 16; $('#aide').classList.remove('off'); });
     this.tAide -= dt; ec('ao', this.tAide < 0, v => $('#aide').classList.toggle('off', v));

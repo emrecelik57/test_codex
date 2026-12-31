@@ -8,7 +8,7 @@ Orbrawl: Planet Shooter
 
 ## Description courte
 
-Saute de planète en planète, récolte et bats des titans à la grosse sulfateuse.
+Saute de planète en planète et défie titans et maîtres d'armes à la sulfateuse.
 
 ## Description complète
 
@@ -29,6 +29,16 @@ BATS SIX TITANS
 • Le Colosse, qui cache son cœur derrière quatre plaques.
 • Goinfrax, le glouton qui attend sur Nécroz.
 Quand le danger monte, ils reviennent transformés.
+
+DÉFIE SIX MAÎTRES D'ARMES
+Chacun a son style, et change de tactique à mi-combat.
+• Sakura Tranchevent, la sabreuse qui renvoie tes balles.
+• Colt Cactus, le cow-boy au lasso, monté sur une autruche mécanique.
+• Dame Boréale, la reine des glaces qui remplit l'air d'orbes.
+• Ouistiti Ier, le roi singe au bâton géant et aux copies trompeuses.
+• Enclume et Clou, deux forgerons à combattre en même temps.
+• Ton Reflet, qui a ta tenue, tes armes et tes esquives.
+Esquive au dernier moment, brise leur garde, puis vide ton chargeur.
 
 SURVIS AUX VAGUES
 • Un robot, des tourelles et des murs t'aident dès le début.
@@ -53,7 +63,7 @@ Orbrawl se joue seul et sans connexion. Il n'y a ni publicité, ni compte à cr�
 | --- | --- |
 | Icône | `icone-512.png` |
 | Image de présentation | `banniere-1024x500.png` |
-| Captures téléphone, dans cet ordre | `captures/colosse.jpg`, `ferme.jpg`, `espace.jpg`, `gelee.jpg`, `belier.jpg`, `survie.jpg`, `dragonne.jpg`, `skins.jpg` |
+| Captures téléphone, dans cet ordre | `captures/colosse.jpg`, `singe.jpg`, `ferme.jpg`, `espace.jpg`, `forge.jpg`, `survie.jpg`, `dragonne.jpg`, `skins.jpg` |
 
 Les captures montrent aussi des skins premium. Le dernier visuel est celui de la boutique.
 

@@ -30,7 +30,7 @@ class Rendu {
       { t: { value: null }, px: { value: new V2() }, k: { value: 1 } }, { blending: THREE.AdditiveBlending, transparent: true });
     this.u = { t: { value: null }, b: { value: null }, uLueur: { value: 0.55 }, uMal: { value: 0 }, uVite: { value: 0 }, uSoin: { value: 0 }, uGris: { value: 0 }, uNet: { value: 0 }, uPx: { value: new V2() } };
     this.mFin = mat(`uniform sampler2D t,b; uniform float uLueur,uMal,uVite,uSoin,uGris,uNet; uniform vec2 uPx;
-      vec3 courbe(vec3 c){ const float a=.72; return mix(c,a+(1.-a)*tanh((c-a)/(1.-a)),step(a,c)); }
+      vec3 courbe(vec3 c){ const float a=.72; return mix(c,a+(1.-a)*tanh(min((c-a)/(1.-a),vec3(6.))),step(a,c)); }
       void main(){ vec2 q=vU-.5; float d=dot(q,q); vec3 c;
         if(uVite>.02){ c=vec3(0.); for(int i=0;i<6;i++) c+=texture2D(t,vU-q*d*uVite*float(i)*.09).rgb; c/=6.; } else c=texture2D(t,vU).rgb;
         /* Netteté : compense l'agrandissement vers l'écran, bornée par les voisins pour ne pas créer de halo. */

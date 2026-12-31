@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Orbrawl</title>
-<meta name="claude:search" content="Orbrawl, jeu de tir 3D en français, au style cartoon coloré. On court sur de petites planètes rondes, on pilote une navette de l'une à l'autre et on tire avec une sulfateuse à plasma. Mode farming sur six planètes : minerais à récolter, contrats, extracteurs, niveaux de danger et six titans à battre. Cinq armes, robot allié, tourelles, grappin, murs, rampes et tours à construire, 21 pouvoirs à combiner, dix skins premium et un mode survie par vagues avec records. Third-person space shooter, planet hopping, farming, boss fights, minigun, grappling hook, building, roguelite powers, wave survival, jetpack, spaceship.">
+<meta name="claude:search" content="Orbrawl, jeu de tir 3D en français, au style cartoon coloré. On court sur de petites planètes rondes, on pilote une navette de l'une à l'autre et on tire avec une sulfateuse à plasma. Mode farming sur six planètes : minerais à récolter, contrats, extracteurs, niveaux de danger, six titans et six maîtres d'armes à battre en duel, chacun avec son style de combat : sabreuse, cow-boy, reine des glaces, roi singe, duo de forgerons et ton propre reflet. Cinq armes, robot allié, tourelles, grappin, murs, rampes et tours à construire, 21 pouvoirs à combiner, dix skins premium et un mode survie par vagues avec records. Third-person space shooter, planet hopping, farming, boss fights, duel bosses, perfect dodge, stagger, minigun, grappling hook, building, roguelite powers, wave survival, jetpack, spaceship.">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body class="chargement">
@@ -92,7 +92,7 @@
     <div id="bourse"><span class="g"><svg><use href="#i-gemme"/></svg><b>0</b></span><span class="m"><svg><use href="#i-mat"/></svg><b>0</b></span><span class="mi" hidden><svg><use href="#i-minerai"/></svg><b>0</b></span></div>
     <div id="pouvs"></div>
   </section>
-  <div id="barreboss"><h3></h3><div><i></i></div></div>
+  <div id="barreboss"><h3></h3><div><i></i></div><p><i></i></p></div>
   <div id="feed"></div>
   <div id="banniere"><h1></h1><p></p></div>
   <div id="annonce"></div>
@@ -164,6 +164,7 @@
     </section>
     <section data-page="planete">
       <div id="dangerbloc"><button id="dmoins" aria-label="Baisser le danger">−</button><div><h3 id="dangernom"></h3><p id="dangertexte"></p></div><button id="dplus" aria-label="Monter le danger">+</button></div>
+      <div id="rivalbloc"><p id="rivalnom"></p><button id="rival" class="plat"></button></div>
       <div id="contratbloc"><p id="contratnom"></p><button id="passer" class="plat">Changer de contrat</button></div>
       <h3>Extracteurs</h3>
       <p class="note">Ils produisent du minerai même quand le jeu est fermé.</p>
@@ -251,6 +252,8 @@
 <script src="js/ennemis.js"></script>
 <script src="js/missions.js"></script>
 <script src="js/titans.js"></script>
+<script src="js/pantins.js"></script>
+<script src="js/maitres.js"></script>
 <script src="js/ferme.js"></script>
 <script src="js/joueur.js"></script>
 <script src="js/commandes.js"></script>

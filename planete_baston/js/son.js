@@ -100,6 +100,11 @@ const Son = {
       case 'casse': N('sine', 1500, 240, 0.4, 0.24 * v); B(0.35, 0.3 * v, 7000, 1200, { type: 'highpass' }); break;
       case 'saut': N('sine', 260, 520, 0.13, 0.15 * v); break;
       case 'ressort': N('sine', 170, 940, 0.34, 0.34 * v); N('triangle', 340, 1500, 0.28, 0.12 * v); break;
+      case 'lame': B(0.17, 0.34 * v, 6200, 900, { type: 'bandpass' }); N('triangle', 2300 * r, 1500, 0.12, 0.07 * v); break;
+      case 'fil': N('sine', 2500, 3300, 0.3, 0.08 * v); N('triangle', 3700, 4200, 0.2, 0.04 * v); break;
+      case 'colt': B(0.2, 0.55 * v, 4200, 240); N('square', 420 * r, 70, 0.1, 0.2 * v); N('sine', 150, 48, 0.2, 0.4 * v); break;
+      case 'cloche': [392, 784, 1180].forEach((f, i) => N('sine', f, f * 0.995, 1.3 - i * 0.3, (0.2 - i * 0.05) * v)); break;
+      case 'fouet': B(0.2, 0.3 * v, 700, 5600, { type: 'bandpass' }); N('square', 900 * r, 260, 0.06, 0.06 * v); break;
       case 'dash': B(0.24, 0.3 * v, 500, 3400, { type: 'bandpass' }); break;
       case 'sol': B(0.13, 0.28 * v, 480, 110); break;
       case 'pas': B(0.05, 0.075 * v, 950 * r, 260); break;

@@ -4,12 +4,12 @@
 /* ---------- Mutations : à partir du danger 2, un titan revient avec une surprise ---------- */
 const MUTATIONS = [
   { id: 'furieux', nom: 'furieux', fem: 'furieuse', texte: 'Ce titan bouge et frappe plus vite' },
-  { id: 'blinde', nom: 'blindé', fem: 'blindée', texte: 'Ce titan encaisse beaucoup plus' },
-  { id: 'geant', nom: 'géant', fem: 'géante', texte: 'Encore plus gros, et il frappe plus fort' },
-  { id: 'meute', nom: 'chef de meute', fem: 'cheffe de meute', texte: 'Ce titan appelle du monde pendant le combat' },
+  { id: 'blinde', nom: 'blindé', fem: 'blindée', pl: 'blindés', texte: 'Ce titan encaisse beaucoup plus' },
+  { id: 'geant', nom: 'géant', fem: 'géante', pl: 'géants', texte: 'Encore plus gros, et il frappe plus fort' },
+  { id: 'meute', nom: 'chef de meute', fem: 'cheffe de meute', pl: 'chefs de meute', texte: 'Ce titan appelle du monde pendant le combat' },
 ];
 function appliquerMutation(t, mut) {
-  t.gros = 1; if (!mut) return; t.mut = mut.id; t.e.nom += ' ' + (/Nouille|Blizzarde|Gélatine/.test(t.e.nom) ? mut.fem : mut.nom);
+  t.gros = 1; if (!mut) return; t.mut = mut.id; t.e.nom += ' ' + (/Nouille|Blizzarde|Gélatine|Sakura|Boréale|Enclume/.test(t.e.nom) ? mut.fem : mut.nom);
   if (mut.id === 'furieux') t.vif = 1.25; else if (mut.id === 'blinde') t.gros = 1.45; else if (mut.id === 'geant') { t.gros = 1.2; t.geant = 1.3; t.e.deg *= 1.25; } else t.tMeute = 9;
 }
 /* Le chef de meute fait tomber des renforts toutes les quinze secondes. */
@@ -21,7 +21,7 @@ function majMeute(t, dt) {
 /* ---------- Ondes au sol et chutes de roches, partagées par les titans ---------- */
 class Ravage {
   constructor(P, c) { this.P = P; this.c = c; this.ondes = []; this.met = []; }
-  onde(d, deg, portee = 34) { const m = new THREE.Mesh(new THREE.TorusGeometry(1, 0.05, 8, 72), matLueur(this.c, 2.4)); m.renderOrder = 4; JEU.sc.add(m); this.ondes.push({ m, d: d.clone(), s: 3, deg, portee }); JEU.fx.explosion(this.P.point(d, 0.5), 1.5, [this.c, '#ffffff', this.c]); JEU.fx.trembler(0.7); }
+  onde(d, deg, portee = 34, calme) { const m = new THREE.Mesh(new THREE.TorusGeometry(1, 0.05, 8, 72), matLueur(this.c, 2.4)); m.renderOrder = 4; JEU.sc.add(m); this.ondes.push({ m, d: d.clone(), s: 3, deg, portee }); if (calme) { JEU.fx.poussiere(this.P.point(d, 0.3), this.P.def.sol, 10, 1.4); return; } JEU.fx.explosion(this.P.point(d, 0.5), 1.5, [this.c, '#ffffff', this.c]); JEU.fx.trembler(0.7); }
   roche(d, deg, r = 4) {
     const P = this.P, pt = P.point(d, 0.25), g = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 40), matLueur(this.c, 2)); g.position.copy(pt); g.quaternion.setFromUnitVectors(v3(0, 0, 1), d); g.scale.setScalar(r); g.renderOrder = 4;
     const b = new THREE.Mesh(new THREE.IcosahedronGeometry(1.1, 1), new THREE.MeshBasicMaterial({ color: new Color(this.c).multiplyScalar(1.8) })); JEU.sc.add(g, b); this.met.push({ g, b, d: d.clone(), pt, t: 0, deg, r });
@@ -61,7 +61,7 @@ class Titan {
   avancer(v, dt) { this.up.copy(this.P.haut(v3().copy(this.pos).addScaledVector(v, dt), v3())); this.d.copy(this.up); this.P.point(this.up, this.alt, this.pos); }
   cogner(r, deg, force = 17) { const J = JEU; if (this.contact > 0 || J.mode !== 'pied' || !J.vivant || this.centre(_i1).distanceTo(J.joueur.c) > r) return false; this.contact = 1; const n = v3().copy(J.joueur.c).sub(this.pos); n.addScaledVector(J.joueur.up, -n.dot(J.joueur.up)).normalize(); J.blesser(deg, this.pos); J.joueur.v.copy(n).multiplyScalar(force); J.joueur.elan = 0.6; J.joueur.vr = 11; J.joueur.auSol = false; return true; }
   base(dt) {
-    this.t += dt; this.te += dt; this.contact -= dt; this.vu = Math.max(0, this.vu - dt); this.flash = Math.max(0, this.flash - dt * 6); this.m.mat.u.uFlash.value = this.flash * 0.3; const c = this.m.mat.color; if (this.brule) c.setRGB(1.3, 0.8, 0.6); else c.setRGB(1, 1, 1);
+    this.t += dt; this.te += dt; this.contact -= dt; this.vu = Math.max(0, this.vu - dt); this.flash = Math.max(0, this.flash - dt * 6); this.m.mat.u.uFlash.value = this.flash * 0.1; const c = this.m.mat.color; if (this.brule) c.setRGB(1.3, 0.8, 0.6); else c.setRGB(1, 1, 1);
     this.rav.maj(dt); majMeute(this, dt); const ph = this.pv < this.max * 0.33 ? 2 : this.pv < this.max * 0.66 ? 1 : 0; if (ph > this.phase) { this.phase = ph; Son.jouer('rugir', 0.7); JEU.fx.trembler(0.8); JEU.butins.lacher('coeur', this.pos, 1); JEU.butins.lacher('bouclier', this.pos, 1); }
   }
   /* Chute depuis le ciel : une onde à l'impact. */
@@ -149,7 +149,7 @@ class Dragonne extends Ver {
   suite() { super.suite(); if (this.m.ailes) { const b = this.etat === 'pose' ? 0.25 : Math.sin(this.t * (this.etat === 'pique' ? 3 : 6)) * 0.55; this.m.ailes.forEach(o => { o.rotation.z = o.k * (b + 0.15); }); } }
   maj(dt) {
     const J = JEU, P = this.P, c = J.cible(), h = P.haut(this.pos, this.up), cd = P.haut(c, v3()), loin = Math.acos(clamp(cd.dot(h), -1, 1)) * P.R, rage = (1 + (1 - this.pv / this.max) * 0.35) * this.vif, vers = v3().copy(cd).addScaledVector(h, -cd.dot(h)).normalize(), avant = this.pos.clone();
-    this.t += dt; this.te += dt; this.contact -= dt; this.rav.maj(dt); majMeute(this, dt); this.vu = Math.max(0, this.vu - dt); this.flash = Math.max(0, this.flash - dt * 6); this.m.mat.u.uFlash.value = this.flash * 0.35; const col = this.m.mat.color; if (this.brule) col.setRGB(1.3, 0.75, 0.6); else col.setRGB(1, 1, 1);
+    this.t += dt; this.te += dt; this.contact -= dt; this.rav.maj(dt); majMeute(this, dt); this.vu = Math.max(0, this.vu - dt); this.flash = Math.max(0, this.flash - dt * 6); this.m.mat.u.uFlash.value = this.flash * 0.12; const col = this.m.mat.color; if (this.brule) col.setRGB(1.3, 0.75, 0.6); else col.setRGB(1, 1, 1);
     let H = this.h, vit = 0; const g = v3().crossVectors(h, vers).multiplyScalar(this.sens ||= 1);
     if (this.etat === 'vole') {
       vit = 21 * rage; H = amorti(this.h, 13 + Math.sin(this.t * 1.3) * 2.5, 1.6, dt); this.cap.lerp(g.addScaledVector(vers, clamp((loin - 24) / 9, -1, 1)).normalize(), 1 - Math.exp(-2.6 * dt)); this.bombe -= dt;
@@ -265,9 +265,9 @@ class Colosse extends Titan {
 /* ---------- Qui habite où ---------- */
 const TITANS = {
   verdane: { nom: 'Barbaque', sous: 'Il fonce tout droit : fais-lui percuter un mur ou un rocher', fais: (P, d, o) => new Belier(P, d, o) },
-  ambrelune: { nom: 'Grande Nouille', sous: 'Le ver bondit, puis serpente : vise la tête', fais: (P, d, o) => new Ver(P, d, o) },
-  givrale: { nom: 'Blizzarde', sous: 'Évite ses piqués, vide ton chargeur quand elle se pose', fais: (P, d, o) => new Dragonne(P, d, o) },
-  sucrelin: { nom: 'Maxi Gélatine', sous: 'Chaque morceau se coupe en deux : garde des munitions', fais: (P, d, o) => new Gelee(P, d, o) },
+  ambrelune: { nom: 'Grande Nouille', fem: 1, sous: 'Le ver bondit, puis serpente : vise la tête', fais: (P, d, o) => new Ver(P, d, o) },
+  givrale: { nom: 'Blizzarde', fem: 1, sous: 'Évite ses piqués, vide ton chargeur quand elle se pose', fais: (P, d, o) => new Dragonne(P, d, o) },
+  sucrelin: { nom: 'Maxi Gélatine', fem: 1, sous: 'Chaque morceau se coupe en deux : garde des munitions', fais: (P, d, o) => new Gelee(P, d, o) },
   fournaise: { nom: 'Le Colosse', sous: 'Casse ses quatre plaques pour ouvrir son cœur', fais: (P, d, o) => new Colosse(P, d, o) },
   necroz: { nom: 'Goinfrax', sous: 'Vise sa gueule quand elle s’ouvre', fais: null },
 };

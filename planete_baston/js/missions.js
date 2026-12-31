@@ -228,7 +228,7 @@ class Survie {
   cap() { const h = JEU.joueur.up, v = this.vague; if (v > 6 || !this.front) return tangenteAuHasard(h); const t = v3().copy(this.front).addScaledVector(h, -this.front.dot(h)).normalize(); if (v > 3 && Math.random() < 0.5) t.negate(); return t.applyAxisAngle(h, rand(-0.5, 0.5)); }
   lieu(a = 17, b = 32) { const J = JEU, P = this.P; let d; for (let i = 0; i < 40; i++) { d = glisser(J.joueur.up, i < 22 ? this.cap() : tangenteAuHasard(J.joueur.up), rand(a, b), P.R); if (!P.mouille(d) && P.point(d).distanceTo(this.zone.pos) < this.zone.r - 3) return d; } return glisser(this.zone.d, tangenteAuHasard(this.zone.d), rand(4, 20), P.R); }
   apparaitre(t) {
-    const J = JEU, d = this.lieu(); if (TITANS[t]) { const T = TITANS[t]; J.ennemis.push(T.fais(this.P, d, {})); J.ui.banniere(T.nom, T.sous); Son.jouer('rugir'); return; }
+    const J = JEU, d = this.lieu(); if (TITANS[t]) { const T = TITANS[t]; const x = T.fais(this.P, d, {}); J.ennemis.push(x, ...(x.autres || [])); J.ui.banniere(T.nom, T.sous); Son.jouer('rugir'); return; }
     const c = typeof t === 'object' ? t : null, e = new Ennemi(c ? c.type : t, this.P, d, { camp: 30, alt: 30 + rand(12), alerte: true, champion: c }); e.traque = true; J.ennemis.push(e); if (c) J.ui.banniere(c.nom, 'Un champion entre dans la zone');
   }
   maj(dt) {

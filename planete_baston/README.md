@@ -1,6 +1,6 @@
 # Orbrawl
 
-Jeu de tir en 3D dans le navigateur : on récolte, on remplit des contrats et on bat des titans sur de petites planètes rondes, reliées par une navette. Le dossier garde l'ancien nom du jeu, Planète Baston.
+Jeu de tir en 3D dans le navigateur : on récolte, on remplit des contrats et on bat des titans et des maîtres d'armes sur de petites planètes rondes, reliées par une navette. Le dossier garde l'ancien nom du jeu, Planète Baston.
 
 ## Lancer le jeu
 
@@ -14,7 +14,7 @@ La progression est gardée dans le navigateur. Une sauvegarde de l'ancienne camp
 
 ### Farming
 
-Chaque planète a son minerai, ses camps ennemis, ses contrats et son titan. Trois contrats remplis chargent la balise, qui appelle le titan. Le battre débloque le niveau de danger suivant : ennemis plus forts, titan muté et meilleur butin. Trois titans différents battus ouvrent Nécroz.
+Chaque planète a son minerai, ses camps ennemis, ses contrats et son titan. Trois contrats remplis chargent la balise, qui appelle un adversaire : le titan de la planète, puis son maître d'armes, à tour de rôle. Le bouton « Affronter » de Pause > Planète permet de choisir. Le battre débloque le niveau de danger suivant : ennemis plus forts, titan muté et meilleur butin. Trois planètes différentes où un adversaire est battu ouvrent Nécroz.
 
 | Planète | Minerai | Titan |
 | --- | --- | --- |
@@ -25,6 +25,19 @@ Chaque planète a son minerai, ses camps ennemis, ses contrats et son titan. Tro
 | Fournaise | Magmatite | Le Colosse cache son cœur derrière quatre plaques |
 | Nécroz | Nécrium | Goinfrax, à pied : les tirs de navette ne lui font rien |
 
+### Les maîtres d'armes
+
+Ce sont des duels : chaque maître a ses propres coups et change de façon de se battre à mi-vie. Tirer pendant qu'il attaque ou réussir une esquive de justesse remplit sa barre de garde. Pleine, elle le met à genoux et tous les tirs deviennent critiques.
+
+| Planète | Maître | Sa façon de se battre |
+| --- | --- | --- |
+| Verdane | Sakura Tranchevent, sabreuse | Ruées au sabre, lames de vent, parade qui renvoie les balles |
+| Ambrelune | Colt Cactus, cow-boy | Monté puis à pied, viseur, dynamite, lasso |
+| Givrale | Dame Boréale, reine des glaces | Reste en l'air, rideaux d'orbes, rayon, cercle de glace |
+| Sucrelin | Ouistiti Ier, roi singe | Bâton qui s'allonge, copies, nuage, puis géant |
+| Fournaise | Enclume et Clou | Deux adversaires ; le dernier debout hérite de l'autre |
+| Nécroz | Ton Reflet | Ta tenue, tes armes, tes ruées, puis une ombre |
+
 Un extracteur se construit près du point de départ de chaque planète et produit même quand le jeu est fermé. Cristaux et minerais paient les améliorations de l'atelier (touche P). L'onglet Planète règle le danger et permet de changer de contrat.
 
 ### Pouvoirs
@@ -33,7 +46,7 @@ Chaque ennemi vaincu donne de l'expérience, et enchaîner les K.-O. la multipli
 
 ### Survie
 
-Des vagues sans fin sur la planète de son choix, avec une zone qui se déplace, un pouvoir après chaque vague, un largage toutes les deux vagues, et un champion ou un titan toutes les cinq. Le premier choix propose toujours des alliés. Le meilleur score est gardé pour chaque planète. Le mode farming n'est pas touché.
+Des vagues sans fin sur la planète de son choix, avec une zone qui se déplace, un pouvoir après chaque vague, un largage toutes les deux vagues, et un champion, un titan ou un maître toutes les cinq. Le premier choix propose toujours des alliés. Le meilleur score est gardé pour chaque planète. Le mode farming n'est pas touché.
 
 ### Skins
 
@@ -89,6 +102,8 @@ En automatique, l'image est rendue jusqu'à 2 pixels par point d'écran, puis un
 | `js/ennemis.js` | Comportement des ennemis, du boss et des soucoupes |
 | `js/missions.js` | Contrats à mission, ver des dunes, survie, zone, largages |
 | `js/titans.js` | Titans et leurs mutations |
+| `js/pantins.js` | Corps articulés des maîtres d'armes, poses, tissus |
+| `js/maitres.js` | Maîtres d'armes : garde, esquive parfaite, traces au sol, six styles de combat |
 | `js/ferme.js` | Mode farming : contrats, camps, balise, extracteurs, danger |
 | `js/joueur.js` | Armes, grappin, construction, pilotage de la navette |
 | `js/commandes.js` | Clavier, souris, tactile |
