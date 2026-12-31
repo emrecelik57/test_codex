@@ -15,21 +15,21 @@ const PALIERS = [1, 0.85, 0.7, 0.58];
 
 const JEU = {
   etat: 'chargement', mode: 'pied', vivant: true, calme: matchMedia('(prefers-reduced-motion:reduce)').matches, dt: 0.016, temps: 0,
-  planete: null, planetes: [], arene: null, ennemis: [], foreuses: [], murs: [], coffres: [], proches: [], trous: [], rebonds: new Set(), boss: null, obj: null, ferme: null, survie: null, campagne: null, champs: {}, min: {}, ou: 'verdane', pouv: pouvVierge(), xp: 0, niveau: 0, records: {}, invite: null, nord: v3(0, 0, 1),
+  planete: null, planetes: [], arene: null, ennemis: [], foreuses: [], murs: [], coffres: [], proches: [], trous: [], rebonds: new Set(), boss: null, obj: null, ferme: null, survie: null, campagne: null, champs: {}, min: {}, ou: 'verdane', pouv: pouvVierge(), xp: 0, niveau: 0, records: {}, carriere: { etoiles: 0, jouees: 0, gagnees: 0, pseudo: '' }, colosse: null, invite: null, nord: v3(0, 0, 1),
   reglages: { son: 0.7, musique: 0.5, sens: 1, touche: 1, inverse: false, qualite: 'auto' },
 
   /* ---------- Sauvegarde ---------- */
   vierge() { return { gemmes: 0, mats: 60, niv: { arme0: 0, arme1: -1, arme2: -1, arme3: -1, arme4: -1, bouclier: 0, jet: 0, navette: 0, robot: 0, recolte: 0, armure: 0 }, libres: [], champs: {}, min: {}, ou: 'verdane', coffres: {}, gagne: false, stats: { kills: 0, crits: 0, anneaux: 0, coffres: 0, murs: 0, morts: 0, temps: 0, grappins: 0, combo: 0 }, pouv: pouvVierge(), xp: 0, niveau: 0, dus: 0 }; },
   exporter() {
     /* Pendant une survie, la campagne attend de côté : c'est elle qu'on enregistre. */
-    if (this.campagne) return { ...this.campagne, records: this.records, idTenue: this.idTenue, skins: [...Boutique.acquis], reglages: this.reglages };
-    return { pouv: this.pouv, xp: this.xp, niveau: this.niveau, dus: this.pouvoirs ? this.pouvoirs.dus : 0, records: this.records, gemmes: this.gemmes, mats: this.mats, niv: this.niv, gagne: this.gagne, stats: this.stats, idTenue: this.idTenue, skins: [...Boutique.acquis], entame: this.entame, reglages: this.reglages,
+    if (this.campagne) return { ...this.campagne, records: this.records, carriere: this.carriere, idTenue: this.idTenue, skins: [...Boutique.acquis], reglages: this.reglages };
+    return { pouv: this.pouv, xp: this.xp, niveau: this.niveau, dus: this.pouvoirs ? this.pouvoirs.dus : 0, records: this.records, carriere: this.carriere, gemmes: this.gemmes, mats: this.mats, niv: this.niv, gagne: this.gagne, stats: this.stats, idTenue: this.idTenue, skins: [...Boutique.acquis], entame: this.entame, reglages: this.reglages,
       libres: this.planetes.filter(p => p.libre).map(p => p.id), champs: this.champs, min: this.min, ou: this.ou, coffres: Object.fromEntries(this.planetes.map(p => [p.id, p.ouverts])) };
   },
   importer(s) {
     const o = { ...this.vierge(), ...s };
     this.gemmes = o.gemmes; this.mats = o.mats; this.niv = { ...this.vierge().niv, ...o.niv }; this.gagne = o.gagne; this.stats = { ...this.vierge().stats, ...o.stats }; this.entame = !!o.entame;
-    this.pouv = { ...pouvVierge(), ...o.pouv }; this.xp = o.xp; this.niveau = o.niveau; if (s.records) this.records = { ...s.records }; if (this.pouvoirs) { this.pouvoirs.dus = o.dus; this.pouvoirs.compte = 0; }
+    this.pouv = { ...pouvVierge(), ...o.pouv }; this.xp = o.xp; this.niveau = o.niveau; if (s.records) this.records = { ...s.records }; if (s.carriere) this.carriere = { ...this.carriere, ...s.carriere }; if (this.pouvoirs) { this.pouvoirs.dus = o.dus; this.pouvoirs.compte = 0; }
     this.min = Object.fromEntries(PLANETES.map(p => [p.id, o.min[p.id] || 0])); this.ou = PLANETES.some(p => p.id === o.ou) ? o.ou : 'verdane';
     /* Une planète libérée dans une ancienne sauvegarde compte comme un titan déjà battu. */
     this.champs = Object.fromEntries(PLANETES.map(p => { const vieux = !s.champs && (o.libres.includes(p.id) || (p.boss && o.gagne)); return [p.id, { ...champVierge(p.id), ...(vieux ? { titans: 1, danger: 2, max: 2, serie: 0 } : {}), ...(o.champs[p.id] || {}) }]; }));
@@ -43,7 +43,7 @@ const JEU = {
     const s = this.charger(chaud);
     Object.assign(this.reglages, s.reglages); this.idTenue = TENUES.some(t => t.id === s.idTenue) ? s.idTenue : 'nova'; Boutique.demarrer(s.skins); if (!Boutique.a(this.idTenue)) this.idTenue = 'nova';
     const canvas = document.getElementById('jeu'), mobile = matchMedia('(pointer:coarse)').matches, barre = document.querySelector('#charge i');
-    try { this.rendu = new Rendu(canvas); } catch (e) { document.getElementById('jouer').textContent = 'WebGL indisponible'; console.error(e); return; }
+    try { this.rendu = new Rendu(canvas); } catch (e) { document.getElementById('barene').textContent = 'WebGL indisponible'; console.error(e); return; }
     this.q = { ...preset(this.reglages) };
     this.sc = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(60, 1, 0.15, 6000);
     this.vue = { pos: v3(), q: new Quat(), fov: 60, avance: 4 }; this.trans = null;
@@ -76,9 +76,9 @@ const JEU = {
     await new Promise(r => setTimeout(r, 60));
     Boutique.vues[this.idTenue] = this.portrait(this.tenue()); this.ui.boutonSkins();
     barre.style.width = '100%'; document.body.classList.remove('chargement');
-    const b = document.getElementById('jouer'); b.disabled = false; document.getElementById('bsurvie').disabled = false; this.majBoutons();
+    const b = document.getElementById('jouer'); b.disabled = false; for (const id of ['barene', 'bsurvie']) document.getElementById(id).disabled = false; document.getElementById('barene').textContent = 'En équipe'; this.majBoutons();
   },
-  majBoutons() { document.getElementById('jouer').textContent = this.entame ? 'Reprendre' : 'Farming'; document.getElementById('neuf').hidden = !this.entame; },
+  majBoutons() { document.getElementById('jouer').textContent = 'Farming'; document.getElementById('neuf').hidden = !this.entame; },
   tenue() { return TENUES.find(t => t.id === this.idTenue); },
   appliquer() {
     const R = this.reglages; Son.volume = R.son; Son.musique = R.musique; Son.regler(); Commandes.sens = R.sens; document.documentElement.style.setProperty('--ech', R.touche); Commandes.inverse = R.inverse;
@@ -112,7 +112,7 @@ const JEU = {
     this.joueur.poser(P, d, cap.clone().negate()); this.joueur.perso.racine.visible = true;
     this.navette.garer(P, glisser(d, cap.clone().applyAxisAngle(d, -0.3), 12.5, P.R), cap.clone().negate().applyAxisAngle(d, 0.75));
     this.etat = 'menu'; this.salut = 0; this.invite = null; this.trans = null;
-    document.body.classList.remove('jeu', 'pause', 'navette', 'action', 'survie', 'choix'); Son.ambiance = 'menu'; Son.couper(true);
+    document.body.classList.remove('jeu', 'pause', 'navette', 'action', 'survie', 'arene', 'choix'); Son.ambiance = 'menu'; Son.couper(true);
   },
   cameraMenu() {
     const J = this.joueur, d = J.up, f = this.capMenu, dr = v3().crossVectors(f, d), t = this.temps, portrait = innerWidth < innerHeight;
@@ -121,11 +121,11 @@ const JEU = {
     const but = v3().copy(base).addScaledVector(d, hb).addScaledVector(dr, cote + 0.05).addScaledVector(f, 4);
     this.vue.q.setFromRotationMatrix(_bm.lookAt(this.vue.pos, but, d)); this.vue.fov = portrait ? 36 : 28;
   },
-  versMenu() { this.finT = 0; if (this.survie) this.quitterSurvie(); this.sauver(); this.ui.fermerPause(); Commandes.liberer(); this.installerMenu(); this.majBoutons(); },
-  recommencer() { this.finT = 0; if (this.survie) this.quitterSurvie(); const r = this.reglages; this.importer(this.vierge()); this.reglages = r; this.planetes.forEach(P => P.decors.forEach(o => { if (!o.vif) { o.vif = true; P.majDecor(o); } o.pv = o.pv0 ?? o.pv; })); this.sauver(); this.lancer(); },
+  versMenu() { this.finT = 0; if (this.survie) this.quitterSurvie(); if (this.arene) this.quitterArene(); this.sauver(); this.ui.fermerPause(); Commandes.liberer(); this.installerMenu(); this.majBoutons(); },
+  recommencer() { this.finT = 0; if (this.survie) this.quitterSurvie(); if (this.arene) this.quitterArene(); const r = this.reglages; this.importer(this.vierge()); this.reglages = r; this.planetes.forEach(P => P.decors.forEach(o => { if (!o.vif) { o.vif = true; P.majDecor(o); } o.pv = o.pv0 ?? o.pv; })); this.sauver(); this.lancer(); },
   lancer() {
     if (Boutique.ouverte) Boutique.fermer();
-    if (this.survie) this.quitterSurvie(); const neuf = !this.entame, P = (!this.champActif() || this.ou !== 'necroz') && this.planetes.find(p => p.id === this.ou) || this.planetes[0]; this.vider(); this.entame = true; this.pv = this.pvMax(); this.bouclier = this.bouclierMax(); this.vivant = true; this.mode = 'pied';
+    if (this.survie) this.quitterSurvie(); if (this.arene) this.quitterArene(); const neuf = !this.entame, P = (!this.champActif() || this.ou !== 'necroz') && this.planetes.find(p => p.id === this.ou) || this.planetes[0]; this.vider(); this.entame = true; this.pv = this.pvMax(); this.bouclier = this.bouclierMax(); this.vivant = true; this.mode = 'pied';
     this.joueur.etats.forEach((e, i) => { e.chauffe = 0; e.grille = false; e.balles = ARMES[i].chargeur || 0; e.recharge = 0; }); if (this.niv['arme' + this.joueur.arme] < 0) this.joueur.arme = 0;
     const vers = P.camps[P.sites[0]], cap = vers.clone().addScaledVector(P.depart, -vers.dot(P.depart)).normalize();
     this.joueur.poser(P, P.depart, cap); this.joueur.tangage = -0.06;
@@ -139,10 +139,10 @@ const JEU = {
   /* Bouton Retour du téléphone : ferme ce qui est ouvert. Renvoie vrai s'il n'y a plus rien à fermer. */
   retourArriere() {
     const o = id => !document.getElementById(id).hidden, clic = id => { document.getElementById(id).click(); return false; };
-    if (o('boutique')) return clic('fermerboutique'); if (o('survie')) return clic('fermersurvie'); if (o('finsurvie')) return clic('finmenu'); if (o('fin')) return clic('continuer');
+    if (o('boutique')) return clic('fermerboutique'); if (o('survie')) return clic('fermersurvie'); if (o('finsurvie')) return clic('finmenu'); if (o('finmatch')) return clic('fmmenu'); if (o('equipe')) return clic('fermerequipe'); if (o('fin')) return clic('continuer');
     if (o('pause')) return clic('reprendre'); if (this.etat === 'jeu') { this.pause(); return false; } return this.etat === 'menu' || this.etat === 'chargement';
   },
-  pause() { if (this.etat !== 'jeu') return; this.etat = 'pause'; document.body.classList.add('pause'); document.body.classList.remove('jeu'); Commandes.liberer(); Son.couper(true); this.ui.ouvrirPause(this.survie ? 'pouvoirs' : 'atelier'); this.sauver(); },
+  pause() { if (this.etat !== 'jeu') return; this.etat = 'pause'; document.body.classList.add('pause'); document.body.classList.remove('jeu'); Commandes.liberer(); Son.couper(true); this.ui.ouvrirPause(this.arene ? 'commandes' : this.survie ? 'pouvoirs' : 'atelier'); this.sauver(); },
   reprendre() {
     this.ui.fermerPause(); if (this.etat !== 'pause') return;
     this.etat = 'jeu'; document.body.classList.add('jeu'); document.body.classList.remove('pause'); Commandes.liberer(); Commandes.capturer(); Son.couper(false);
@@ -153,10 +153,11 @@ const JEU = {
     this.ennemis.forEach(e => e.retirer()); this.foreuses.forEach(f => f.mort || f.retirer()); this.coffres.forEach(c => this.sc.remove(c.m)); this.murs.forEach(m => m.retirer()); this.trous.forEach(t => t.retirer()); this.trous = []; if (this.ferme) { this.ferme.retirer(); this.ferme = null; } if (this.obj) { this.obj.retirer(); this.obj = null; } if (this.allies) this.allies.vider(); if (this.pouvoirs) this.pouvoirs.vider(); if (this.joueur) this.joueur.finGrappin(); if (this.boss && !this.boss.mort) this.boss.retirer();
     this.ennemis = []; this.foreuses = []; this.coffres = []; this.murs = []; this.proches = []; this.boss = null; this.butins.vider(); this.proj.l = [];
   },
-  activer(P) {
+  /* `nu` : juste le terrain, sans coffres ni farming. */
+  activer(P, nu) {
     this.vider(); this.planete = P; this.herbe.poser(P);
     P.ouverts = P.ouverts || []; P.maree = 0; P.mines.forEach(o => { if (!o.vif) { o.vif = true; o.pv = o.pv0 ?? o.pv; P.majDecor(o); } });
-    if (this.survie) return; this.ou = P.id;
+    if (nu || this.survie) return; this.ou = P.id;
     this.poserCoffres(P); this.ferme = new Ferme(P);
   },
   poserCoffres(P) {
@@ -223,6 +224,7 @@ const JEU = {
     let m = null; const garde = (t, type, o, crit, pare) => { if (t >= 0 && (!m || t < m.t)) m = { t, type, o, crit, pare }; };
     for (const e of this.ennemis) { if (e.mort) continue; const x = e.touche(a, dir, L, r); if (x) garde(x.t, 'ennemi', e, x.crit, x.pare); }
     for (const f of this.foreuses) { if (f.mort) continue; const x = f.touche(a, dir, L, r); if (x) garde(x.t, 'foreuse', f, x.crit); }
+    if (this.arene && this.arene.mode.touche) garde(this.arene.mode.touche(a, dir, L, r), 'boule', null);
     if (this.boss && !this.boss.mort) { const x = this.boss.touche(a, dir, L, r); if (x) garde(x.t, 'boss', this.boss, x.crit); }
     if (this.planete) {
       for (const o of this.proches) if (o.vif && o.rc) garde(rayonSphere(a, dir, L, _vd.copy(o.p).addScaledVector(o.d, o.yc), o.rc + r), 'decor', o);
@@ -242,10 +244,12 @@ const JEU = {
     return b;
   },
   toucheAmie(a, dir, L, r, o) {
+    if (this.arene) return this.arene.collision(a, dir, L, r, o);
     const m = this.premier(a, dir, L, r); if (!m) return null;
     const point = v3().copy(a).addScaledVector(dir, m.t); if (o.crit) m.crit = true; if (!o.zone) this.frapper(m, o.deg, point, o.joueur, o.src); return { point, o: m.type === 'ennemi' ? m.o : null };
   },
   frapper(m, deg, point, joueur, src) {
+    if (this.arene) { if (m.type === 'ennemi') this.arene.degats(m.o, deg * K_ARENE, this.arene.moi.id, false, point); return; }
     if (m.type === 'decor') { this.casser(m.o, deg); return; } if (m.type === 'roche') { this.espace.casser(m.o, deg); return; } if (m.type === 'sol') return;
     if (m.o.mort) return;
     /* Les titans et les champions se battent à pied : les tirs de navette glissent dessus. */
@@ -273,6 +277,7 @@ const JEU = {
   },
   /* Tir du sniper : traverse tout jusqu'au sol, puis rebondit si le pouvoir est là. */
   percer(b, but, deg) {
+    if (this.arene) { this.arene.rayon(this.arene.moi, b, v3().copy(but).sub(b).normalize(), deg, 170); return; }
     const L = this.joueur.regard(), a = v3().copy(this.cam.position).addScaledVector(L, this.vue.avance + 0.3), dir = v3().copy(but).sub(a).normalize(), P = this.planete; let fin = 220; if (dir.dot(L) < 0.8) dir.copy(L);
     if (P) for (let t = 1.5; t < fin; t += 1.5) if (P.altitude(_vd.copy(a).addScaledVector(dir, t)) < 0) { fin = t; break; }
     const l = []; for (const e of [...this.ennemis, ...this.foreuses, ...(this.boss ? [this.boss] : [])]) { if (e.mort) continue; const x = e.touche(a, dir, fin, 0.16); if (x) l.push({ ...x, o: e, type: e === this.boss ? 'boss' : this.foreuses.includes(e) ? 'foreuse' : 'ennemi' }); }
@@ -291,6 +296,7 @@ const JEU = {
     if (joueur && this.mode === 'pied') { const d = this.joueur.c.distanceTo(p); if (d < 4.5) { this.joueur.vr = Math.max(this.joueur.vr, 15 * (1 - d / 7)); this.joueur.auSol = false; this.blesser(9 * (1 - d / 4.5), p); } }
   },
   toucheEnnemie(a, dir, L, r, o) {
+    if (this.arene) return this.arene.collision(a, dir, L, r, o);
     let t = -1, mur = null;
     for (const m of this.murs) { const x = m.touche(a, dir, L); if (x >= 0 && (t < 0 || x < t)) { t = x; mur = m; } }
     const g = this.obj && this.obj.touche ? this.obj.touche(a, dir, L, r) : -1; if (g >= 0 && (t < 0 || g < t)) { if (!o.zone) this.obj.blesser(o.deg); return { point: v3().copy(a).addScaledVector(dir, g) }; }
@@ -302,7 +308,7 @@ const JEU = {
     return null;
   },
   casser(o, deg) {
-    if (!o.vif) return; o.pv0 = o.pv0 ?? o.pv;
+    if (!o.vif || this.arene) return; o.pv0 = o.pv0 ?? o.pv;
     if (!Number.isFinite(o.pv)) return;
     o.pv -= deg; o.rebond = 1; this.rebonds.add(o);
     if (o.pv > 0) return;
@@ -324,6 +330,7 @@ const JEU = {
   },
   blesser(d, de, direct) {
     if (!this.vivant || this.etat !== 'jeu' || this.navette.etat === 'monte' || (this.mode === 'navette' && this.navette.etat === 'pose')) return;
+    if (this.arene && (this.arene.etat !== 'jeu' || this.arene.moi.protege > 0)) return;
     if (this.mode === 'navette') d *= 0.8;
     /* À l'intérieur d'une tour, ce sont surtout ses murs qui encaissent. */
     if (!direct && this.mode === 'pied' && this.joueur.dedans) { this.joueur.dedans.blesser(d * 2.2); d *= 0.35; }
@@ -334,9 +341,10 @@ const JEU = {
   mourir() {
     this.pv = 0; this.vivant = false; this.tMort = 3.2; this.stats.morts++; const p = this.cible().clone(), t = this.tenue();
     this.fx.explosion(p, this.mode === 'navette' ? 4 : 1.3, ['#59d8ff', '#ffffff', t.c1], { debris: 22, couleurs: [t.c1, t.c2, t.c3, t.c4] });
-    this.joueur.perso.racine.visible = false; if (this.mode === 'navette') this.navette.m.visible = false; this.joueur.finGrappin(); if (this.survie) { this.tMort = 2.6; this.ui.banniere('Pulvérisé', `Tombé à la vague ${this.survie.vague}`); return; } const k = Math.floor(this.gemmes * 0.15); this.gemmes -= k; this.ui.banniere('Pulvérisé', k ? `Tu perds ${k} cristaux. Retour en piste` : 'Retour en piste');
+    this.joueur.perso.racine.visible = false; if (this.mode === 'navette') this.navette.m.visible = false; this.joueur.finGrappin(); if (this.arene) { this.tMort = REVIENT; this.arene.tomberMoi(); return; } if (this.survie) { this.tMort = 2.6; this.ui.banniere('Pulvérisé', `Tombé à la vague ${this.survie.vague}`); return; } const k = Math.floor(this.gemmes * 0.15); this.gemmes -= k; this.ui.banniere('Pulvérisé', k ? `Tu perds ${k} cristaux. Retour en piste` : 'Retour en piste');
   },
   renaitre() {
+    if (this.arene) { this.placerArene(true); return; }
     const { P, d } = this.retour; this.pv = this.pvMax(); this.bouclier = this.bouclierMax(); this.vivant = true; this.mode = 'pied'; document.body.classList.remove('navette');
     if (this.planete !== P) this.activer(P); const cap = tangenteAuHasard(d); this.joueur.poser(P, d, cap, 16); this.joueur.auSol = false; this.joueur.perso.racine.visible = true; this.proj.l = this.proj.l.filter(o => o.ami);
     const s = this.navette.terrain(P, glisser(d, v3().crossVectors(d, cap), 8, P.R)) || d; this.navette.m.visible = true; this.navette.garer(P, s, cap); this.cam.position.copy(this.joueur.pos).addScaledVector(d, 9);
@@ -356,7 +364,7 @@ const JEU = {
 
   /* ---------- Textes de mission et repères ---------- */
   mission() {
-    const P = this.planete, n = this.nbLibres(); if (this.survie) return this.survie.texte(); if (P && this.ferme) return this.ferme.texte();
+    const P = this.planete, n = this.nbLibres(); if (this.arene) return this.arene.texte(); if (this.survie) return this.survie.texte(); if (P && this.ferme) return this.ferme.texte();
     if (this.champActif()) return { t: 'Espace', s: `Bats ${LIBRES_POUR_BOSS} titans pour ouvrir Nécroz`, n, max: LIBRES_POUR_BOSS };
     return { t: 'Espace', s: this.gagne ? 'Choisis une planète à farmer' : 'Goinfrax t’attend sur Nécroz', n: 0, max: 0 };
   },
@@ -368,7 +376,7 @@ const JEU = {
   },
   reperes() {
     const l = [], c = this.cible(), P = this.planete, D = p => p.distanceTo(c), vol = this.mode === 'navette';
-    for (const r of [...(this.ferme ? this.ferme.reperes() : []), ...(this.survie ? this.survie.reperes() : [])]) { r.d = D(r.pos); l.push(r); }
+    for (const r of [...(this.ferme ? this.ferme.reperes() : []), ...(this.survie ? this.survie.reperes() : []), ...(this.arene ? this.arene.reperes() : [])]) { r.d = D(r.pos); l.push(r); }
     const cf = this.ferme && this.ferme.contrat && this.ferme.contrat.type === 'foreuses'; this.foreuses.forEach(f => { if (!f.mort && (cf || D(f.pos) < 75) && !(this.ferme && this.ferme.titan)) l.push({ id: 'f' + f.i, i: 'i-foreuse', c: '#ff7ac8', p: this.balise(f.pos, f.up, 10), d: D(f.pos) }); });
     this.coffres.forEach(k => { const d = D(k.pos); if (!k.ouvert && (d < 45 || k.largage)) l.push({ id: 'c' + (k.largage ? 'l' + (k.no ??= Math.random()) : k.i), i: 'i-coffre', c: '#ffd83d', p: v3().copy(k.pos).addScaledVector(k.up, 2.4), d, proche: !k.largage }); });
     if (this.boss && !this.boss.mort && D(this.boss.pos) > 40) l.push({ id: 'b', i: 'i-boss', c: '#ff7ac8', p: this.balise(this.boss.pos, this.boss.up, 9), d: D(this.boss.pos) });
@@ -387,6 +395,8 @@ const JEU = {
     this.mesurer(brut);
     if (this.etat === 'jeu') this.avancer(dt, Commandes.lire(dt));
     else if (this.etat === 'menu') { this.temps += dt; this.majMenu(dt); }
+    /* En ligne, la partie continue pendant une pause : le personnage reste simplement sur place. */
+    else if (this.etat === 'pause' && this.arene && this.arene.reseau) this.avancer(dt, Commandes.neutre());
     Son.maj(); this.dessiner(['pause', 'choix', 'fin'].includes(this.etat) ? 0 : dt);
   },
   /* Résolution automatique. On ne la garde plus basse que si ça accélère vraiment : un téléphone bridé
@@ -411,6 +421,7 @@ const JEU = {
     J.aura(dt); this.fx.maj(dt, this.planete); this.navette.gaz = 0; this.navette.afficher(dt); this.navette.m.visible = !Boutique.ouverte; this.cameraMenu(); this.proj.maj(dt);
   },
   avancer(dt, C) {
+    if (this.arene) this.arene.brider(C);
     if (this.finT > 0 && (this.finT -= dt) <= 0) { this.finCampagne(); return; }
     this.temps += dt; this.stats.temps += dt; const J = this.joueur, N = this.navette;
     if (this.vivant) {
@@ -425,10 +436,10 @@ const JEU = {
     const P = this.planete;
     this.tp = (this.tp || 0) - dt; if (this.tp < 0) { this.tp = 0.2; this.proches = P ? P.decors.filter(o => o.vif && o.p.distanceToSquared(this.cible()) < 5200) : []; const f = this.mode === 'pied' && this.vivant ? J.regard() : N.avant(_vb).clone(), m = this.premier(_va.copy(this.cam.position).addScaledVector(f, this.vue.avance + 0.5), f, this.mode === 'pied' ? 110 : 320, 0.1); this.enJoue = !!m && ['ennemi', 'boss', 'foreuse'].includes(m.type); }
     this.rebonds.forEach(o => { o.rebond -= dt * (o.ressort ? 2.2 : 5); if (o.rebond <= 0 || !P) { this.rebonds.delete(o); if (P && o.vif) P.majDecor(o); return; } const s = Math.sin(o.rebond * (o.ressort ? 14 : 9)) * o.rebond * (o.ressort ? 0.3 : 0.055); P.majDecor(o, 1 + s, 1 - s); });
-    this.ennemis.forEach(e => { if (!e.mort) e.maj(dt); }); this.ennemis = this.ennemis.filter(e => !e.mort);
+    if (!this.arene) this.ennemis.forEach(e => { if (!e.mort) e.maj(dt); }); this.ennemis = this.ennemis.filter(e => !e.mort);
     this.foreuses.forEach(f => f.maj(dt)); if (this.boss && !this.boss.mort) this.boss.maj(dt);
     this.murs.forEach(m => { if (!m.mort) m.maj(dt); }); this.pietiner(dt); this.murs = this.murs.filter(m => !m.mort);
-    this.trous = this.trous.filter(t => t.maj(dt)); this.rayons.maj(dt); this.pouvoirs.maj(dt); this.allies.maj(dt); if (this.obj) this.obj.maj(dt); if (this.ferme) this.ferme.maj(dt); if (this.survie) this.survie.maj(dt);
+    this.trous = this.trous.filter(t => t.maj(dt)); this.rayons.maj(dt); this.pouvoirs.maj(dt); this.allies.maj(dt); if (this.obj) this.obj.maj(dt); if (this.ferme) this.ferme.maj(dt); if (this.survie) this.survie.maj(dt); if (this.arene) { this.arene.maj(dt); if (this.etat === 'fin') return; }
     this.coffres = this.coffres.filter(c => { c.t += dt; if (!c.ouvert) { c.m.halo.scale.x = c.m.halo.scale.z = 1 + Math.sin(this.temps * 3) * 0.1; return true; } c.m.couvercle.rotation.x = -doux(0, 0.35, c.t) * 1.9; c.m.halo.visible = c.t < 1.4; if (c.t > 2.6) c.m.scale.setScalar(clamp((3.2 - c.t) / 0.6, 0.001, 1)); if (c.t > 3.2) { this.sc.remove(c.m); return false; } return true; });
     this.proj.maj(dt); this.butins.maj(dt); this.espace.maj(dt); this.fx.maj(dt, P);
     if (this.feteT > 0) { this.feteT -= dt; if (Math.random() < dt * 5) { const p = v3().copy(this.cible()).addScaledVector(U.haut.value, rand(16, 30)).add(_vb.set(rand(-22, 22), rand(-22, 22), rand(-22, 22))), c = pioche(['#ffd23d', '#ff5ae0', '#5affe0', '#8fee5a', '#ff7a2f']); this.fx.part.gerbe(p, 34, [c, '#ffffff'], 15, 1.3, 0.85, 0.05, { f: 2.4, frein: 1.4, g: 5 }); this.fx.flash(p, 1.6, c); Son.jouer('pouf', 0.6); } }
@@ -437,14 +448,41 @@ const JEU = {
 
     if (this.mode === 'pied') J.camera(this.vue); else N.camera(this.vue, dt);
   },
+  /* Met le farming de côté et repart d'un personnage neuf, pour une survie ou un combat en équipe. */
+  aPart(mats) {
+    const v = this.vierge(); if (!this.campagne) this.campagne = this.exporter(); if (this.survie) this.survie.retirer(); if (this.arene) this.arene.retirer(); this.survie = this.arene = null; this.vider();
+    this.finT = 0; this.gemmes = 0; this.mats = mats; this.niv = v.niv; this.pouv = v.pouv; this.stats = v.stats; this.xp = this.niveau = this.pouvoirs.dus = this.pouvoirs.compte = this.pouvoirs.meilleur = 0;
+    this.pv = this.pvMax(); this.bouclier = this.bouclierMax(); this.vivant = true; this.mode = 'pied'; this.invite = null; this.boss = null; this.feteT = 0;
+    this.joueur.etats.forEach((e, i) => { e.chauffe = 0; e.grille = false; e.balles = ARMES[i].chargeur || 0; e.recharge = 0; }); this.joueur.arme = 0; this.trans = null; this.navette.etat = 'absente'; this.navette.m.visible = false; if (Boutique.ouverte) Boutique.fermer();
+  },
+  /* À la fin, le farming reprend exactement où il en était. */
+  revenir() { const c = this.campagne; this.campagne = null; this.importer({ ...c, records: this.records, carriere: this.carriere }); this.navette.etat = 'sol'; this.joueur.camp = 0; document.body.classList.remove('survie', 'arene'); },
+  entrer(classe) { this.etat = 'jeu'; document.body.classList.remove('navette', 'pause', 'choix', 'survie', 'arene'); document.body.classList.add('jeu', classe); Son.couper(false); this.ui.cache = {}; Commandes.liberer(); Commandes.capturer(); },
+  /* ---------- Combats en équipe ---------- */
+  /* Colosse est construite une seule fois, à la première ouverture ; `av` suit l'avancement de 0 à 1. */
+  preparerArene(av) {
+    this.suiviArene = av || this.suiviArene; if (this.colosse) return Promise.resolve();
+    return this.chantier ??= (async () => { const P = new Planete(PLANETE_ARENE); let n = 0; for (const _ of P.construire(this.q)) { n++; if (this.suiviArene) this.suiviArene(Math.min(0.98, n / 30)); await new Promise(r => setTimeout(r)); } P.libre = true; P.ouverts = []; P.groupe.visible = false; this.sc.add(P.groupe); this.colosse = P; })();
+  },
+  async lancerArene(o) {
+    await this.preparerArene(k => this.ui.chantier(k)); this.ui.chantier(-1); this.dernierMatch = o; this.aPart(24); for (const i of [1, 2, 3]) this.niv['arme' + i] = 0; const P = this.colosse; this.activer(P, true); this.arene = new Arene(P, o); this.joueur.camp = this.arene.camp; this.placerArene(false); this.pouvoirs.combo.n = 0;
+    this.entrer('arene'); this.ui.banniere(this.arene.fiche.nom, this.arene.mode.texte()); this.joueur.camera(this.vue); this.fovL = undefined;
+  },
+  placerArene(chute) {
+    const A = this.arene, J = this.joueur, d = A.depart(A.camp, A.rang(A.moi)); this.pv = this.pvMax(); this.bouclier = this.bouclierMax(); this.vivant = true; this.mode = 'pied'; J.poser(A.P, d, A.versCentre(d), chute ? 12 : 0); J.auSol = !chute; J.tangage = -0.06; J.carb = 1; J.perso.racine.visible = true; this.retour = { P: A.P, d }; this.navette.pos.copy(J.pos);
+    J.etats.forEach((e, i) => { e.chauffe = 0; e.grille = false; e.balles = ARMES[i].chargeur || 0; e.recharge = 0; }); A.moi.protege = chute ? PROTEGE : 0; A.moi.porte = false; this.tp = 0; if (chute) A.dire({ k: 'vit', id: A.moi.id });
+  },
+  finArene() {
+    const A = this.arene, c = this.carriere, avant = c.etoiles, s = A.moi.stats, l = [...A.l].sort((x, y) => A.note(y) - A.note(x)), heros = l[0] === A.moi, g = A.issue === 'Victoire' ? 12 : A.issue === 'Égalité' ? 3 : -6;
+    c.jouees++; if (A.issue === 'Victoire') c.gagnees++; c.etoiles = Math.max(0, c.etoiles + g + (heros ? 3 : 0)); const cristaux = (A.issue === 'Victoire' ? 60 : A.issue === 'Égalité' ? 35 : 25) + s.ko * 4 + s.pts * 8; this.campagne.gemmes += cristaux; this.sauver();
+    this.etat = 'fin'; document.body.classList.add('pause'); document.body.classList.remove('jeu', 'action'); Commandes.liberer(); Son.couper(true); this.ui.bilanArene(A, l, { avant, cristaux, heros });
+  },
+  quitterArene() { this.arene.retirer(); this.vider(); this.arene = null; this.colosse.groupe.visible = false; this.revenir(); },
   /* ---------- Survie ---------- */
   lancerSurvie(id) {
-    const P = this.planetes.find(p => p.id === id) || this.planetes[0], v = this.vierge(); if (!this.campagne) this.campagne = this.exporter(); if (this.survie) this.survie.retirer(); this.survie = null; this.vider();
-    this.finT = 0; this.idSurvie = P.id; this.gemmes = 0; this.mats = 90; this.niv = v.niv; this.pouv = v.pouv; this.stats = v.stats; this.xp = this.niveau = this.pouvoirs.dus = this.pouvoirs.compte = this.pouvoirs.meilleur = 0;
-    this.pv = this.pvMax(); this.bouclier = this.bouclierMax(); this.vivant = true; this.mode = 'pied'; this.invite = null; this.boss = null; this.feteT = 0;
-    this.joueur.etats.forEach((e, i) => { e.chauffe = 0; e.grille = false; e.balles = ARMES[i].chargeur || 0; e.recharge = 0; }); this.joueur.arme = 0;
-    this.survie = new Survie(P); this.activer(P); this.joueur.poser(P, P.depart, tangenteFixe(P.depart), 26); this.joueur.auSol = false; this.joueur.tangage = -0.2; this.joueur.perso.racine.visible = true; this.navette.etat = 'absente'; this.navette.m.visible = false; this.navette.pos.copy(this.joueur.pos); this.retour = { P, d: P.depart.clone() }; this.trans = null;
-    this.etat = 'jeu'; document.body.classList.add('jeu', 'survie'); document.body.classList.remove('navette', 'pause', 'choix'); Son.couper(false); this.ui.cache = {}; Commandes.liberer(); Commandes.capturer(); this.ui.banniere('Survie', 'Choisis ton premier renfort');
+    const P = this.planetes.find(p => p.id === id) || this.planetes[0]; this.aPart(90); this.idSurvie = P.id;
+    this.survie = new Survie(P); this.activer(P); this.joueur.poser(P, P.depart, tangenteFixe(P.depart), 26); this.joueur.auSol = false; this.joueur.tangage = -0.2; this.joueur.perso.racine.visible = true; this.navette.pos.copy(this.joueur.pos); this.retour = { P, d: P.depart.clone() };
+    this.entrer('survie'); this.ui.banniere('Survie', 'Choisis ton premier renfort');
   },
   /* Survie : on tombe du ciel sur une autre planète, sans rien perdre. */
   voyager(P, mats) {
@@ -453,7 +491,7 @@ const JEU = {
   },
   noterSurvie() { const S = this.survie, id = this.idSurvie, a = this.records[id] || { score: 0, vague: 0 }, mieux = S.score > a.score; if (mieux) this.records[id] = { score: S.score, vague: S.vague, planetes: new Set(S.parcours).size }; return { mieux, avant: a.score }; },
   finSurvie() { const S = this.survie, n = this.noterSurvie(); this.sauver(); this.etat = 'fin'; document.body.classList.add('pause'); document.body.classList.remove('jeu'); Commandes.liberer(); Son.couper(true); if (n.mieux) Son.jouer('victoire'); this.ui.bilanSurvie(S, this.stats, n); },
-  quitterSurvie() { if (this.etat !== 'fin') this.noterSurvie(); this.survie.retirer(); this.vider(); this.survie = null; const c = this.campagne; this.campagne = null; this.importer({ ...c, records: this.records }); this.navette.etat = 'sol'; document.body.classList.remove('survie'); },
+  quitterSurvie() { if (this.etat !== 'fin') this.noterSurvie(); this.survie.retirer(); this.vider(); this.survie = null; this.revenir(); },
   interagir(C) {
     const J = this.joueur, N = this.navette, P = this.planete; this.invite = null;
     if (this.mode === 'pied') {
@@ -489,7 +527,7 @@ const JEU = {
     this.fovL = amorti(this.fovL ?? fov, fov, 8, dt || 0.016); cam.fov = this.trans || this.etat === 'menu' ? fov : this.fovL; cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); cam.matrixWorldInverse.copy(cam.matrixWorld).invert();
 
     /* Lumière : le vrai soleil, relevé au-dessus de l'horizon du joueur pour garder la surface lumineuse. */
-    let prox = null, pd = 1e9; for (const P of this.planetes) { const d = cam.position.distanceTo(P.pos) - P.R; if (d < pd) { pd = d; prox = P; } P.majDetail(cam.position, dt); }
+    let prox = null, pd = 1e9; if (this.colosse) this.colosse.groupe.visible = !!this.arene; for (const P of this.arene ? [...this.planetes, this.colosse] : this.planetes) { const d = cam.position.distanceTo(P.pos) - P.R; if (d < pd) { pd = d; prox = P; } P.majDetail(cam.position, dt); }
     const h = prox.haut(cam.position, U.haut.value), c = this.etat === 'menu' ? this.joueur.c : this.cible(), S = U.soleil.value.copy(this.vraiSoleil), k = 1 - doux(40, 170, pd), e = S.dot(h);
     if (e < 0.62) S.addScaledVector(h, (0.62 - e) * k * 1.15).normalize();
     this.soleil.position.copy(c).addScaledVector(S, 95); this.soleil.target.position.copy(c);
@@ -502,7 +540,7 @@ const JEU = {
     this.herbe.maj(this.mode === 'pied' ? this.joueur.pos : prox.altitude(cam.position) < 45 ? cam.position : _vb.set(1e8, 0, 0));
     const F = this.champ.material.uniforms.uF; F.value = amorti(F.value, this.champActif() ? 1 : 0, 1.2, dt); this.champ.visible = F.value > 0.02;
     this.mal = Math.max(0, (this.mal || 0) - dt * 2.2); this.soin = Math.max(0, (this.soin || 0) - dt * 2);
-    const R = this.rendu.u; R.uMal.value = Math.max(this.mal, this.etat === 'jeu' && (this.pv < 30 || (this.survie && this.vivant && this.survie.zone.dehors(this.joueur.c))) ? 0.35 + Math.sin(this.temps * 6) * 0.12 : 0); R.uSoin.value = this.soin; R.uGris.value = amorti(R.uGris.value, this.vivant ? 0 : 0.85, 3, dt || 0.016);
+    const R = this.rendu.u; R.uMal.value = Math.max(this.mal, this.etat === 'jeu' && (this.pv < 30 || (this.vivant && (this.survie || this.arene) && (this.survie || this.arene).zone.dehors(this.joueur.c))) ? 0.35 + Math.sin(this.temps * 6) * 0.12 : 0); R.uSoin.value = this.soin; R.uGris.value = amorti(R.uGris.value, this.vivant ? 0 : 0.85, 3, dt || 0.016);
     R.uVite.value = this.calme || this.mode !== 'navette' || this.planete ? amorti(R.uVite.value, 0, 6, dt) : amorti(R.uVite.value, clamp((this.navette.v.length() - 110) / 190), 5, dt);
     this.fx.part.u.uE.value = this.rendu.k / (2 * Math.tan((cam.fov * Math.PI) / 360));
     if (this.etat === 'jeu') this.ui.maj(dt);

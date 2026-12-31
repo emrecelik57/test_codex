@@ -122,7 +122,7 @@ class Joueur {
       if (o.r > 0 && this.haut < o.h) pousse(o.p, o.r + 0.42);
     }
     for (const f of J.foreuses) if (!f.mort && this.haut < 7) pousse(f.pos, 3);
-    if (J.obj && J.obj.solide && this.haut < J.obj.solide.h) pousse(J.obj.solide.pos, J.obj.solide.r); if (J.ferme) for (const s of J.ferme.solides) if (this.haut < s.h) pousse(s.pos, s.r);
+    if (J.obj && J.obj.solide && this.haut < J.obj.solide.h) pousse(J.obj.solide.pos, J.obj.solide.r); if (J.ferme || J.arene) for (const s of (J.ferme || J.arene).solides) if (this.haut < s.h) pousse(s.pos, s.r);
     if (J.navette.etat === 'sol' && this.haut < 2.4) pousse(J.navette.pos, 2.5);
     if (this.dedans && this.dedans.mort) this.dedans = null;
     for (const m of J.murs) { if (m === this.sur && m.type !== 'tour') continue; const l0 = m.local(this.pos, _i3); if (m.type === 'tour' && m.pousse >= 1 && this.dedans !== m && this.monte !== m && m.dansCarre(l0, TOUR.i - 0.35) && m.dedans(l0)) this.dedans = m; const k = m.bloque(l0); if (this.dedans === m && !k && !m.dansCarre(l0, TOUR.i) || this.dedans === m && (l0.y < -1 || l0.y > TOUR.h - 0.5)) this.dedans = null; if (!k) continue; const n = _i1.copy(k).applyQuaternion(m.m.quaternion); this.pos.add(n); const l = n.length(); if (l > 1e-5) { n.multiplyScalar(1 / l); const vn = this.v.dot(n); if (vn < 0) this.v.addScaledVector(n, -vn); } }
@@ -181,7 +181,7 @@ class Joueur {
   batir(type) {
     const J = JEU, P = J.planete, cout = this.prixPiece(type); this.delaiPiece = 0.2;
     if (type === 'tour') { if (J.arene) return this.refuser('Pas de tour dans l’arène'); const T = this.tourProche(); if (T) return this.ameliorerTour(T); }
-    if (J.mats < cout) return this.refuser(`Il te faut ${cout} matériaux : casse des arbres ou des rochers`);
+    if (J.mats < cout) return this.refuser(J.arene ? 'Plus assez de matériaux : ils reviennent tout seuls' : `Il te faut ${cout} matériaux : casse des arbres ou des rochers`);
     if (this.alt > 4) return;
     const pieds = this.pos.distanceTo(P.pos) - Math.max(0, this.alt), haut = this.perche > 0.3, sur = this.sur; let d, R, cap = this.cap.clone();
     if (type === 'tour') {

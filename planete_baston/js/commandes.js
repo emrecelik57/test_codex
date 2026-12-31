@@ -86,6 +86,8 @@ const Commandes = {
     return C;
   },
 
+  /* Personne aux commandes. */
+  neutre() { return { x: 0, z: 0, dx: 0, dy: 0, tir: false, tirAppuye: false, vise: false, viseAppuye: false, saut: false, sautAppuye: false, court: false, dash: false, mur: false, rampe: false, tour: false, grappin: false, action: false, recharge: false, appel: false, arme: -1, tourneArme: 0 }; },
   viser(oui) {
     this.viseTenue = oui; this.armeVisee = JEU.joueur.arme; const b = document.querySelector('[data-b=vise]'); b.classList.toggle('tenu', oui); b.setAttribute('aria-pressed', oui);
     if (oui && !this.ditVisee) { this.ditVisee = true; JEU.ui.annonce('Visée maintenue : retouche pour relâcher'); }

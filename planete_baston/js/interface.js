@@ -26,7 +26,7 @@ class Interface {
     this.v = v3(); this.nb = []; this.rep = new Map(); this.ann = 0; this.tAide = 14; this.cache = {};
     for (let i = 0; i < 28; i++) { const e = document.createElement('span'); e.style.display = 'none'; $('#nombres').append(e); this.nb.push({ e, t: 0, p: v3() }); }
     this.in = 0;
-    this.barres = Array.from({ length: 10 }, () => { const d = document.createElement('div'); d.innerHTML = '<i></i>'; d.style.display = 'none'; $('#barres').append(d); return d; });
+    this.barres = Array.from({ length: 10 }, () => { const d = document.createElement('div'); d.innerHTML = '<i></i><em></em>'; d.style.display = 'none'; $('#barres').append(d); return d; });
     this.dirs = Array.from({ length: 4 }, () => { const e = document.createElement('i'); $('#dirs').append(e); return { e, t: 0, p: v3() }; }); this.id = 0;
     this.rx = $('#radar').getContext('2d');
     $('#armes').innerHTML = ARMES.map((a, i) => `<div><em>${i + 1}</em>${icone('i-arme' + i)}<b></b></div>`).join('');
@@ -40,7 +40,7 @@ class Interface {
   lier() {
     const J = JEU, clic = f => () => { Son.demarrer(); Son.jouer('clic'); f(); };
     $('#jouer').onclick = clic(() => J.lancer());
-    $('#neuf').onclick = clic(() => this.confirmer($('#neuf'), 'Tout effacer ?', () => J.recommencer()));
+    $('#neuf').onclick = clic(() => this.confirmer($('#neuf'), 'Tout effacer ?', () => { this.fermerPause(); J.recommencer(); }));
     $('#reprendre').onclick = clic(() => J.reprendre());
     $('#quitter').onclick = clic(() => J.versMenu());
     $('#continuer').onclick = clic(() => { $('#fin').hidden = true; J.etat = 'pause'; J.reprendre(); });
@@ -49,6 +49,9 @@ class Interface {
     $('#bsurvie').onclick = clic(() => this.ouvrirSurvie()); $('#fermersurvie').onclick = clic(() => { $('#survie').hidden = true; });
     $('#arenes').onclick = e => { const b = e.target.closest('button'); if (!b) return; Son.demarrer(); Son.jouer('clic'); $('#survie').hidden = true; J.lancerSurvie(b.dataset.p); };
     $('#rejouer').onclick = clic(() => { $('#finsurvie').hidden = true; J.lancerSurvie(J.idSurvie); }); $('#finmenu').onclick = clic(() => { $('#finsurvie').hidden = true; J.versMenu(); });
+    $('#barene').onclick = clic(() => this.ouvrirEquipe()); $('#fermerequipe').onclick = clic(() => { $('#equipe').hidden = true; });
+    $('#modes').onclick = e => { const b = e.target.closest('button'); if (!b) return; Son.demarrer(); Son.jouer('clic'); $('#equipe').hidden = true; J.lancerArene(equipeSolo(b.dataset.m)); };
+    $('#fmrejouer').onclick = clic(() => { $('#finmatch').hidden = true; J.lancerArene(equipeSolo(J.arene.fiche.id)); }); $('#fmmodes').onclick = clic(() => { $('#finmatch').hidden = true; J.versMenu(); this.ouvrirEquipe(); }); $('#fmmenu').onclick = clic(() => { $('#finmatch').hidden = true; J.versMenu(); });
     $('#cartes').onclick = e => { const b = e.target.closest('button'); if (b) J.pouvoirs.prendre(+b.dataset.i); };
     $$('[data-onglet]').forEach(b => { b.onclick = clic(() => this.onglet(b.dataset.onglet)); });
     $$('[data-ouvre]').forEach(b => { b.onclick = clic(() => { this.ouvrirPause(b.dataset.ouvre, true); }); });
@@ -101,7 +104,7 @@ class Interface {
   }
   ouvrirPause(onglet, depuisMenu) {
     this.depuisMenu = depuisMenu; $('#pause').hidden = false; $('#reprendre').textContent = depuisMenu ? 'Fermer' : 'Reprendre'; $('#quitter').hidden = !!depuisMenu;
-    $('[data-onglet=atelier]').hidden = $('[data-onglet=planete]').hidden = !!depuisMenu || !!JEU.survie; $('[data-onglet=pouvoirs]').hidden = !!depuisMenu; this.onglet(onglet); $('#pause .carte').focus({ preventScroll: true });
+    $('[data-onglet=atelier]').hidden = $('[data-onglet=planete]').hidden = !!depuisMenu || !!JEU.survie || !!JEU.arene; $('[data-onglet=pouvoirs]').hidden = !!depuisMenu || !!JEU.arene; $('#neuf').hidden = !JEU.entame || !!JEU.survie || !!JEU.arene; this.onglet(onglet); $('#pause .carte').focus({ preventScroll: true });
   }
   fermerPause() { $('#pause').hidden = true; }
   /* Les prix en minerai : la couleur dit la planète, le rouge dit ce qui manque. */
@@ -145,6 +148,31 @@ class Interface {
     $('#bilansurvie').innerHTML = [['Vague atteinte', S.vague], ['Planètes visitées', `${new Set(S.parcours).size} sur 6`], ['Ennemis vaincus', s.kills], ['Meilleur combo', '×' + (s.combo || 0)], ['Temps', `${Math.floor(s.temps / 60)} min ${Math.floor(s.temps % 60)} s`]].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
     const l = [...FUSIONS, ...POUVOIRS].filter(p => JEU.pouv[p.id]); $('#finpouvs').innerHTML = l.map(p => `<span style="color:${p.c}" title="${p.nom}"><svg><use href="#p-${p.id}"/></svg></span>`).join(''); $('#finsurvie').hidden = false; $('#finsurvie .carte').focus({ preventScroll: true });
   }
+  /* ---------- Combats en équipe ---------- */
+  ouvrirEquipe() {
+    const c = JEU.carriere, r = rangDe(c.etoiles), s = RANGS[RANGS.indexOf(r) + 1]; $('#rang').innerHTML = `${icone('i-etoile')}<b>${c.etoiles}</b><span>${r[1]}${s ? `, encore ${s[0] - c.etoiles} étoiles pour devenir ${s[1]}` : ''}</span>`;
+    $('#modes').innerHTML = MODES.map(m => `<button data-m="${m.id}" style="--c:${m.c}">${icone(m.icone)}<b>${m.nom}</b><span>${m.texte}</span></button>`).join('');
+    $('#equipe').hidden = false; $('#equipe .carte').focus({ preventScroll: true }); JEU.preparerArene();
+  }
+  /* Avancement de la construction de Colosse ; -1 pour refermer. */
+  chantier(k) { $('#chantier').hidden = k < 0; $('#chantier i').style.width = clamp(k) * 100 + '%'; }
+  /* Score et temps, en haut de l'écran. */
+  match(ec) {
+    const A = JEU.arene, t = Math.ceil(A.t); ec('mn1', A.score[A.camp], v => { $('#match .n').textContent = v; }); ec('mn2', A.score[1 - A.camp], v => { $('#match .e').textContent = v; });
+    ec('mt', t + (A.prolonge ? 'p' : ''), () => { $('#match span').textContent = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; $('#match').classList.toggle('presse', t < 31 || !!A.prolonge); });
+  }
+  /* Nom et vie au-dessus des têtes : toujours pour l'équipe, seulement en vue pour les adversaires. */
+  noms(nb) {
+    const J = JEU, A = J.arene; if (J.temps > (this.tVue || 0) || this.tVue > J.temps + 1) { this.tVue = J.temps + 0.15; for (const f of A.l) if (f.camp !== A.camp && !f.mort) { const d = f.pos.distanceTo(J.joueur.pos); f.enVue = d < 55 && A.libre(J.cam.position, f.centre(v3())); } }
+    for (const f of A.l) { if (f.moi || f.mort || nb >= 10) continue; const ami = f.camp === A.camp; if (!ami && !f.enVue && f.vu <= 0) continue; const p = this.projeter(f.centre(_i1).addScaledVector(f.up, 1.55)); if (p.der) continue; const b = this.barres[nb++], c = ami ? 'ami' : 'rival'; if (b.className !== c) b.className = c; if (b.lastChild.textContent !== f.nom) b.lastChild.textContent = f.nom; b.style.display = ''; b.style.transform = `translate(${p.x}px,${p.y}px)`; b.firstChild.style.transform = `scaleX(${f.part})`; }
+    return nb;
+  }
+  bilanArene(A, l, o) {
+    const c = JEU.carriere, r = rangDe(c.etoiles), d = c.etoiles - o.avant; $('#finmatch').className = { Victoire: 'gagne', Défaite: 'perdu' }[A.issue] || ''; $('#finmatch h1').textContent = A.issue; $('#finmatch .grand').innerHTML = `<b>${A.score[A.camp]}</b><i>à</i><b>${A.score[1 - A.camp]}</b>`;
+    $('#finmatch .sous').innerHTML = `${icone('i-etoile')}${c.etoiles} étoiles (${d >= 0 ? '+' : '−'}${Math.abs(d)}), ${r[1]}${rangDe(o.avant) !== r && d > 0 ? ', nouveau rang' : ''}<br>${icone('i-gemme')}+${o.cristaux} cristaux pour le farming${o.heros ? '<br>Tu es la star du match' : ''}`;
+    $('#feuille').innerHTML = [A.camp, 1 - A.camp].map(k => `<table class="${k === A.camp ? 'ami' : 'rival'}"><thead><tr><th>${k === A.camp ? 'Ton équipe' : 'Adversaires'}</th><th>K.-O.</th><th>Chutes</th><th>Objectif</th></tr></thead><tbody>${l.filter(f => f.camp === k).map(f => `<tr class="${f.moi ? 'moi' : ''}"><td></td><td>${f.stats.ko}</td><td>${f.stats.morts}</td><td>${f.stats.pts}</td></tr>`).join('')}</tbody></table>`).join('');
+    const noms = [...l.filter(f => f.camp === A.camp), ...l.filter(f => f.camp !== A.camp)]; $$('#feuille tbody td:first-child').forEach((e, i) => { e.textContent = noms[i].nom; }); $('#finmatch').hidden = false; $('#finmatch .carte').focus({ preventScroll: true });
+  }
   /* Un éclair de couleur pendant un voyage. */
   voile(c) { const e = $('#voile'); e.style.background = `radial-gradient(circle, #fff, ${c})`; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); }
   titre(t) { const e = $('#titre'); e.textContent = t; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); }
@@ -182,7 +210,7 @@ class Interface {
     const bm = J.bouclierMax(), ec = (c, v, f) => this.ecrire(c, v, f), S = (s, k) => { $(s).style.transform = `scaleX(${k})`; };
     ec('s', Math.ceil(J.bouclier), v => { S('.s i', v / bm); $('.s b').textContent = v; }); ec('bm', bm, () => { this.cache.s = null; });
     const pm = J.pvMax(); ec('pm', pm, () => { this.cache.v = null; }); ec('v', Math.ceil(J.pv), v => { S('.v i', v / pm); $('.v b').textContent = v; $('.v').classList.toggle('bas', v < 31); });
-    ec('xp', J.survie ? -1 : Math.round(J.xp / xpPour(J.niveau) * 60), v => S('.x i', v < 0 ? 0 : v / 60)); ec('ni', J.niveau, v => { $('.x b').textContent = v + 1; });
+    ec('xp', J.survie || J.arene ? -1 : Math.round(J.xp / xpPour(J.niveau) * 60), v => S('.x i', v < 0 ? 0 : v / 60)); ec('ni', J.niveau, v => { $('.x b').textContent = v + 1; });
     ec('c', Math.round(j.carb * 40), v => S('.j i', clamp(v / 40)));
     ec('g', J.gemmes, v => { $('.g b').textContent = v; }); ec('m', J.mats, v => { $('.m b').textContent = v; }); const lm = J.ferme ? J.ferme.id : ''; ec('mn', lm ? lm + J.min[lm] : '', () => { const e = $('.mi'); e.hidden = !lm; if (lm) { e.firstElementChild.style.color = MINERAIS[lm].c; e.querySelector('b').textContent = J.min[lm]; } });
     this.slots.forEach((s, i) => {
@@ -192,13 +220,13 @@ class Interface {
     });
     if (vol) { ec('vt', Math.round(J.navette.v.length() / 2) * 2, v => { $('#vitesse').textContent = v; }); ec('ms', J.navette.missiles, v => $$('#missiles svg').forEach((s, i) => s.classList.toggle('non', i >= v))); }
 
-    ec('dus', J.pouvoirs.dus > 0 && !J.survie, v => $('#pret').classList.toggle('on', v)); ec('sc', J.survie ? J.survie.score : -1, v => { $('#score').textContent = v < 0 ? '' : v; });
+    ec('dus', J.pouvoirs.dus > 0 && !J.survie && !J.arene, v => $('#pret').classList.toggle('on', v)); ec('sc', J.survie ? J.survie.score : -1, v => { $('#score').textContent = v < 0 ? '' : v; });
     ec('pv', JSON.stringify(J.pouv), () => { $('#pouvs').innerHTML = [...FUSIONS, ...POUVOIRS].filter(p => J.pouv[p.id]).map(p => `<span style="color:${p.c}"><svg><use href="#p-${p.id}"/></svg>${J.pouv[p.id] > 1 ? J.pouv[p.id] : ''}</span>`).join(''); });
     const co = J.pouvoirs.combo; ec('co', co.n > 1 ? co.n : 0, v => { const c = $('#combo'); c.classList.toggle('on', v > 0); if (v) { c.querySelector('b').textContent = '×' + v; const m = J.pouvoirs.multCombo(); c.querySelector('span').textContent = m > 1 ? `Bonus ×${String(m).replace('.', ',')}` : 'K.-O. à la suite'; c.classList.remove('saute'); void c.offsetWidth; c.classList.add('saute'); } }); if (co.n > 1) $('#combo i').style.transform = `scaleX(${clamp(co.t / 4.5)})`;
     ec('lu', !vol ? Math.round((j.lunette || 0) * 20) : 0, v => { $('#lunette').style.opacity = v / 20; }); if (J.temps > (this.tCroc || 0)) { this.tCroc = J.temps + 0.12; this.cibleCroc = !vol && !j.grap && j.grapDelai <= 0 && J.vivant && !!j.cibleGrappin(); } ec('gp', vol ? 0 : j.grap ? 2 : this.cibleCroc ? 3 : 1, v => { $('#croc').className = ['off', 'attend', 'tendu', ''][v]; });
 
     ec('sc2', !vol && !j.grap && !this.cibleCroc, v => document.body.classList.toggle('sanscible', v));
-    ec('loin', !vol && !J.survie && J.vivant && (J.navette.etat === 'loin' || (J.navette.etat === 'sol' && J.navette.pos.distanceTo(j.pos) > (J.planete && J.planete.libre && !(J.ferme && J.ferme.titan) ? 22 : 45))), v => document.body.classList.toggle('loin', v)); ec('mis', vol, v => $('[data-b=vise] use').setAttribute('href', v ? '#i-missile' : '#i-viser'));
+    if (J.arene) this.match(ec); ec('loin', !vol && !J.survie && !J.arene && J.vivant && (J.navette.etat === 'loin' || (J.navette.etat === 'sol' && J.navette.pos.distanceTo(j.pos) > (J.planete && J.planete.libre && !(J.ferme && J.ferme.titan) ? 22 : 45))), v => document.body.classList.toggle('loin', v)); ec('mis', vol, v => $('[data-b=vise] use').setAttribute('href', v ? '#i-missile' : '#i-viser'));
 
     /* Viseur. */
     const V = $('#viseur'), a = ARMES[j.arme];
@@ -210,7 +238,8 @@ class Interface {
     /* Nombres de dégâts, barres de vie, provenance des coups. */
     for (const o of this.nb) if (o.t > 0) { o.t -= dt; o.s = amorti(o.s, 1, 14, dt); if (o.t <= 0) { o.e.style.display = 'none'; continue; } const p = this.projeter(o.p), y = (0.85 - o.t) * 46; o.e.style.transform = `translate(${p.x + o.dx}px,${p.y - y - 26}px) translate(-50%,-50%) scale(${o.s})`; o.e.style.opacity = p.der ? 0 : clamp(o.t * 4); }
     let nb = 0;
-    for (const x of [...J.ennemis, ...J.foreuses]) { if (x.mort || x.vu <= 0 || nb >= 10 || (x.titan && !x.titanPetit)) continue; const f = x instanceof Foreuse, p = this.projeter(x.centre(_i1).addScaledVector(x.up, f ? 6.5 : x.e.r * 1.25 + 0.75)); if (p.der) continue; const b = this.barres[nb++]; b.style.display = ''; b.style.transform = `translate(${p.x}px,${p.y}px)${f ? ' scale(1.9,1.3)' : ''}`; b.firstChild.style.transform = `scaleX(${clamp(x.pv / x.max)})`; }
+    if (!J.arene) for (const x of [...J.ennemis, ...J.foreuses]) { if (x.mort || x.vu <= 0 || nb >= 10 || (x.titan && !x.titanPetit)) continue; const f = x instanceof Foreuse, p = this.projeter(x.centre(_i1).addScaledVector(x.up, f ? 6.5 : x.e.r * 1.25 + 0.75)); if (p.der) continue; const b = this.barres[nb++]; b.style.display = ''; b.style.transform = `translate(${p.x}px,${p.y}px)${f ? ' scale(1.9,1.3)' : ''}`; b.firstChild.style.transform = `scaleX(${clamp(x.pv / x.max)})`; }
+    if (J.arene) nb = this.noms(nb);
     for (; nb < 10; nb++) this.barres[nb].style.display = 'none';
     for (const d of this.dirs) if (d.t > 0) { d.t -= dt * 1.1; const l = _i1.copy(d.p).sub(J.cible()).applyQuaternion(_iq.copy(J.cam.quaternion).invert()), an = Math.atan2(l.x, -l.z + l.y * 0.3); d.e.style.transform = `rotate(${an}rad) translateY(-96px)`; d.e.style.opacity = clamp(d.t * 1.6); }
 
@@ -256,7 +285,7 @@ class Interface {
       else { t.copy(p).sub(J.cible()); L = t.length(); t.multiplyScalar(1 / (L || 1)); }
       const l = Math.min(L / portee, 0.93) * R; return [t.dot(d) * l, -t.dot(f) * l, L > portee];
     };
-    if (J.survie) { const [x, y] = pos(J.survie.zone.pos), z = J.survie.zone.r / portee * R; c.save(); c.beginPath(); c.arc(0, 0, R - 3, 0, TAU); c.clip(); c.strokeStyle = '#b79aff'; c.lineWidth = 5; c.beginPath(); c.arc(x, y, z, 0, TAU); c.stroke(); c.restore(); }
+    const zo = (J.survie || J.arene || {}).zone; if (zo) { const [x, y] = pos(zo.pos), z = zo.r / portee * R; c.save(); c.beginPath(); c.arc(0, 0, R - 3, 0, TAU); c.clip(); c.strokeStyle = '#b79aff'; c.lineWidth = 5; c.beginPath(); c.arc(x, y, z, 0, TAU); c.stroke(); c.restore(); }
     const pt = (p, coul, r, cache) => { const [x, y, loin] = pos(p); if (loin && cache) return; c.fillStyle = coul; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); c.lineWidth = 2; c.strokeStyle = 'rgba(8,18,60,.8)'; c.stroke(); };
     J.coffres.forEach(k => { if (!k.ouvert) pt(k.pos, '#ffd23d', 7, true); });
     if (J.ferme) { if (J.niv.recolte >= 0) J.planete.mines.forEach(o => { if (o.vif && o.i % 2 === 0) pt(o.p, MINERAIS[J.ferme.id].c, 4, true); }); pt(J.ferme.balise.pos, '#ff7ac8', 8, true); }
@@ -264,7 +293,8 @@ class Interface {
     J.foreuses.forEach(o => { if (!o.mort) { const [x, y] = pos(o.pos); c.fillStyle = '#ff3fae'; c.beginPath(); c.moveTo(x, y - 13); c.lineTo(x + 11, y + 8); c.lineTo(x - 11, y + 8); c.fill(); c.stroke(); } });
     if (J.boss && !J.boss.mort) pt(J.boss.pos, '#ff3fae', 15);
     if (!P) J.planetes.forEach(o => pt(o.pos, o.def.sol, 11));
-    if (!vol && n.etat !== 'loin') pt(n.pos, '#3fd0ff', 9);
+    if (J.arene) for (const r of J.arene.mode.reperes()) pt(r.pos, r.c, 10); if (J.arene) J.arene.l.forEach(f => { if (f.camp === J.arene.camp && !f.moi && !f.mort) pt(f.pos, COUL_CAMP.ami, 7, true); });
+    if (!vol && !J.arene && n.etat !== 'loin') pt(n.pos, '#3fd0ff', 9);
     c.fillStyle = '#fff'; c.beginPath(); c.moveTo(0, -14); c.lineTo(10, 10); c.lineTo(0, 4); c.lineTo(-10, 10); c.fill();
   }
 }

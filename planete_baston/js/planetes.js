@@ -94,6 +94,9 @@ const DECORS = {
     return { geo: a.fin(), r: 0, h: 1, pv: 25, mat: 4, yc: 0.5, rc: 0.8 };
   },
   rocher() { return rocherDe('#a9a0a6', '#6f6a80', '#d9d2cc'); },
+  /* Abris de l'arène : une colonne brisée et un pan de mur, impossibles à détruire. */
+  pilier() { const a = new Atelier(), P = '#efe6ff', B = '#8a78c8'; a.add(cyl(1.15, 1.3, 0.6, 16), B, { p: [0, 0.2, 0] }); a.add(cyl(0.82, 0.95, 4.2, 14), P, { p: [0, 2.4, 0], bas: '#b7a6e6' }); for (const y of [1.2, 3.6]) a.add(tore(0.93, 0.09, 20, 6), '#5affe0', { p: [0, y, 0], r: [Math.PI / 2, 0, 0], lum: 0.9 }); a.add(cyl(1.2, 0.9, 0.5, 16), B, { p: [0, 4.7, 0], r: [0.08, 0, 0.05] }); return { geo: a.fin(), r: 1.15, h: 4.9, pv: Infinity, mat: 0, yc: 1.7, rc: 1.45 }; },
+  ruine() { const a = new Atelier(), P = '#efe6ff', B = '#8a78c8'; a.add(boite(3.8, 0.6, 1.8, 0.14), B, { p: [0, 0.15, 0] }); a.add(boite(1.7, 2.7, 1.1, 0.16), P, { p: [-0.9, 1.6, 0], bas: '#b7a6e6' }); a.add(boite(1.5, 1.9, 1.1, 0.16), P, { p: [0.85, 1.2, 0], bas: '#b7a6e6' }); a.add(boite(3.5, 0.18, 1.2, 0.05), '#5affe0', { p: [0, 0.75, 0], lum: 0.9 }); a.add(bosse(0.5, 1, 0.3, 77), P, { p: [1.9, 0.3, 0.9] }); return { geo: a.fin(), r: 1.75, h: 2.9, pv: Infinity, mat: 0, yc: 1.3, rc: 1.8 }; },
   rocherRouge() { return rocherDe('#d8743f', '#96402f', '#ffb469', 1.35); },
   rocherNeige() { return rocherDe('#8fa3c8', '#566a98', '#ffffff'); },
   rocheLave() {
@@ -288,6 +291,20 @@ function maisonDe(mur, toit, bois, vitre, sucre) {
   return { geo: a.fin(), r: 3.2, h: 5, pv: 450, mat: 32, yc: 2, rc: 2.8 };
 }
 
+/* Colosse : la grande planète des combats en équipe. Le terrain est le reflet exact de lui-même de part et d'autre du centre, pour que personne ne soit avantagé.
+   Elle n'est construite qu'au premier combat. */
+const PLANETE_ARENE = {
+  id: 'colosse', nom: 'Colosse', devise: 'La grande arène', pos: [-2500, 1300, -300], R: 168, graine: 131, arene: true,
+  relief: { amp: 7.5, f: 2.1, marche: 3.2, terrasse: 0.75, crete: 0 }, mer: -2.3, eau: 'eau',
+  merCol: ['#7ff0ff', '#3a6be8'], ciel: ['#2f63e8', '#ffd9c0', '#fff0d0'], sol: '#6fdc9a',
+  sol4: { bas: '#45c988', bas2: '#8fe89a', haut: '#35ab93', rive: '#f6e2a4', roche: '#9a86d6', roche2: '#6a53ae', chemin: '#f3dcae', fond: '#3b8fc0' },
+  cime: 8, herbe: ['#2fae78', '#c8ff9a', 0.8], fleurs: ['#ffffff', '#ff8fd0', '#ffe14d'],
+  decor: [['pilier', 12], ['palmier', 34], ['arbre', 40], ['rocher', 34], ['cristal', 18], ['buisson', 40], ['champi', 8]], foret: 0.7, ennemis: [],
+};
+/* Point de l'arène, en mètres depuis le centre : x vers la base rouge, z sur le côté. */
+const lieuArene = (x, z, R) => { const l = Math.hypot(x, z); return l < 0.01 ? v3(0, 1, 0) : glisser(v3(0, 1, 0), v3(x / l, 0, z / l), l, R); };
+const ARENE = { base: 62, but: 43, phare: 46, rayon: 92 };
+
 /* ---------- Grille sphérique : six faces de cube gonflées en boule ---------- */
 const FACES = [
   [[1, 0, 0], [0, 1, 0], [0, 0, 1]], [[-1, 0, 0], [0, 0, 1], [0, 1, 0]],
@@ -371,6 +388,7 @@ const MAT_EAU_FS = GLSL_BRUIT + `varying vec3 vP; varying vec3 vW; varying float
     #include <colorspace_fragment>
   }`;
 
+const _miroir = v3();
 class Planete {
   constructor(def) {
     Object.assign(this, { def, id: def.id, nom: def.nom, R: def.R, pos: v3(...def.pos), mer: def.mer });
@@ -387,6 +405,7 @@ class Planete {
     this.depart = depart;
     this.lieux = [];
     this.volcans = [];
+    if (def.arene) { this.tracerArene(); return; }
     this.plat(depart, 11, 22, 0.62);
     const t0 = tangenteAuHasard(depart, r), camps = [];
     if (def.boss) camps.push([glisser(depart, t0, 130, def.R), 30, 46]);
@@ -417,6 +436,12 @@ class Planete {
     this.camps.forEach(c => { this.chemins.push(this.arc(prec, c)); prec = c; });
   }
 
+  tracerArene() {
+    const R = this.R, L = (x, z) => lieuArene(x, z, R), A = ARENE; this.depart = v3(0, 1, 0); this.sites = []; this.camps = []; this.coffresDir = []; this.chemins = [];
+    this.bases = [L(-A.base, 0), L(A.base, 0)]; this.buts = [L(-A.but, 0), L(A.but, 0)]; this.phares = [L(0, 0), L(0, -A.phare), L(0, A.phare)];
+    this.plat(L(0, 0), 10, 24, 0.7); this.bases.forEach(d => this.plat(d, 14, 28, 0.8)); this.buts.forEach(d => this.plat(d, 9, 20, 0.6)); [-1, 1].forEach(s => this.plat(L(0, s * A.phare), 9, 20, 0.7)); [-1, 1].forEach(x => [-1, 1].forEach(z => this.plat(L(x * 34, z * 26), 5, 14, 0.4)));
+    for (const b of this.bases) for (const p of this.phares) this.chemins.push(this.arc(b, p)); this.chemins.push(this.arc(this.phares[1], this.phares[0]), this.arc(this.phares[0], this.phares[2]));
+  }
   plat(d, a, b, terre = 0.95) {
     const brut = this.relief(d);
     this.lieux.push({ d: d.clone(), a, b, h: Math.max(brut, this.mer + 2.2), terre, c: Math.cos(b / this.R) });
@@ -425,7 +450,7 @@ class Planete {
 
   /* Hauteur du terrain par rapport au rayon moyen, pour une direction donnée. */
   relief(d) {
-    const { amp, f, marche, terrasse, crete } = this.def.relief, b = this.b;
+    const { amp, f, marche, terrasse, crete } = this.def.relief, b = this.b; if (this.def.arene) d = _miroir.set(Math.sqrt(d.x * d.x + 4e-5), d.y, d.z);
     let h = b(d.x * f + 5, d.y * f, d.z * f) * 0.62 + b(d.x * f * 2.3, d.y * f * 2.3 + 9, d.z * f * 2.3) * 0.28 + b(d.x * f * 5, d.y * f * 5, d.z * f * 5 + 4) * 0.1;
     h = h * amp + 1.2;
     if (crete) { const c = 1 - Math.abs(b(d.x * 2.6 + 40, d.y * 2.6, d.z * 2.6)); h += c * c * c * c * crete * doux(0, 3, h); }
@@ -480,15 +505,17 @@ class Planete {
     };
     this.matSol = matSol(def, this.uSol);
     this.pres = new THREE.Group();
-    for (let f = 0; f < 6; f++) { this.pres.add(this.faceSol(f, q.maillage)); yield; }
+    /* Dans l'arène, tout se joue sur la face du dessus : c'est la seule qui soit détaillée. */
+    for (let f = 0; f < 6; f++) { this.pres.add(this.faceSol(f, def.arene ? (f === 2 ? Math.round(q.maillage * 1.5) : 40) : q.maillage)); yield; }
     this.loin = new THREE.Group();
     for (let f = 0; f < 6; f++) this.loin.add(this.faceSol(f, 26));
     this.pres.visible = false;
     this.groupe.add(this.pres, this.loin);
     yield;
     this.creerMer(); this.creerMer(24); yield;
-    for (const [type, n] of def.decor) { this.semer(type, Math.round(n * (['maison', 'moulin', 'pyramide', 'champi', 'arche', 'igloo', 'painEpice', 'forge'].includes(type) ? 1 : q.densite))); yield; }
-    this.semer('minerai', 88, this.filons()); this.mines = this.decors.filter(o => o.minerai); yield;
+    if (def.arene) { const l = [[22, 9], [22, -9], [46, 15], [46, -15], [12, 30], [12, -30], [38, 44], [38, -44]]; let i = 0; this.semer('ruine', 16, () => { const [x, z] = l[i++ % l.length]; return lieuArene(x + (i > l.length ? (this.alea() - 0.5) * 4 : 0), z, this.R); }); i = 0; const s = [[52, 20], [52, -20], [18, 0]]; this.semer('champi', 6, () => { const [x, z] = s[i++ % s.length]; return lieuArene(x + (i > s.length ? (this.alea() - 0.5) * 6 : 0), z, this.R); }); yield; }
+    for (const [type, n] of def.decor) { this.semer(type, Math.round(n * (['maison', 'moulin', 'pyramide', 'champi', 'arche', 'igloo', 'painEpice', 'forge'].includes(type) || def.arene ? 1 : q.densite))); yield; }
+    if (!def.arene) this.semer('minerai', 88, this.filons()); this.mines = this.decors.filter(o => o.minerai); yield;
     this.creerNuages(q); this.creerAir();
     yield;
   }
@@ -576,7 +603,7 @@ class Planete {
     let k = 0;
     for (let essai = 0; essai < n * 40 && k < n; essai++) {
       const u = r() * 2 - 1, t = r() * TAU, s = Math.sqrt(1 - u * u);
-      if (lieu) d.copy(lieu()); else d.set(s * Math.cos(t), u, s * Math.sin(t));
+      if (lieu) d.copy(lieu()); else if (this.def.arene) { const l = Math.sqrt(r()) * 104, x = Math.abs(Math.cos(t)) * l; if (x < 3) continue; d.copy(lieuArene(x, Math.sin(t) * l, this.R)); } else d.set(s * Math.cos(t), u, s * Math.sin(t));
       if (!lieu && !grand && rec.r && type !== 'champi' && this.b(d.x * 4 + 20, d.y * 4, d.z * 4) < this.def.foret - 0.55 - r() * 0.5) continue;
       const h = this.relief(d);
       if (h < this.mer + (grand ? 1.6 : 1) || h > 14) continue;
@@ -587,10 +614,13 @@ class Planete {
       const e = grand ? 0.95 + r() * 0.15 : 0.75 + r() * 0.7, av = tangenteAuHasard(d, r);
       repere(d, av, q);
       p.copy(d).multiplyScalar(this.R + h - 0.12);
+      /* Dans l'arène, tout le monde doit avoir exactement les mêmes abris, bien séparés les uns des autres. */
+      if (this.def.arene && this.decors.some(o => o.d.distanceTo(d) * this.R < o.r + rec.r * e + (rec.r ? 1.5 : 0.6))) continue;
       m.compose(p, q, v3(e, e, e));
-      im.setMatrixAt(k, m);
-      this.decors.push({ d: d.clone(), p: p.clone().add(this.pos), r: rec.r * e, h: rec.h * e, pv: rec.pv * e, mat: rec.mat, yc: rec.yc * e, rc: rec.rc * e, e, im, i: k, type, q: q.clone(), ressort: rec.ressort, gemme: rec.gemme, minerai: rec.minerai, vif: true });
-      k++;
+      const noter = () => { im.setMatrixAt(k, m); this.decors.push({ d: d.clone(), p: p.clone().add(this.pos), r: rec.r * e, h: rec.h * e, pv: rec.pv * e, mat: rec.mat, yc: rec.yc * e, rc: rec.rc * e, e, im, i: k, type, q: q.clone(), ressort: rec.ressort, gemme: rec.gemme, minerai: rec.minerai, vif: true }); k++; };
+      noter();
+      /* Le reflet du décor, de l'autre côté de l'arène. */
+      if (this.def.arene && k < n) { d.x *= -1; av.x *= -1; repere(d, av, q); p.x *= -1; m.compose(p, q, v3(e, e, e)); noter(); }
     }
     im.count = k;
     im.tout = im.instanceMatrix.array.slice();

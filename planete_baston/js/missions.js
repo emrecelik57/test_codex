@@ -194,12 +194,12 @@ class Largage {
 
 /* ---------- Zone de survie : dehors, la tempête fait mal ---------- */
 class Zone {
-  constructor(P, d) {
-    this.P = P; this.d = d.clone(); this.but = d.clone(); this.r = 46; this.tic = 0;
+  constructor(P, d, r = 46) {
+    this.P = P; this.d = d.clone(); this.but = d.clone(); this.r = r; this.tic = 0;
     this.m = new THREE.Mesh(new THREE.SphereGeometry(1, 56, 36), new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uT: U.temps, uBruit: { value: TEX_BRUIT }, uH: { value: this.d } },
+      transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uT: U.temps, uBruit: { value: TEX_BRUIT }, uH: { value: this.d }, uL: { value: 1 } },
       vertexShader: 'varying vec3 vP,vV,vN; void main(){ vP=position; vN=normalize(mat3(modelMatrix)*position); vec4 w=modelMatrix*vec4(position,1.); vV=normalize(cameraPosition-w.xyz); gl_Position=projectionMatrix*viewMatrix*w; }',
-      fragmentShader: GLSL_BRUIT + 'varying vec3 vP,vV,vN; uniform float uT; uniform vec3 uH; void main(){ float f=pow(1.-abs(dot(normalize(vN),vV)),2.); float a=bruit(vP*7.+uT*.2).r*.6+bruit(vP*15.-uT*.35).g*.4; float l=smoothstep(.022,.0,abs(a-.5)); float ext=gl_FrontFacing?1.:0., bas=smoothstep(mix(.3,.6,ext),.0,abs(dot(vN,normalize(uH)))); gl_FragColor=vec4(mix(vec3(.36,.16,.95),vec3(.95,.8,1.5),l),clamp(.05+f*.12+bas*.26+l*(.02+.1*ext+bas*.45),0.,.8)); }',
+      fragmentShader: GLSL_BRUIT + 'varying vec3 vP,vV,vN; uniform float uT,uL; uniform vec3 uH; void main(){ float f=pow(1.-abs(dot(normalize(vN),vV)),2.); float a=bruit(vP*7.+uT*.2).r*.6+bruit(vP*15.-uT*.35).g*.4; float l=smoothstep(.022,.0,abs(a-.5))*uL; float ext=gl_FrontFacing?1.:0., bas=smoothstep(mix(.3,.6,ext),.0,abs(dot(vN,normalize(uH)))); gl_FragColor=vec4(mix(vec3(.36,.16,.95),vec3(.95,.8,1.5),l),clamp((.05+f*.12)*uL+bas*.26+l*(.02+.1*ext+bas*.45),0.,.8)); }',
     })); this.m.renderOrder = 3; this.m.scale.setScalar(this.r); JEU.sc.add(this.m); this.placer();
   }
   placer() { this.pos = this.P.point(this.d, 0, this.pos || v3()); this.m.position.copy(this.pos); }
