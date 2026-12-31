@@ -64,18 +64,26 @@ class Interface {
     b.dataset.sur = b.textContent; b.textContent = texte;
     this.tc = setTimeout(() => { b.textContent = b.dataset.sur; delete b.dataset.sur; }, 2600);
   }
+  /* ---------- Skins ---------- */
+  boutonSkins() { const t = JEU.tenue(), u = Boutique.vues[t.id] || (Boutique.vues[t.id] = JEU.portrait(t)); $('#bskins i').style.backgroundImage = `url(${u})`; $('#bskins b').textContent = t.nom; }
+  vignette(id) { const i = $(`#rayon [data-t=${id}] i`); if (i) i.style.backgroundImage = `url(${Boutique.vues[id]})`; }
+  annonceBoutique(t) { const e = $('#avis'); e.textContent = t; clearTimeout(this.tAvis); this.tAvis = setTimeout(() => { e.textContent = ''; }, 5000); }
   tenues() {
-    const c = $('#tenues');
-    c.querySelectorAll('button').forEach(b => b.remove());
-    TENUES.forEach(t => {
-      const b = document.createElement('button');
-      b.type = 'button'; b.style.setProperty('--t', t.c1); b.setAttribute('aria-pressed', t.id === JEU.idTenue); b.title = t.texte;
-      b.innerHTML = `<i></i><span>${t.nom}</span>`; b.dataset.t = t.id;
-      b.onclick = () => { Son.demarrer(); Son.jouer('arme'); JEU.changerTenue(t.id); $$('#tenues button').forEach(o => o.setAttribute('aria-pressed', o.dataset.t === t.id)); };
-      c.append(b);
-    });
+    const tuile = t => `<button data-t="${t.id}" style="--t:${t.c1};--u:${t.neon || t.c4}"><i></i><b>${t.nom}</b><span></span></button>`;
+    $('#rayon').innerHTML = `<h3>Skins premium</h3><div>${TENUES.filter(t => t.prix).map(tuile).join('')}</div><h3>Skins gratuits</h3><div>${TENUES.filter(t => !t.prix).map(tuile).join('')}</div><p class="note" id="modeachat"></p><footer><button id="restaurer" class="plat">Restaurer mes achats</button></footer>`;
+    $('#rayon').onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; Son.demarrer(); Son.jouer('arme'); Boutique.voir(b.dataset.t); };
+    $('#bskins').onclick = () => { Son.demarrer(); Son.jouer('clic'); $('#boutique').hidden = false; Boutique.ouvrir(); $('#boutique .carte').focus({ preventScroll: true }); };
+    $('#fermerboutique').onclick = () => { Son.jouer('clic'); $('#boutique').hidden = true; Boutique.fermer(); };
+    $('#prendre').onclick = () => { const id = Boutique.apercu; Son.jouer('clic'); if (Boutique.a(id)) Boutique.equiper(id); else Boutique.acheter(id); };
+    $('#restaurer').onclick = () => { Son.jouer('clic'); this.annonceBoutique('Recherche de tes achats'); Boutique.pont.restaurer(); };
+    const v = $('#vitrine'); let x = null; v.onpointerdown = e => { x = e.clientX; v.setPointerCapture(e.pointerId); }; v.onpointermove = e => { if (x === null) return; Boutique.tourne += (e.clientX - x) * 0.011; x = e.clientX; }; v.onpointerup = v.onpointercancel = () => { x = null; };
   }
-  portraits(urls) { $$('#tenues button').forEach(b => { b.querySelector('i').style.backgroundImage = `url(${urls[b.dataset.t]})`; }); }
+  boutique() {
+    const B = Boutique, id = B.apercu, t = B.tenue(id), a = B.a(id), mis = JEU.idTenue === id, p = $('#prendre'); if (!t) return; $('#nomskin').textContent = t.nom; $('#textskin').textContent = t.texte;
+    p.disabled = mis || B.attente.has(id); p.textContent = mis ? 'Équipé' : a ? 'Équiper' : B.attente.has(id) ? 'Paiement en attente' : B.pont ? `Acheter ${B.montant(id)}` : B.montant(id);
+    $('#modeachat').textContent = B.essai ? 'Version de test : les achats sont simulés, rien n’est débité.' : B.pont ? 'Paiement par Google Play. Un skin acheté est à toi pour toujours.' : 'Essaie-les ici. Les achats se font dans l’application Android.'; $('#restaurer').hidden = !B.pont;
+    $$('#rayon [data-t]').forEach(b => { const k = b.dataset.t; b.setAttribute('aria-pressed', k === id); b.classList.toggle('mis', k === JEU.idTenue); if (B.vues[k] && !b.firstChild.style.backgroundImage) this.vignette(k); b.lastChild.textContent = k === JEU.idTenue ? 'Équipé' : B.a(k) ? (B.tenue(k).prix ? 'À toi' : 'Gratuit') : B.montant(k); });
+  }
   touches() {
     const k = c => Commandes.touche(c), dep = ['KeyW', 'KeyA', 'KeyS', 'KeyD'].map(k).join(' ');
     const L = Commandes.tactile

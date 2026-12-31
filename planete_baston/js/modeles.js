@@ -70,9 +70,11 @@ class Perso {
       a.add(boule(0.086, 10), t.c4, { p: [s * 0.15, 0.53, -0.4] });
       a.add(cyl(0.07, 0.115, 0.13, 12), t.c4, { p: [s * 0.15, 0.03, -0.4], bas: '#ff8a2a' });
     });
+    const H = typeof HABITS === 'undefined' ? null : HABITS[t.id]; if (H && H.torse) H.torse(a, t);
+    if (t.neon) [-1, 1].forEach(s => a.add(boite(0.02, 0.34, 0.03, 0.008), t.neon, { p: [s * 0.255, 0.32, 0.16], lum: 1.8 }));
     this.buste.add(a.maille(M));
 
-    this.tete.add(this.faireTete(t).maille(M));
+    if (H) { const b = new Atelier(); H.tete(b, t); this.tete.add(b.maille(M)); } else this.tete.add(this.faireTete(t).maille(M));
 
     /* Membres : +Y va de l'articulation vers l'extrémité. */
     const seg = f => { const q = new Atelier(); f(q); return q.maille(M); };
@@ -83,7 +85,7 @@ class Perso {
           q.add(capsule(0.078, 0.14), t.c1, { p: [0, 0.08, 0], bas: t.c1, haut: t.c1 });
           q.add(cyl(0.115, 0.1, 0.17, 12), t.c2, { p: [0, 0.16, 0] });
           q.add(cyl(0.12, 0.12, 0.035, 12), t.c4, { p: [0, 0.24, 0] });
-          q.add(boule(0.105, 12), t.c3, { p: [0, 0.31, 0], e: [0.95, 1.1, 1.05] });
+          q.add(boule(0.105, 12), t.c3, { p: [0, 0.31, 0], e: [0.95, 1.1, 1.05] }); if (t.neon) q.add(tore(0.112, 0.013, 16, 5), t.neon, { p: [0, 0.16, 0], r: [Math.PI / 2, 0, 0], lum: 1.9 }); if (H && H.bras) H.bras(q);
         }), 0.29, 0.3);
       m.epaule = v3(s * 0.31, 0.47, 0); m.main = v3(); m.s = s;
       return m;
@@ -94,7 +96,7 @@ class Perso {
         seg(q => {
           q.add(capsule(0.105, 0.26), t.c3, { p: [0, 0.17, 0], bas: t.c3, haut: t.c3 });
           q.add(boule(0.125, 12), t.c2, { p: [0, 0.01, 0] });
-          q.add(cyl(0.135, 0.125, 0.2, 12), t.c1, { p: [0, 0.3, 0] });
+          q.add(cyl(0.135, 0.125, 0.2, 12), t.c1, { p: [0, 0.3, 0] }); if (t.neon) { q.add(tore(0.131, 0.014, 18, 5), t.neon, { p: [0, 0.29, 0], r: [Math.PI / 2, 0, 0], lum: 1.9 }); }
         }), 0.44, 0.43);
       m.pied = seg(q => {
         q.add(boite(0.21, 0.17, 0.36, 0.075, 5), t.c1, { p: [0, 0.01, 0.05] });
@@ -112,6 +114,7 @@ class Perso {
     this.flammes = [-1, 1].map(s => { const f = creerFlamme(0.1, 0.8, '#59d8ff'); f.position.set(s * 0.15, -0.04, -0.4); f.rotation.x = Math.PI; this.buste.add(f); return f; });
     this.planeur = creerPlaneur(t, M);
     this.racine.add(this.planeur);
+    this.extra = H && H.vif ? H.vif(this, M, t) : null;
     this.phase = 0; this.t = 0; this.atterri = 0; this.poids = 0; this.plane = 0; this.recul = 0; this.danse = 0;
   }
 
@@ -213,7 +216,10 @@ class Perso {
     this.planeur.visible = this.plane > 0.04;
     this.planeur.scale.setScalar(clamp(this.plane * 1.1));
     this.planeur.rotation.z = clamp(-s.vx / 16, -1, 1) * -0.35;
+    if (this.extra) this.extra(this.t, s, v);
   }
+  /* Rend la mémoire graphique quand on change de tenue. */
+  jeter() { this.racine.traverse(o => { if (o.geometry) o.geometry.dispose(); }); this.mat.dispose(); }
   bouche(s) { const w = this.armes[this.actif || 0]; return w.localToWorld(s.copy(w.userData.bouche)); }
 }
 const _pole = v3();

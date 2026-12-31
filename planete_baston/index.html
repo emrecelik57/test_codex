@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Planète Baston</title>
+<title>Orbrawl</title>
 <meta name="claude:search" content="Jeu de tir 3D en français, au style cartoon coloré. On court sur de petites planètes rondes, on pilote une navette de l'une à l'autre et on tire avec une sulfateuse à plasma. Six planètes avec chacune sa mission, cinq armes, un grappin, des murs, rampes et tours à construire, 18 pouvoirs à combiner, un boss final et un mode survie par vagues avec records. Third-person space shooter, planet hopping, minigun, grappling hook, building, roguelite powers, wave survival, jetpack, spaceship.">
 <link rel="stylesheet" href="css/style.css">
 </head>
@@ -61,7 +61,7 @@
   <symbol id="i-minerai" viewBox="0 0 24 24"><path d="M10 1l4 5v11H7V6zM16 9l4 3v7h-5zM5 10l1 0v9H2v-6z"/><path d="M1 20h22v3H1z"/></symbol>
   <symbol id="i-extracteur" viewBox="0 0 24 24"><path d="M9 1h6v4H9zM10 6h4l-2 9zM8 5l-6 17h3L10 7zM16 5l6 17h-3L14 7zM1 21h22v2H1z"/></symbol>
   <symbol id="i-balise" viewBox="0 0 24 24"><path d="M12 5l3 4-3 5-3-5zM10.500 15h3L15 23H9z"/><path d="M5 3a9 9 0 000 12M19 3a9 9 0 010 12" fill="none" stroke="currentColor" stroke-width="2.600"/></symbol>
-  <symbol id="i-cadenas" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M6 10V7a6 6 0 0112 0v3h2v13H4V10zm3 0h6V7a3 3 0 00-6 0z"/></symbol>
+  <symbol id="i-cintre" viewBox="0 0 24 24"><path d="M7 2l5 3 5-3 6 5-3 5-2-1v12H6V11l-2 1-3-5z"/></symbol>
   <symbol id="p-robot" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M11 1h2v3h5a3 3 0 013 3v7a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h5zM7 8.500v4h3v-4zm7 0v4h3v-4zM7 18h10l1 5H6zM0 8h2v5H0zM22 8h2v5h-2z"/></symbol>
   <symbol id="p-canon" viewBox="0 0 24 24"><path d="M3 5h11l1-1h3v2h5v4h-5v2h-3l-1-1H3zM7 12h5l1 4 5 6h-4l-4-4.500L6 22H2l4-6z"/></symbol>
   <symbol id="p-fort" viewBox="0 0 24 24"><path d="M12 1l4 3.500h-2.500V8h-3V4.500H8zM1 10h6v4H1zM9 10h6v4H9zM17 10h6v4h-6zM1 16h4v3H1zM7 16h4v3H7zM13 16h4v3h-4zM19 16h4v3h-4zM1 21h22v2H1z"/></symbol>
@@ -131,11 +131,11 @@
 
 <main id="menu">
   <header>
-    <h1>Planète<br>Baston</h1>
-    <p>Les Grignoteurs dévorent la galaxie. Saute dans ta navette, vide ta sulfateuse et va botter la mâchoire de Goinfrax.</p>
+    <h1>Orbrawl</h1>
+    <p>Pille six planètes, réveille leurs titans et va botter la mâchoire de Goinfrax.</p>
   </header>
   <div id="choix">
-    <fieldset id="tenues"><legend>Ta tenue</legend></fieldset>
+    <button id="bskins"><i></i><span><b></b>Changer de skin</span><svg><use href="#i-cintre"/></svg></button>
     <div class="ligne">
       <button id="jouer" class="gros" disabled>Chargement</button>
       <button id="bsurvie" class="plat" disabled>Survie</button>
@@ -202,6 +202,15 @@
   <div id="cartes"></div>
 </div>
 
+<div id="boutique" role="dialog" aria-modal="true" aria-label="Skins" hidden>
+  <div id="vitrine"></div>
+  <div class="carte" tabindex="-1">
+    <header><div><h2 id="nomskin"></h2><p id="textskin"></p></div><button id="prendre" class="gros"></button><button id="fermerboutique" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg></button></header>
+    <p id="avis" role="status"></p>
+    <div id="rayon"></div>
+  </div>
+</div>
+
 <div id="survie" role="dialog" aria-modal="true" aria-label="Survie" hidden>
   <div class="carte" tabindex="-1">
     <h1>Survie</h1>
@@ -228,6 +237,7 @@
 <script src="js/son.js"></script>
 <script src="js/planetes.js"></script>
 <script src="js/modeles.js"></script>
+<script src="js/skins.js"></script>
 <script src="js/effets.js"></script>
 <script src="js/construction.js"></script>
 <script src="js/pouvoirs.js"></script>
@@ -238,6 +248,7 @@
 <script src="js/ferme.js"></script>
 <script src="js/joueur.js"></script>
 <script src="js/commandes.js"></script>
+<script src="js/boutique.js"></script>
 <script src="js/interface.js"></script>
 <script src="js/jeu.js"></script>
 </body>

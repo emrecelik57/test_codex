@@ -23,10 +23,12 @@ class Joueur {
     this.habiller(tenue);
   }
   habiller(t) {
-    if (this.perso) this.sc.remove(this.perso.racine);
+    if (this.perso) { this.sc.remove(this.perso.racine); this.perso.jeter(); }
     this.perso = new Perso(t);
     this.sc.add(this.perso.racine);
   }
+  /* Les skins de la boutique laissent une traînée de lumière. */
+  aura(dt) { const a = this.perso.tenue.aura; if (!a || !this.perso.racine.visible) return; this.tAura = (this.tAura || 0) - dt; if (this.tAura > 0) return; this.tAura = 0.07; const p = v3().copy(this.pos).addScaledVector(this.up, rand(0.1, 1.7)).addScaledVector(tangenteAuHasard(this.up), rand(0.35, 0.65)); JEU.fx.part.emettre(p, v3().copy(this.up).multiplyScalar(rand(0.4, 1.2)), pioche(a), rand(0.5, 0.9), 0.11, 0.01, { f: 1.8 }); }
   poser(P, d, cap, alt = 0) {
     this.up.copy(d); P.point(d, alt, this.pos);
     this.cap.copy(cap).addScaledVector(d, -cap.dot(d)).normalize(); this.face.copy(this.cap);

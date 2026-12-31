@@ -22,8 +22,8 @@ const JEU = {
   vierge() { return { gemmes: 0, mats: 60, niv: { arme0: 0, arme1: -1, arme2: -1, arme3: -1, arme4: -1, bouclier: 0, jet: 0, navette: 0, robot: 0, recolte: 0, armure: 0 }, libres: [], champs: {}, min: {}, ou: 'verdane', coffres: {}, gagne: false, stats: { kills: 0, crits: 0, anneaux: 0, coffres: 0, murs: 0, morts: 0, temps: 0, grappins: 0, combo: 0 }, pouv: pouvVierge(), xp: 0, niveau: 0, dus: 0 }; },
   exporter() {
     /* Pendant une survie, la campagne attend de côté : c'est elle qu'on enregistre. */
-    if (this.campagne) return { ...this.campagne, records: this.records, idTenue: this.idTenue, reglages: this.reglages };
-    return { pouv: this.pouv, xp: this.xp, niveau: this.niveau, dus: this.pouvoirs ? this.pouvoirs.dus : 0, records: this.records, gemmes: this.gemmes, mats: this.mats, niv: this.niv, gagne: this.gagne, stats: this.stats, idTenue: this.idTenue, entame: this.entame, reglages: this.reglages,
+    if (this.campagne) return { ...this.campagne, records: this.records, idTenue: this.idTenue, skins: [...Boutique.acquis], reglages: this.reglages };
+    return { pouv: this.pouv, xp: this.xp, niveau: this.niveau, dus: this.pouvoirs ? this.pouvoirs.dus : 0, records: this.records, gemmes: this.gemmes, mats: this.mats, niv: this.niv, gagne: this.gagne, stats: this.stats, idTenue: this.idTenue, skins: [...Boutique.acquis], entame: this.entame, reglages: this.reglages,
       libres: this.planetes.filter(p => p.libre).map(p => p.id), champs: this.champs, min: this.min, ou: this.ou, coffres: Object.fromEntries(this.planetes.map(p => [p.id, p.ouverts])) };
   },
   importer(s) {
@@ -41,7 +41,7 @@ const JEU = {
   /* ---------- Démarrage ---------- */
   async demarrer(chaud) {
     const s = this.charger(chaud);
-    Object.assign(this.reglages, s.reglages); this.idTenue = TENUES.some(t => t.id === s.idTenue) ? s.idTenue : 'nova';
+    Object.assign(this.reglages, s.reglages); this.idTenue = TENUES.some(t => t.id === s.idTenue) ? s.idTenue : 'nova'; Boutique.demarrer(s.skins); if (!Boutique.a(this.idTenue)) this.idTenue = 'nova';
     const canvas = document.getElementById('jeu'), mobile = matchMedia('(pointer:coarse)').matches, barre = document.querySelector('#charge i');
     try { this.rendu = new Rendu(canvas); } catch (e) { document.getElementById('jouer').textContent = 'WebGL indisponible'; console.error(e); return; }
     this.q = { ...preset(this.reglages) };
@@ -74,13 +74,12 @@ const JEU = {
     this.dernier = performance.now();
     this.boucle(this.dernier);
     await new Promise(r => setTimeout(r, 60));
-    this.portraits();
+    Boutique.vues[this.idTenue] = this.portrait(this.tenue()); this.ui.boutonSkins();
     barre.style.width = '100%'; document.body.classList.remove('chargement');
     const b = document.getElementById('jouer'); b.disabled = false; document.getElementById('bsurvie').disabled = false; this.majBoutons();
   },
   majBoutons() { document.getElementById('jouer').textContent = this.entame ? 'Reprendre' : 'Farming'; document.getElementById('neuf').hidden = !this.entame; },
   tenue() { return TENUES.find(t => t.id === this.idTenue); },
-  changerTenue(id) { this.idTenue = id; this.joueur.habiller(this.tenue()); this.joueur.pose(0.016, false); this.salut = 1; this.sauver(); },
   appliquer() {
     const R = this.reglages; Son.volume = R.son; Son.musique = R.musique; Son.regler(); Commandes.sens = R.sens; document.documentElement.style.setProperty('--ech', R.touche); Commandes.inverse = R.inverse;
     const q = preset(R);
@@ -94,20 +93,14 @@ const JEU = {
     this.rendu.echelle = Math.min(devicePixelRatio || 1, this.maxPix || 1.5) * (this.dyn || 1); this.rendu.u.uNet.value = this.rendu.echelle < devicePixelRatio - 0.1 ? 0.55 : 0; this.rendu.taille(l, h);
     this.cam.aspect = l / h; this.cam.updateProjectionMatrix();
   },
-  /* Petites vignettes des tenues, rendues par le jeu lui-même. */
-  portraits() {
-    const t = 128, c = new THREE.WebGLRenderTarget(t, t, { samples: 4, colorSpace: THREE.SRGBColorSpace }), sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(26, 1, 0.1, 20), urls = {};
-    const L = new THREE.DirectionalLight('#fff', 3); L.position.set(-2, 3, 4); sc.add(L, new THREE.HemisphereLight('#dff0ff', '#8899cc', 2.2));
-    const px = new Uint8Array(t * t * 4), cv = document.createElement('canvas'); cv.width = cv.height = t; const cx = cv.getContext('2d'), r = this.rendu.r;
-    const anc = r.getClearAlpha(); r.setClearAlpha(0);
-    for (const T of TENUES) {
-      const p = new Perso(T); p.maj(0.02, { vx: 0, vz: 0, sol: true, vr: 0, tangage: 0, arme: 0, jet: 0, plane: false }); p.porte.visible = false; sc.add(p.racine);
-      cam.position.set(-0.75, 2.05, 2.55); cam.lookAt(0, 1.86, 0); r.setRenderTarget(c); r.clear(); r.render(sc, cam); r.readRenderTargetPixels(c, 0, 0, t, t, px); sc.remove(p.racine);
-      const im = cx.createImageData(t, t);
-      for (let y = 0; y < t; y++) for (let x = 0; x < t; x++) { const a = (y * t + x) * 4, b = ((t - 1 - y) * t + x) * 4; for (let k = 0; k < 3; k++) { const v = px[a + k] / 255; im.data[b + k] = 255 * (v < 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055); } im.data[b + 3] = px[a + 3]; }
-      cx.putImageData(im, 0, 0); urls[T.id] = cv.toDataURL();
-    }
-    r.setRenderTarget(null); r.setClearAlpha(anc); c.dispose(); this.ui.portraits(urls);
+  /* Vignette d'une tenue, rendue par le jeu lui-même. */
+  portrait(T) {
+    const t = 160, r = this.rendu.r; if (!this.studio) { const sc = new THREE.Scene(), L = new THREE.DirectionalLight('#fff', 3), D = new THREE.DirectionalLight('#9fc4ff', 1.6); L.position.set(-2, 3, 4); D.position.set(3, 2, -4); sc.add(L, D, new THREE.HemisphereLight('#dff0ff', '#8899cc', 2.2)); const cv = document.createElement('canvas'); cv.width = cv.height = t; this.studio = { sc, cv, cam: new THREE.PerspectiveCamera(30, 1, 0.1, 20), c: new THREE.WebGLRenderTarget(t, t, { samples: 4 }), px: new Uint8Array(t * t * 4) }; }
+    const { sc, cv, cam, c, px } = this.studio, cx = cv.getContext('2d'), anc = r.getClearAlpha(), p = new Perso(T); for (let i = 0; i < 12; i++) p.maj(0.04, { vx: 0, vz: 0, sol: true, vr: 0, tangage: 0, arme: 0, jet: 0, plane: false }); p.porte.visible = false; sc.add(p.racine);
+    cam.position.set(-0.85, 2.1, 2.9); cam.lookAt(0, 1.94, 0); r.setClearAlpha(0); r.setRenderTarget(c); r.clear(); r.render(sc, cam); r.readRenderTargetPixels(c, 0, 0, t, t, px); r.setRenderTarget(null); r.setClearAlpha(anc); sc.remove(p.racine); p.jeter();
+    const im = cx.createImageData(t, t);
+    for (let y = 0; y < t; y++) for (let x = 0; x < t; x++) { const a = (y * t + x) * 4, b = ((t - 1 - y) * t + x) * 4; for (let k = 0; k < 3; k++) { const v = px[a + k] / 255; im.data[b + k] = 255 * (v < 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055); } im.data[b + 3] = px[a + 3]; }
+    cx.putImageData(im, 0, 0); return cv.toDataURL();
   },
 
   /* ---------- Menu ---------- */
@@ -123,14 +116,15 @@ const JEU = {
   },
   cameraMenu() {
     const J = this.joueur, d = J.up, f = this.capMenu, dr = v3().crossVectors(f, d), t = this.temps, portrait = innerWidth < innerHeight;
-    const dist = portrait ? 9.5 : 8.6, cote = portrait ? 0 : -1.3, base = J.pos;
-    this.vue.pos.copy(base).addScaledVector(f, -dist).addScaledVector(d, 1.05).addScaledVector(dr, cote + (this.calme ? 0 : Math.sin(t * 0.25) * 0.18));
-    const but = v3().copy(base).addScaledVector(d, portrait ? 1.5 : 1.55).addScaledVector(dr, cote + 0.05).addScaledVector(f, 4);
+    const S = Boutique.ouverte, dist = portrait ? (S ? 10.5 : 9.5) : S ? 8.2 : 8.6, cote = this.coteMenu = amorti(this.coteMenu ?? 0, portrait ? 0 : S ? 1.2 * innerWidth / innerHeight : -1.3, 7, this.dt || 0.016), base = J.pos, hb = portrait && S ? 0.25 : portrait ? 1.5 : S ? 1.24 : 1.55;
+    this.vue.pos.copy(base).addScaledVector(f, -dist).addScaledVector(d, S && !portrait ? 1.35 : 1.05).addScaledVector(dr, cote + (this.calme ? 0 : Math.sin(t * 0.25) * 0.18));
+    const but = v3().copy(base).addScaledVector(d, hb).addScaledVector(dr, cote + 0.05).addScaledVector(f, 4);
     this.vue.q.setFromRotationMatrix(_bm.lookAt(this.vue.pos, but, d)); this.vue.fov = portrait ? 36 : 28;
   },
   versMenu() { this.finT = 0; if (this.survie) this.quitterSurvie(); this.sauver(); this.ui.fermerPause(); Commandes.liberer(); this.installerMenu(); this.majBoutons(); },
   recommencer() { this.finT = 0; if (this.survie) this.quitterSurvie(); const r = this.reglages; this.importer(this.vierge()); this.reglages = r; this.planetes.forEach(P => P.decors.forEach(o => { if (!o.vif) { o.vif = true; P.majDecor(o); } o.pv = o.pv0 ?? o.pv; })); this.sauver(); this.lancer(); },
   lancer() {
+    if (Boutique.ouverte) Boutique.fermer();
     if (this.survie) this.quitterSurvie(); const neuf = !this.entame, P = (!this.champActif() || this.ou !== 'necroz') && this.planetes.find(p => p.id === this.ou) || this.planetes[0]; this.vider(); this.entame = true; this.pv = this.pvMax(); this.bouclier = this.bouclierMax(); this.vivant = true; this.mode = 'pied';
     this.joueur.etats.forEach((e, i) => { e.chauffe = 0; e.grille = false; e.balles = ARMES[i].chargeur || 0; e.recharge = 0; }); if (this.niv['arme' + this.joueur.arme] < 0) this.joueur.arme = 0;
     const vers = P.camps[P.sites[0]], cap = vers.clone().addScaledVector(P.depart, -vers.dot(P.depart)).normalize();
@@ -141,6 +135,12 @@ const JEU = {
     this.etat = 'jeu'; document.body.classList.add('jeu'); document.body.classList.remove('navette', 'pause'); Son.couper(false); this.ui.cache = {}; Commandes.liberer(); Commandes.capturer();
     if (neuf) setTimeout(() => this.ui.banniere('Verdane', 'Récolte, remplis des contrats, puis appelle le titan'), 700); else this.ui.banniere(P.nom, P.def.devise);
     this.sauver();
+  },
+  /* Bouton Retour du téléphone : ferme ce qui est ouvert. Renvoie vrai s'il n'y a plus rien à fermer. */
+  retourArriere() {
+    const o = id => !document.getElementById(id).hidden, clic = id => { document.getElementById(id).click(); return false; };
+    if (o('boutique')) return clic('fermerboutique'); if (o('survie')) return clic('fermersurvie'); if (o('finsurvie')) return clic('finmenu'); if (o('fin')) return clic('continuer');
+    if (o('pause')) return clic('reprendre'); if (this.etat === 'jeu') { this.pause(); return false; } return this.etat === 'menu' || this.etat === 'chargement';
   },
   pause() { if (this.etat !== 'jeu') return; this.etat = 'pause'; document.body.classList.add('pause'); document.body.classList.remove('jeu'); Commandes.liberer(); Son.couper(true); this.ui.ouvrirPause(this.survie ? 'pouvoirs' : 'atelier'); this.sauver(); },
   reprendre() {
@@ -391,9 +391,9 @@ const JEU = {
   majMenu(dt) {
     const J = this.joueur, R = J.perso.racine; J.up.copy(this.planete.depart); this.salut = Math.max(0, this.salut - dt * 0.8);
     this.planete.point(J.up, 0, J.pos); J.c.copy(J.pos).addScaledVector(J.up, 1.15); R.position.copy(J.pos);
-    const f = this.capMenu.clone().negate().applyAxisAngle(J.up, 0.28 + this.salut * this.salut * TAU); repere(J.up, f, R.quaternion);
+    const f = this.capMenu.clone().negate().applyAxisAngle(J.up, (Boutique.ouverte ? 0.12 + Math.atan((this.coteMenu || 0) / 8.2) + Boutique.tourne : 0.28) + this.salut * this.salut * TAU); repere(J.up, f, R.quaternion);
     J.perso.maj(dt, { vx: 0, vz: 0, sol: true, vr: 0, tangage: 0, arme: 0, tourne: 0.1, jet: 0, plane: false, menu: true });
-    this.navette.gaz = 0; this.navette.afficher(dt); this.cameraMenu(); this.proj.maj(dt);
+    J.aura(dt); this.fx.maj(dt, this.planete); this.navette.gaz = 0; this.navette.afficher(dt); this.navette.m.visible = !Boutique.ouverte; this.cameraMenu(); this.proj.maj(dt);
   },
   avancer(dt, C) {
     if (this.finT > 0 && (this.finT -= dt) <= 0) { this.finCampagne(); return; }
@@ -402,7 +402,7 @@ const JEU = {
       if (C.arme >= 0) { if (this.niv['arme' + C.arme] < 0) this.ui.annonce('Cette arme se trouve dans un coffre'); J.choisir(C.arme); }
       if (C.tourneArme) { const l = [0, 1, 2, 3, 4].filter(i => this.niv['arme' + i] >= 0), i = l.indexOf(J.arme); J.choisir(l[(i + Math.sign(C.tourneArme) + l.length) % l.length]); }
       this.repos = (this.repos || 0) + dt; if (this.repos > 5) this.bouclier = Math.min(this.bouclierMax(), this.bouclier + 14 * dt);
-      if (this.mode === 'pied') { J.maj(dt, C); J.perso.mat.u.uFlash.value = Math.max(0, J.perso.mat.u.uFlash.value - dt * 5); } this.interagir(C);
+      if (this.mode === 'pied') { J.maj(dt, C); J.aura(dt); J.perso.mat.u.uFlash.value = Math.max(0, J.perso.mat.u.uFlash.value - dt * 5); } this.interagir(C);
       N.maj(dt, this.mode === 'navette' ? C : null);
     } else { N.maj(dt, null); this.tMort -= dt; if (this.tMort <= 0) { if (this.survie) { this.finSurvie(); return; } this.renaitre(); } }
     this.approcher();
