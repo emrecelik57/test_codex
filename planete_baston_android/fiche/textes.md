@@ -8,13 +8,25 @@ Orbrawl: Planet Shooter
 
 ## Description courte
 
-Saute de planète en planète et défie titans et maîtres d'armes à la sulfateuse.
+Combats à 3 contre 3, survie et titans géants sur des planètes toutes rondes.
 
 ## Description complète
 
-Enfile ta combinaison, monte dans ta navette et vide ton chargeur sur des titans plus gros que des maisons.
+Enfile ta combinaison, choisis ton équipe et vide ton chargeur sur des planètes toutes rondes.
 
 Orbrawl est un jeu de tir en 3D sur de petites planètes toutes rondes. Tu cours, tu voles, tu construis, et tu passes de l'une à l'autre en navette, sans écran de chargement.
+
+GAGNE EN ÉQUIPE
+Trois contre trois avec des robots, sur Mastoc, la plus grosse planète du jeu.
+• Rapt de Bidou : vole la mascotte endormie du nid adverse et ramène-la chez toi.
+• Météoboule : pousse une météorite dans le trou noir adverse à coups de tirs et de dash.
+• Trois Phares : allume les phares à tes couleurs et tiens-les.
+Gagne des étoiles et monte en rang : les robots progressent avec toi.
+
+SURVIS DE PLANÈTE EN PLANÈTE
+• Toutes les cinq vagues, un portail t'emmène sur une autre planète. La difficulté, elle, ne repart pas de zéro.
+• Un robot, des tourelles et des murs t'aident.
+• Choisis un pouvoir après chaque vague : il y en a 21, et six fusions à découvrir.
 
 FARME SIX PLANÈTES
 • Récolte le minerai de chaque planète et pose des extracteurs : ils produisent même quand tu ne joues pas.
@@ -40,15 +52,10 @@ Chacun a son style, et change de tactique à mi-combat.
 • Ton Reflet, qui a ta tenue, tes armes et tes esquives.
 Esquive au dernier moment, brise leur garde, puis vide ton chargeur.
 
-SURVIS AUX VAGUES
-• Un robot, des tourelles et des murs t'aident dès le début.
-• Choisis un pouvoir après chaque vague : il y en a 21, et six fusions à découvrir.
-• Bats ton record sur chaque planète.
-
 JOUE À TA FAÇON
 • Cinq armes, dont une sulfateuse à plasma.
 • Grappin, sac-fusée et planeur.
-• Murs, rampes et tours à poser en plein combat.
+• Murs, rampes et tours à étages : entre dedans et tire d'en haut.
 • Des touches faites pour les pouces, dont tu règles la taille.
 
 HABILLE-TOI
@@ -57,13 +64,23 @@ HABILLE-TOI
 
 Orbrawl se joue seul et sans connexion. Il n'y a ni publicité, ni compte à créer. Internet sert seulement à acheter ou à retrouver des skins.
 
+### Quand le jeu en ligne sera ouvert
+
+Remplacer « Trois contre trois avec des robots » par :
+
+Trois contre trois en ligne ou avec des robots, sur Mastoc, la plus grosse planète du jeu. Joue une partie rapide, ou crée un salon et donne le code à tes amis.
+
+Remplacer le dernier paragraphe par :
+
+Les matchs en ligne demandent une connexion. Tout le reste se joue sans. Il n'y a ni publicité, ni compte à créer, ni discussion entre joueurs.
+
 ## Images
 
 | Emplacement | Fichier |
 | --- | --- |
 | Icône | `icone-512.png` |
 | Image de présentation | `banniere-1024x500.png` |
-| Captures téléphone, dans cet ordre | `captures/colosse.jpg`, `singe.jpg`, `ferme.jpg`, `espace.jpg`, `forge.jpg`, `survie.jpg`, `dragonne.jpg`, `skins.jpg` |
+| Captures téléphone, dans cet ordre | `captures/equipe.jpg`, `singe.jpg`, `meteoboule.jpg`, `colosse.jpg`, `survie.jpg`, `espace.jpg`, `ferme.jpg`, `skins.jpg` |
 
 Les captures montrent aussi des skins premium. Le dernier visuel est celui de la boutique.
 

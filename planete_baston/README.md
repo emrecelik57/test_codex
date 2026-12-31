@@ -1,16 +1,30 @@
 # Orbrawl
 
-Jeu de tir en 3D dans le navigateur : on récolte, on remplit des contrats et on bat des titans et des maîtres d'armes sur de petites planètes rondes, reliées par une navette. Le dossier garde l'ancien nom du jeu, Planète Baston.
+Jeu de tir en 3D dans le navigateur, sur de petites planètes rondes : combats en équipe, survie de planète en planète, et un mode farming avec contrats, titans et maîtres d'armes. Le dossier garde l'ancien nom du jeu, Planète Baston.
 
 ## Lancer le jeu
 
-Ouvrir `index.html` dans un navigateur récent (double-clic). Il n'y a rien à installer ni à compiler, et le jeu fonctionne entièrement hors ligne, polices comprises.
+Ouvrir `index.html` dans un navigateur récent (double-clic). Il n'y a rien à installer ni à compiler, et le jeu fonctionne hors ligne, polices comprises. Seuls les matchs en ligne ont besoin d'un serveur : voir `../orbrawl_serveur`.
 
 Pour l'application Android et la fiche du Play Store, voir `../planete_baston_android`.
 
 La progression est gardée dans le navigateur. Une sauvegarde de l'ancienne campagne est reprise : une planète libérée compte comme un titan déjà battu.
 
 ## But du jeu
+
+### En équipe
+
+Trois contre trois sur Mastoc, une planète une fois et demie plus large que les autres et symétrique. Les places vides sont prises par des robots, dont le niveau suit les étoiles gagnées.
+
+| Mode | Pour gagner |
+| --- | --- |
+| Rapt de Bidou | Prendre la mascotte dans le nid adverse et la ramener trois fois |
+| Météoboule | Pousser la météorite trois fois dans le trou noir adverse, à coups de tirs, d'épaule et de dash |
+| Trois Phares | Tenir les phares : chacun rapporte des points, le premier à 100 gagne |
+
+Tout le monde a la même vie et les mêmes dégâts : les améliorations du farming ne comptent pas.
+
+En ligne, chaque appareil calcule son personnage et ses tirs. Le plus ancien du salon fait vivre les robots, l'objectif et le score ; s'il part, un autre prend le relais. Le serveur ne vérifie pas les triches.
 
 ### Farming
 
@@ -46,7 +60,7 @@ Chaque ennemi vaincu donne de l'expérience, et enchaîner les K.-O. la multipli
 
 ### Survie
 
-Des vagues sans fin sur la planète de son choix, avec une zone qui se déplace, un pouvoir après chaque vague, un largage toutes les deux vagues, et un champion, un titan ou un maître toutes les cinq. Le premier choix propose toujours des alliés. Le meilleur score est gardé pour chaque planète. Le mode farming n'est pas touché.
+Des vagues sans fin, en partant de la planète de son choix. Toutes les cinq vagues, des portails mènent à une autre planète : vague, score, pouvoirs et difficulté sont gardés. Il y a une zone qui se déplace, un pouvoir après chaque vague, un largage toutes les deux vagues, et un champion, un titan ou un maître toutes les cinq. Le premier choix propose toujours des alliés. Le meilleur score est gardé pour chaque planète de départ. Le mode farming n'est pas touché.
 
 ### Skins
 
@@ -92,7 +106,7 @@ En automatique, l'image est rendue jusqu'à 2 pixels par point d'écran, puis un
 | Fichier | Rôle |
 | --- | --- |
 | `js/outils.js` | Maths, bruit, formes de base, matière cartoon |
-| `js/planetes.js` | Les six planètes, leur décor, l'herbe et le ciel |
+| `js/planetes.js` | Les six planètes et Mastoc, leur décor, l'herbe et le ciel |
 | `js/modeles.js` | Personnages, armes, navette, ennemis, boss |
 | `js/skins.js` | Les dix skins premium |
 | `js/effets.js` | Rendu, particules, projectiles, butin |
@@ -104,6 +118,9 @@ En automatique, l'image est rendue jusqu'à 2 pixels par point d'écran, puis un
 | `js/titans.js` | Titans et leurs mutations |
 | `js/pantins.js` | Corps articulés des maîtres d'armes, poses, tissus |
 | `js/maitres.js` | Maîtres d'armes : garde, esquive parfaite, traces au sol, six styles de combat |
+| `js/tours.js` | Tours à étages : neuf niveaux, armes, montée et tir depuis le haut |
+| `js/arene.js` | Combats en équipe : robots, trois modes, score |
+| `js/reseau.js` | Jeu en ligne : salons et synchronisation des matchs |
 | `js/ferme.js` | Mode farming : contrats, camps, balise, extracteurs, danger |
 | `js/joueur.js` | Armes, grappin, construction, pilotage de la navette |
 | `js/commandes.js` | Clavier, souris, tactile |

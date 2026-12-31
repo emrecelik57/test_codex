@@ -32,11 +32,11 @@ Réponses proposées. Relire chaque question avant de valider, car c'est le dév
 | Publicités | Non |
 | Accès restreint, identifiants | Non, tout le jeu est accessible |
 | Public visé | 13 ans et plus. Viser les enfants déclenche les règles « Familles », plus strictes |
-| Violence | Oui, dessin animé, contre des monstres et des robots, sans sang |
+| Violence | Oui, dessin animé, contre des monstres, des robots et des personnages d'autres joueurs, sans sang |
 | Sexe, drogue, gros mots, jeux d'argent | Non |
 | Achats numériques | Oui, des skins au prix affiché, sans tirage au sort |
-| Échanges entre joueurs | Non, le jeu se joue seul |
-| Données collectées par le jeu | Aucune. Le formulaire est obligatoire même dans ce cas |
+| Échanges entre joueurs | Sans jeu en ligne : non. Avec le jeu en ligne : oui, des inconnus jouent ensemble, mais sans discussion, et les noms sont tirés au hasard |
+| Données collectées par le jeu | Sans jeu en ligne : aucune. Le formulaire est obligatoire même dans ce cas. Avec le jeu en ligne : relire chaque ligne, car le nom de jeu et les mouvements passent par le serveur, sans y être gardés |
 
 Pour les données, un point est à relire au moment de remplir : le paiement est géré par Google Play et le jeu n'accède ni à la carte ni à l'adresse de l'acheteur. L'aide de Google semble dispenser de le déclarer, mais je n'ai pas pu lire la phrase exacte.
 
@@ -59,7 +59,11 @@ Une fois l'appli envoyée, créer dix produits à achat unique, à 5,00 €, pui
 
 Ajouter son propre compte dans les « testeurs de licence » de la Play Console : il pourra acheter un skin sans être débité, pour vérifier que tout marche.
 
-## 7. Le test fermé, puis la sortie
+## 7. Le jeu en ligne
+
+Il est prêt mais caché, car il lui faut un serveur à ton nom. Le guide est dans `orbrawl_serveur/README.md`. On peut sortir le jeu sans, et l'ajouter dans une mise à jour.
+
+## 8. Le test fermé, puis la sortie
 
 - Pour un compte personnel récent, au moins 12 testeurs doivent rester inscrits 14 jours de suite.
 - Ensuite, demander l'accès à la production et sortir le jeu.

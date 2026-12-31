@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Orbrawl</title>
-<meta name="claude:search" content="Orbrawl, jeu de tir 3D en français, au style cartoon coloré. On court sur de petites planètes rondes, on pilote une navette de l'une à l'autre et on tire avec une sulfateuse à plasma. Mode farming sur six planètes : minerais à récolter, contrats, extracteurs, niveaux de danger, six titans et six maîtres d'armes à battre en duel, chacun avec son style de combat : sabreuse, cow-boy, reine des glaces, roi singe, duo de forgerons et ton propre reflet. Cinq armes, robot allié, tourelles, grappin, murs, rampes et tours à construire, 21 pouvoirs à combiner, dix skins premium et un mode survie par vagues avec records. Third-person space shooter, planet hopping, farming, boss fights, duel bosses, perfect dodge, stagger, minigun, grappling hook, building, roguelite powers, wave survival, jetpack, spaceship.">
+<meta name="claude:search" content="Orbrawl, jeu de tir 3D en français, au style cartoon coloré. On court sur de petites planètes rondes, on pilote une navette de l'une à l'autre et on tire avec une sulfateuse à plasma. Combats en équipe à trois contre trois contre des robots, sur une grande planète, avec trois modes : Rapt de Bidou (capture), Météoboule (ballon à pousser) et Trois Phares (zones à tenir). Mode farming sur six planètes : minerais à récolter, contrats, extracteurs, niveaux de danger, six titans et six maîtres d'armes à battre en duel, chacun avec son style de combat : sabreuse, cow-boy, reine des glaces, roi singe, duo de forgerons et ton propre reflet. Cinq armes, robot allié, tourelles, grappin, murs, rampes et tours à construire, 21 pouvoirs à combiner, dix skins premium et un mode survie par vagues qui passe de planète en planète, avec records. Third-person space shooter, team battles, 3v3, capture the flag, control points, planet hopping, farming, boss fights, duel bosses, perfect dodge, stagger, minigun, grappling hook, building, roguelite powers, wave survival, jetpack, spaceship.">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body class="chargement">
@@ -192,6 +192,7 @@
       <details class="confid"><summary>Confidentialité</summary>
         <p>Ta progression, tes réglages et la liste de tes skins sont enregistrés sur ton appareil. Le jeu ne les envoie à personne. Si la sauvegarde Google de ton téléphone est activée, Android peut en garder une copie dans ton compte Google.</p>
         <p>Il n’y a ni publicité, ni mesure d’audience, ni compte à créer. Le jeu ne demande ni ta position, ni tes contacts, ni tes photos, ni ton micro.</p>
+        <p>Si tu joues en ligne, ton nom de jeu tiré au hasard, ton skin et tes mouvements passent par un serveur le temps du match, pour que les autres te voient. Le jeu n’y garde rien. Il n’y a pas de discussion entre joueurs.</p>
         <p>Les achats de skins passent par Google Play. Google traite le paiement et garde l’historique de tes achats. Le jeu demande seulement à Google Play quels skins tu possèdes. La bibliothèque de paiement de Google peut lui transmettre des données techniques sur son fonctionnement.</p>
         <p>Pour tout effacer, désinstalle le jeu ou efface ses données dans les réglages de ton appareil. Pour nous écrire, l’adresse est sur la page du jeu dans le Play Store.</p>
       </details>
@@ -246,7 +247,7 @@
 <div id="equipe" role="dialog" aria-modal="true" aria-label="Combats en équipe" hidden>
   <div class="carte" tabindex="-1">
     <header><h1>En équipe</h1><p id="rang"></p></header>
-    <p>Trois contre trois sur Colosse, la plus grosse planète du coin.</p>
+    <p>Trois contre trois sur Mastoc, la plus grosse planète du coin.</p>
     <div id="typejeu" hidden><button data-j="ligne" aria-pressed="false">En ligne</button><button data-j="solo" aria-pressed="true">Avec des robots</button></div>
     <div id="modes"></div>
     <div id="ligne" hidden>
@@ -266,7 +267,7 @@
     <footer><button id="lancersalon" class="gros">Lancer</button><button id="quittersalon" class="plat">Quitter le salon</button></footer>
   </div>
 </div>
-<div id="chantier" role="status" hidden><h2>On approche de Colosse</h2><div><i></i></div></div>
+<div id="chantier" role="status" hidden><h2>On approche de Mastoc</h2><div><i></i></div></div>
 
 <div id="finmatch" role="dialog" aria-modal="true" aria-label="Fin du match" hidden>
   <div class="carte" tabindex="-1">

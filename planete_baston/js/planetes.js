@@ -291,10 +291,10 @@ function maisonDe(mur, toit, bois, vitre, sucre) {
   return { geo: a.fin(), r: 3.2, h: 5, pv: 450, mat: 32, yc: 2, rc: 2.8 };
 }
 
-/* Colosse : la grande planète des combats en équipe. Le terrain est le reflet exact de lui-même de part et d'autre du centre, pour que personne ne soit avantagé.
+/* Mastoc : la grande planète des combats en équipe. Le terrain est le reflet exact de lui-même de part et d'autre du centre, pour que personne ne soit avantagé.
    Elle n'est construite qu'au premier combat. */
 const PLANETE_ARENE = {
-  id: 'colosse', nom: 'Colosse', devise: 'La grande arène', pos: [-2500, 1300, -300], R: 168, graine: 131, arene: true,
+  id: 'colosse', nom: 'Mastoc', devise: 'La grande arène', pos: [-2500, 1300, -300], R: 168, graine: 131, arene: true,
   relief: { amp: 7.5, f: 2.1, marche: 3.2, terrasse: 0.75, crete: 0 }, mer: -2.3, eau: 'eau',
   merCol: ['#7ff0ff', '#3a6be8'], ciel: ['#2f63e8', '#ffd9c0', '#fff0d0'], sol: '#6fdc9a',
   sol4: { bas: '#45c988', bas2: '#8fe89a', haut: '#35ab93', rive: '#f6e2a4', roche: '#9a86d6', roche2: '#6a53ae', chemin: '#f3dcae', fond: '#3b8fc0' },

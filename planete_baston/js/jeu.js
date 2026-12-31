@@ -461,7 +461,7 @@ const JEU = {
   revenir() { const c = this.campagne; this.campagne = null; this.importer({ ...c, records: this.records, carriere: this.carriere }); this.navette.etat = 'sol'; this.joueur.camp = 0; document.body.classList.remove('survie', 'arene'); },
   entrer(classe) { this.etat = 'jeu'; document.body.classList.remove('navette', 'pause', 'choix', 'survie', 'arene'); document.body.classList.add('jeu', classe); Son.couper(false); this.ui.cache = {}; Commandes.liberer(); Commandes.capturer(); },
   /* ---------- Combats en équipe ---------- */
-  /* Colosse est construite une seule fois, à la première ouverture ; `av` suit l'avancement de 0 à 1. */
+  /* Mastoc est construite une seule fois, à la première ouverture ; `av` suit l'avancement de 0 à 1. */
   preparerArene(av) {
     this.suiviArene = av || this.suiviArene; if (this.colosse) return Promise.resolve();
     return this.chantier ??= (async () => { const P = new Planete(PLANETE_ARENE); let n = 0; for (const _ of P.construire(this.q)) { n++; if (this.suiviArene) this.suiviArene(Math.min(0.98, n / 30)); await new Promise(r => setTimeout(r)); } P.libre = true; P.ouverts = []; P.groupe.visible = false; this.sc.add(P.groupe); this.colosse = P; })();
@@ -546,7 +546,9 @@ const JEU = {
     R.uVite.value = this.calme || this.mode !== 'navette' || this.planete ? amorti(R.uVite.value, 0, 6, dt) : amorti(R.uVite.value, clamp((this.navette.v.length() - 110) / 190), 5, dt);
     this.fx.part.u.uE.value = this.rendu.k / (2 * Math.tan((cam.fov * Math.PI) / 360));
     if (this.etat === 'jeu') this.ui.maj(dt);
-    this.rendu.dessiner(this.sc, cam);
+    /* Un allié collé à la caméra boucherait la vue : on ne le dessine pas à cet instant. */
+    const gene = this.mode !== 'pied' || !this.planete ? [] : [this.allies.robot, ...(this.arene ? this.arene.l.filter(f => !f.moi) : [])].filter(f => f.m && f.m.visible && f.pos.distanceTo(cam.position) < 5 && _va.copy(f.pos).addScaledVector(this.planete.haut(f.pos, _vb), 1.4).distanceTo(cam.position) < 2.7); gene.forEach(f => { f.m.visible = false; });
+    this.rendu.dessiner(this.sc, cam); gene.forEach(f => { f.m.visible = true; });
   },
 };
 const _va = v3(), _vb = v3(), _vc = v3(), _vd = v3(), _vit = v3(), _cc = new Color();

@@ -1,13 +1,13 @@
 # Orbrawl pour Android
 
-Application qui affiche le jeu de `../planete_baston` en plein écran, en paysage. Elle embarque tout le jeu, qui marche sans Internet. Android 8 ou plus récent, conçue pour Android 16 (API 36).
+Application qui affiche le jeu de `../planete_baston` en plein écran, en paysage. Elle embarque tout le jeu, qui marche sans Internet, sauf les matchs en ligne. Android 8 ou plus récent, conçue pour Android 16 (API 36).
 
 ## Deux versions
 
 | Version | Usage | Skins | Permissions |
 | --- | --- | --- | --- |
-| `play` | Play Store | Paiement Google Play | Paiement et réseau, ajoutés par la bibliothèque de Google |
-| `essai` | Installer soi-même pour tester | Achat simulé, rien n'est débité | Aucune |
+| `play` | Play Store | Paiement Google Play | Réseau, et paiement ajouté par la bibliothèque de Google |
+| `essai` | Installer soi-même pour tester | Achat simulé, rien n'est débité | Réseau |
 
 Les deux ont le même identifiant, `fr.planetebaston` : une seule des deux peut être installée à la fois. Ne pas distribuer la version `essai`, qui donne les skins.
 
@@ -43,9 +43,13 @@ Chaque skin est un achat unique à créer dans la Play Console, avec ces identif
 ## Comportement
 
 - Le geste ou le bouton Retour ferme la fenêtre ouverte, met en pause ou reprend. Depuis le menu, il quitte le jeu.
-- Quitter l'application met la partie en pause et coupe le son.
+- Quitter l'application met la partie en pause et coupe le son. En ligne, le match continue sans le joueur.
 - L'interface s'écarte de la caméra frontale.
 - La progression est enregistrée dans l'application. Elle est séparée de celle du navigateur.
+
+## Jeu en ligne
+
+Il reste caché tant que `SERVEUR` est vide dans `../planete_baston/js/reseau.js`. Mettre en route le serveur : voir `../orbrawl_serveur`. Ensuite, écrire son adresse dans `SERVEUR`, augmenter `versionCode` et refaire l'application.
 
 ## Fiche du Play Store
 

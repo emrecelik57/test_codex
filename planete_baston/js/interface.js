@@ -172,7 +172,7 @@ class Interface {
     $('#modesalon').hidden = S.public; $('#modesalon').innerHTML = MODES.map(x => `<button data-m="${x.id}" aria-pressed="${x.id === S.mode}" ${S.chef ? '' : 'disabled'} style="--c:${x.c}">${icone(x.icone)}${x.nom}</button>`).join(''); $('#lancersalon').hidden = S.public || !S.chef;
   }
   fermerSalon() { $('#salon').hidden = $('#equipe').hidden = $('#finmatch').hidden = true; }
-  /* Avancement de la construction de Colosse ; -1 pour refermer. */
+  /* Avancement de la construction de Mastoc ; -1 pour refermer. */
   chantier(k) { $('#chantier').hidden = k < 0; $('#chantier i').style.width = clamp(k) * 100 + '%'; }
   /* Score et temps, en haut de l'écran. */
   match(ec) {
