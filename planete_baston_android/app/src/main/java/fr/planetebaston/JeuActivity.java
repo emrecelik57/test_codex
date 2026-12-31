@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.view.DisplayCutout;
 import android.view.View;
 import android.view.WindowInsets;
@@ -13,12 +14,14 @@ import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.Toast;
 
 /** Affiche le jeu embarqué en plein écran. Tout le jeu vit dans le dossier planete_baston. */
 public class JeuActivity extends Activity {
     private static final String ACCUEIL = "file:///android_asset/index.html";
     private WebView vue;
     private int gauche, droite;
+    private long dernierArret;
 
     @Override
     protected void onCreate(Bundle etat) {
@@ -57,7 +60,15 @@ public class JeuActivity extends Activity {
             public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
                 // Android a repris la mémoire du jeu : on le relance, la progression est sauvegardée.
                 v.destroy();
-                ouvrir();
+                vue = null;
+                long t = SystemClock.elapsedRealtime();
+                if (dernierArret > 0 && t - dernierArret < 60000) {
+                    Toast.makeText(JeuActivity.this, R.string.echec, Toast.LENGTH_LONG).show();
+                    finish();
+                } else {
+                    dernierArret = t;
+                    ouvrir();
+                }
                 return true;
             }
         });
@@ -107,14 +118,14 @@ public class JeuActivity extends Activity {
     @Override
     protected void onPause() {
         js("if(typeof JEU!=='undefined'){JEU.pause();Son.couper(true)}");
-        vue.onPause();
+        if (vue != null) vue.onPause();
         super.onPause();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        vue.onResume();
+        if (vue != null) vue.onResume();
         js("if(typeof JEU!=='undefined'&&JEU.etat!=='pause')Son.couper(false)");
     }
 
@@ -122,6 +133,7 @@ public class JeuActivity extends Activity {
     @Override
     @SuppressWarnings("deprecation")
     public void onBackPressed() {
+        if (vue == null) { finish(); return; }
         vue.evaluateJavascript("(()=>{const e=typeof JEU==='undefined'?'':JEU.etat;if(e==='jeu')JEU.pause();else if(e==='pause')JEU.reprendre();return e})()", e -> {
             if ("\"menu\"".equals(e) || "\"\"".equals(e) || "\"chargement\"".equals(e)) moveTaskToBack(true);
         });

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="nom">Planète Baston</string>
+    <string name="echec">Le jeu s’est arrêté deux fois. Mets à jour « Android System WebView » dans le Play Store, puis relance.</string>
     <color name="fond">#0A1748</color>
     <style name="Jeu" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/fond</item>
