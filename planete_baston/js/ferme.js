@@ -3,7 +3,7 @@
 
 const CONTRATS_PAR_TITAN = 3, DANGER_MAX = 20;
 /* Le premier tour de chaque planète suit un ordre choisi ; ensuite, les contrats sont tirés au sort. */
-const PREMIERS = { verdane: ['recolte', 'foreuses', 'elite'], ambrelune: ['chasse', 'largage', 'defense'], givrale: ['phares', 'recolte', 'elite'], sucrelin: ['gateau', 'recolte', 'foreuses'], fournaise: ['champions', 'recolte', 'defense'], necroz: ['foreuses', 'defense', 'chasse'] };
+const PREMIERS = { verdane: ['recolte', 'voleur', 'elite'], ambrelune: ['chasse', 'largage', 'soucoupe'], givrale: ['phares', 'recolte', 'oeufs'], sucrelin: ['gateau', 'voleur', 'foreuses'], fournaise: ['champions', 'recolte', 'defense'], necroz: ['oeufs', 'defense', 'soucoupe'] };
 const SPECIAUX = { givrale: 'phares', sucrelin: 'gateau', fournaise: 'champions' };
 /* Chaque planète a un monstre et un maître. Ils se relaient à la balise, et on peut choisir dans la pause. */
 const auMaitre = id => { const E = JEU.champs[id]; return id === 'necroz' && !E.titans ? false : E.maitre ?? E.titans % 2 === 1; };
@@ -47,12 +47,15 @@ class Contrat {
     else if (s.type === 'foreuses') { this.max = Math.min(F.P.sites.length, d < 3 ? 2 : 3); this.s = `Détruis ${this.max} foreuses`; }
     else if (s.type === 'chasse') { this.max = 10 + 2 * Math.min(8, d); this.s = `Vaincs ${this.max} Grignoteurs`; }
     else if (s.type === 'elite') { this.max = 1; const c = pioche(CHAMPIONS); this.e = new Ennemi(c.type, this.P, F.lieu(42, 62), { camp: 50, champion: c }); JEU.ennemis.push(this.e); this.s = `Trouve et bats ${c.nom}`; }
+    else if (s.type === 'voleur') { this.max = 1; this.e = new Voleur(this.P, F.lieu(18, 28), { libre: true, duree: Infinity }); JEU.ennemis.push(this.e); this.s = 'Attrape le Chapardeur'; }
+    else if (s.type === 'soucoupe') { this.max = 1; let k = 4 + Math.min(5, d); this.e = new SoucoupeMere(this.P, F.lieu(24, 34), { pv: 1000, larguer: () => k-- > 0 ? F.type() : null }); JEU.ennemis.push(this.e); this.s = 'Abats la soucoupe'; }
+    else if (s.type === 'oeufs') { this.max = 4 + Math.min(3, d >> 1); const o = F.lieu(28, 44); this.o = Array.from({ length: this.max }, () => new Oeuf(this.P, F.lieu(4, 15, o), Infinity)); JEU.ennemis.push(...this.o); this.s = `Casse ${this.max} œufs`; }
     else if (s.type === 'largage') { this.max = 1; this.d = F.lieu(38, 56); this.s = 'Rejoins le largage et ouvre-le'; this.l = [new Largage(this.P, this.d)]; }
     else if (s.type === 'defense') { this.max = 30; this.n = 0; this.d = F.lieu(34, 52); this.pos = this.P.point(this.d, 0.3); this.s = 'Tiens la zone'; this.r = 10; this.anneau = new THREE.Mesh(new THREE.CylinderGeometry(this.r, this.r, 3.4, 56, 1, true).translate(0, 0.6, 0), matLueur('#5affe0', 0.5)); this.anneau.position.copy(this.pos); this.anneau.quaternion.setFromUnitVectors(_Y, this.d); this.anneau.renderOrder = 3; JEU.sc.add(this.anneau); this.tv = 0; }
     else { this.max = 1; this.obj = JEU.obj = new MISSIONS[s.type](this.P); if (s.type === 'gateau') F.fermer(0); }
   }
   plus(k = 1) { if (this.fini) return; this.n += k; this.F.noter(); if (this.n >= this.max) this.F.contratFini(); }
-  evenement(q, x) { if ((q === 'mine' && this.type === 'recolte') || (q === 'foreuse' && this.type === 'foreuses') || (q === 'vaincu' && this.type === 'chasse')) this.plus(); else if (q === 'vaincu' && x === this.e) this.plus(); }
+  evenement(q, x) { if ((q === 'mine' && this.type === 'recolte') || (q === 'foreuse' && this.type === 'foreuses') || (q === 'vaincu' && (this.type === 'chasse' && x.type !== 'oeuf' || this.type === 'oeufs' && x.type === 'oeuf'))) this.plus(); else if (q === 'vaincu' && x === this.e) this.plus(); }
   maj(dt) {
     const J = JEU; this.t += dt; this.l = this.l.filter(o => o.maj(dt) || (o.pose = true, !o.c.ouvert));
     if (this.type === 'largage' && !this.fini) { const c = this.l[0] && this.l[0].c; if (!c || c.ouvert) { this.plus(); return; } if (!this.garde && J.mode === 'pied' && J.joueur.pos.distanceTo(c.pos) < 26) { this.garde = true; J.ui.annonce('C’est un piège : ils veulent ton coffre'); Son.jouer('alarme'); const k = 4 + Math.min(4, this.F.E.danger); for (let i = 0; i < k; i++) this.F.lacher(this.F.type(), glisser(this.d, tangenteAuHasard(this.d), rand(9, 18), this.P.R), 26 + i * 4); } }
@@ -65,9 +68,10 @@ class Contrat {
   reperes() {
     const J = JEU, r = (id, i, c, pos, up, h) => ({ id, i, c, p: J.balise(pos, up, h), pos }); if (this.obj) return this.obj.reperes(); if (this.fini) return [];
     if (this.type === 'recolte') { const c = J.cible(); let b = null, s = 1e9; for (const o of this.P.mines) if (o.vif) { const d = o.p.distanceToSquared(c); if (d < s) { s = d; b = o; } } return b && s > 90 ? [r('mine', 'i-minerai', MINERAIS[this.P.id].haut, b.p, b.d, 2.6)] : []; }
+    if (this.type === 'voleur' || this.type === 'soucoupe') return this.e.mort ? [] : [r('cible', this.type === 'voleur' ? 'i-gemme' : 'i-soucoupe', this.type === 'voleur' ? '#ffd23d' : '#b8ff5a', this.e.pos, this.e.up, 4)]; if (this.type === 'oeufs') return this.o.map((e, i) => e.mort ? null : r('oeuf' + i, 'i-oeuf', '#d9a0ff', e.pos, e.up, 3.8)).filter(Boolean);
     if (this.type === 'elite') return this.e.mort ? [] : [r('elite', 'i-boss', '#ff8a4a', this.e.pos, this.e.up, 6)]; if (this.type === 'defense') return [r('zone', 'i-zone', '#5affe0', this.pos, this.d, 5)]; return [];
   }
-  retirer() { this.fini = true; if (this.obj) { this.obj.retirer(); if (JEU.obj === this.obj) JEU.obj = null; } if (this.anneau) JEU.sc.remove(this.anneau); this.l.forEach(o => { if (!o.c.ouvert) { o.retirer(); JEU.coffres = JEU.coffres.filter(c => c !== o.c); } else JEU.sc.remove(o.ballon); }); if (this.e && !this.e.mort) { this.e.retirer(); } }
+  retirer() { this.fini = true; if (this.obj) { this.obj.retirer(); if (JEU.obj === this.obj) JEU.obj = null; } if (this.anneau) JEU.sc.remove(this.anneau); this.l.forEach(o => { if (!o.c.ouvert) { o.retirer(); JEU.coffres = JEU.coffres.filter(c => c !== o.c); } else JEU.sc.remove(o.ballon); }); if (this.e && !this.e.mort) { this.e.retirer(); } if (this.o) this.o.forEach(e => e.mort || e.retirer()); }
 }
 
 class Ferme {
@@ -82,7 +86,7 @@ class Ferme {
   type() { const l = [...this.P.def.ennemis, ...(this.E.danger > 2 ? ['bouclier', 'tireur'] : []), ...(this.E.danger > 4 ? ['costaud'] : [])]; return pioche(l); }
   noter() { const c = this.contrat; this.E.contrat = c && !c.fini ? { type: c.type, n: ['recolte', 'foreuses', 'chasse'].includes(c.type) ? c.n : 0 } : null; }
   /* Un endroit sec et plat autour du joueur. */
-  lieu(a, b, h = null) { const P = this.P, o = h || (JEU.mode === 'pied' ? JEU.joueur.up : P.depart); for (let i = 0; i < 80; i++) { const d = glisser(o, tangenteAuHasard(o), rand(a, b), P.R); if (P.relief(d) > P.mer + 1 && P.pente(d) < 0.45 && !P.decors.some(x => x.vif && x.r > 1.6 && x.d.dot(d) > 0.9985)) return d; } return glisser(P.depart, tangenteAuHasard(P.depart), 14, P.R); }
+  lieu(a, b, h = null) { const P = this.P, o = h || (JEU.mode === 'pied' ? JEU.joueur.up : P.depart); for (let i = 0; i < 80; i++) { const d = glisser(o, tangenteAuHasard(o), rand(a, b), P.R); if (P.relief(d) > P.mer + 1 && P.pente(d) < 0.45 && !P.bati(d, 4) && !P.decors.some(x => x.vif && x.r > 1.6 && x.d.dot(d) > 0.9985)) return d; } return glisser(P.depart, tangenteAuHasard(P.depart), 14, P.R); }
   lacher(t, d, alt, alerte = true, camp = 45) { if (this.P.mouille(d)) return null; const e = new Ennemi(t, this.P, d, { camp, alt, alerte }); JEU.ennemis.push(e); return e; }
 
   /* ---------- Camps ---------- */
@@ -104,7 +108,7 @@ class Ferme {
 
   /* ---------- Contrats ---------- */
   evenement(q, x) { if (this.contrat) this.contrat.evenement(q, x); }
-  prochain() { const E = this.E, l = PREMIERS[this.id]; if (E.tour < l.length) return l[E.tour]; const p = ['recolte', 'foreuses', 'chasse', 'elite', 'largage', 'defense', ...(SPECIAUX[this.id] ? [SPECIAUX[this.id], SPECIAUX[this.id]] : [])].filter(t => t !== E.dernier && t !== E.avant); return pioche(p); }
+  prochain() { const E = this.E, l = PREMIERS[this.id]; if (E.tour < l.length) return l[E.tour]; const p = ['recolte', 'foreuses', 'chasse', 'elite', 'largage', 'defense', 'voleur', 'soucoupe', 'oeufs', ...(SPECIAUX[this.id] ? [SPECIAUX[this.id], SPECIAUX[this.id]] : [])].filter(t => t !== E.dernier && t !== E.avant); return pioche(p); }
   ouvrirContrat(s) { this.contrat = new Contrat(this, s); this.noter(); }
   contratFini() {
     const J = JEU, E = this.E, c = this.contrat; if (!c || c.fini) return; c.fini = true; E.avant = E.dernier; E.dernier = c.type; E.tour++; E.serie = Math.min(CONTRATS_PAR_TITAN, E.serie + 1); E.contrat = null; J.stats.contrats = (J.stats.contrats || 0) + 1;

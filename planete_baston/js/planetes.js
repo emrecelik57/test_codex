@@ -8,7 +8,7 @@ const PLANETES = [
     merCol: ['#4fe3e0', '#1583d6'], ciel: ['#1f7bf0', '#a6e8ff', '#fff3c4'], sol: '#7fd34a',
     sol4: { bas: '#58bf2c', bas2: '#8fdd3a', haut: '#3fa53a', rive: '#f6dd92', roche: '#a3968c', roche2: '#7c7282', chemin: '#dba765', fond: '#2f9a94' },
     cime: 9, herbe: ['#4fb526', '#c3f05a', 1], fleurs: ['#ffffff', '#ffd23d', '#ff6fae'],
-    decor: [['arbre', 230], ['sapin', 90], ['buisson', 150], ['rocher', 80], ['champi', 12], ['maison', 9], ['moulin', 3]], foret: 0.5,
+    decor: [['arbre', 230], ['sapin', 90], ['buisson', 150], ['rocher', 80], ['champi', 12]], foret: 0.5,
     ennemis: ['grunt', 'grunt', 'grunt', 'kamikaze'],
   },
   {
@@ -26,7 +26,7 @@ const PLANETES = [
     merCol: ['#a8f4ff', '#3a9be0'], ciel: ['#3b7fe0', '#d6f3ff', '#ffffff'], sol: '#e6f4ff',
     sol4: { bas: '#dff0fb', bas2: '#ffffff', haut: '#cfe6fb', rive: '#9fdcf5', roche: '#7d93b8', roche2: '#5a6f9c', chemin: '#b9d0e6', fond: '#4aa6d8' },
     cime: 9, herbe: ['#9fd0e8', '#ffffff', 0.16], fleurs: ['#7ae7ff', '#c9b4ff', '#ffffff'],
-    decor: [['sapinNeige', 240], ['cristal', 80], ['rocherNeige', 80], ['champi', 10], ['igloo', 10]], foret: 0.45,
+    decor: [['sapinNeige', 240], ['cristal', 80], ['rocherNeige', 80], ['champi', 10]], foret: 0.45,
     ennemis: ['grunt', 'drone', 'tireur', 'costaud', 'drone'],
   },
   {
@@ -35,7 +35,7 @@ const PLANETES = [
     merCol: ['#ff9ac0', '#e2447f'], ciel: ['#4fa6f5', '#ffd3e6', '#fff4d6'], sol: '#ffa9cf',
     sol4: { bas: '#ff9cc8', bas2: '#ffc6df', haut: '#fff1dc', rive: '#fff3d0', roche: '#b06a45', roche2: '#7c4630', chemin: '#ffe9b8', fond: '#d5487c' },
     cime: 5.5, herbe: ['#4fd6b0', '#c9ffe4', 0.75], fleurs: ['#ffffff', '#ffe14d', '#7ad7ff'],
-    decor: [['sucette', 130], ['canne', 80], ['guimauve', 110], ['donut', 26], ['champi', 14], ['painEpice', 9], ['glace', 24]], foret: 0.3,
+    decor: [['sucette', 130], ['canne', 80], ['guimauve', 110], ['donut', 26], ['champi', 14], ['glace', 24]], foret: 0.3,
     ennemis: ['kamikaze', 'bouclier', 'grunt', 'kamikaze', 'costaud'],
   },
   {
@@ -44,7 +44,7 @@ const PLANETES = [
     merCol: ['#ffd23d', '#ff4a12'], ciel: ['#7a2f4e', '#ff9a5c', '#ffe0a0'], sol: '#5b4048', veine: ['#ff5a1a', 0.5],
     sol4: { bas: '#5d434d', bas2: '#7a5553', haut: '#3f3440', rive: '#2e2229', roche: '#4a3a48', roche2: '#2f2735', chemin: '#a0705a', fond: '#ff5a14' },
     cime: 7, herbe: ['#a33a26', '#ff9b45', 0.1], fleurs: ['#ff9b45', '#ffd23d', '#ff5a3a'],
-    decor: [['arbreBrule', 130], ['rocheLave', 150], ['champi', 10], ['forge', 8], ['cristalFeu', 60]], foret: 0.25,
+    decor: [['arbreBrule', 130], ['rocheLave', 150], ['champi', 10], ['cristalFeu', 60]], foret: 0.25,
     ennemis: ['bouclier', 'grunt', 'tireur', 'drone', 'kamikaze', 'kamikaze'],
   },
   {
@@ -431,7 +431,8 @@ class Planete {
       while (n < 200 && (this.lieux.some(l => Math.acos(clamp(l.d.dot(d), -1, 1)) * def.R < l.b + 26) || this.volcans.some(o => o.dot(d) > 0.5)));
       this.volcans.push(d);
     }
-    this.chemins = [];
+    this.tracerVillages();
+    this.chemins = this.villages.filter(V => !V.seule).slice(0, 3).map((V, i, l) => this.arc(i === 2 ? l[0].d : depart, V.d));
     let prec = depart;
     this.camps.forEach(c => { this.chemins.push(this.arc(prec, c)); prec = c; });
   }
@@ -516,6 +517,7 @@ class Planete {
     if (def.arene) { const l = [[22, 9], [22, -9], [46, 15], [46, -15], [12, 30], [12, -30], [38, 44], [38, -44]]; let i = 0; this.semer('ruine', 16, () => { const [x, z] = l[i++ % l.length]; return lieuArene(x + (i > l.length ? (this.alea() - 0.5) * 4 : 0), z, this.R); }); i = 0; const s = [[52, 20], [52, -20], [18, 0]]; this.semer('champi', 6, () => { const [x, z] = s[i++ % s.length]; return lieuArene(x + (i > s.length ? (this.alea() - 0.5) * 6 : 0), z, this.R); }); yield; }
     for (const [type, n] of def.decor) { this.semer(type, Math.round(n * (['maison', 'moulin', 'pyramide', 'champi', 'arche', 'igloo', 'painEpice', 'forge'].includes(type) || def.arene ? 1 : q.densite))); yield; }
     if (!def.arene) this.semer('minerai', 88, this.filons()); this.mines = this.decors.filter(o => o.minerai); yield;
+    if (!def.arene) yield* this.batirVillages();
     this.creerNuages(q); this.creerAir();
     yield;
   }
@@ -594,7 +596,7 @@ class Planete {
   /* Vingt-deux filons de quatre gisements ; le premier est à deux pas de la zone d'arrivée. */
   filons() {
     const r = this.alea, l = []; let k = 0, c = null;
-    return () => { if (k++ % 4 === 0) { for (let i = 0; i < 60; i++) { const d = l.length ? v3(r() - 0.5, r() - 0.5, r() - 0.5).normalize() : glisser(this.depart, tangenteAuHasard(this.depart, r), 17 + r() * 5, this.R); if (this.relief(d) > this.mer + 1.2 && this.pente(d) < 0.7 && !l.some(o => o.dot(d) > 0.975)) { c = d; break; } } l.push(c); } return glisser(c, tangenteAuHasard(c, r), 1.5 + r() * 5, this.R); };
+    return () => { if (k++ % 4 === 0) { for (let i = 0; i < 60; i++) { const d = l.length ? v3(r() - 0.5, r() - 0.5, r() - 0.5).normalize() : glisser(this.depart, tangenteAuHasard(this.depart, r), 17 + r() * 5, this.R); if (this.relief(d) > this.mer + 1.2 && this.pente(d) < 0.7 && !this.villages.some(V => V.d.distanceTo(d) * this.R < V.r + 7) && !l.some(o => o.dot(d) > 0.975)) { c = d; break; } } l.push(c); } return glisser(c, tangenteAuHasard(c, r), 1.5 + r() * 5, this.R); };
   }
   semer(type, n, lieu) {
     const rec = DECORS[type](this.def), im = new THREE.InstancedMesh(rec.geo, MAT.objet, n), r = this.alea, d = v3(), q = new Quat(), m = new Mat4(), p = v3();
@@ -681,6 +683,7 @@ class Planete {
     this.pres.visible = pres; this.loin.visible = !pres;
     for (const e of this.especes) e.visible = alt < 330;
     if (alt < 330) this.trier(cam);
+    if (this.batisses) { const u = this.haut(cam, v3()), lim = Math.acos(this.R / (this.R + Math.max(0, alt))) + 0.42; for (const b of this.batisses) b.g.visible = b.vif && alt < 330 && Math.acos(clamp(b.d.dot(u), -1, 1)) < lim; }
     this.eau.visible = pres; this.eauLoin.visible = !pres;
     this.uAir.uF.value = doux(20, 130, alt);
     this.air.visible = alt > 20;
@@ -746,6 +749,7 @@ class Herbe {
     this.dernier.copy(p);
     const d = P.haut(p, v3()), [f, a0, b0] = faceDe(d), pas = 0.78 / (P.R * Math.PI / 4), n = Math.ceil((this.rayon * 1.12) / 0.78), ia = Math.round(a0 / pas), ib = Math.round(b0 / pas);
     const dens = P.def.herbe[2], q = v3(), k = new Quat(), m = new Mat4(), e = v3(), pt = v3(), mini = Math.cos((this.rayon + 1) / P.R);
+    const maisons = P.batisses ? P.batisses.filter(b => b.d.distanceTo(d) * P.R < this.rayon + b.ray + 6) : [];
     let c = 0, cf = 0;
     for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) {
       if (i * i + j * j > n * n || c >= this.max) continue;
@@ -757,7 +761,7 @@ class Herbe {
         if (r1 * r1 * 1.02 < dens) {
           dirCube(f, (ia + i + r1 - 0.5) * pas, (ib + j + r2 - 0.5) * pas, q);
           const h = P.relief(q);
-          if (h > P.mer + 1.45 && P.chemin(q) < 0.35 && P.pente(q) < 0.55 && !this.malade(P, q)) t = { d: q.clone(), h, r: r1, s: r2 };
+          if (h > P.mer + 1.45 && P.chemin(q) < 0.35 && P.pente(q) < 0.55 && !this.malade(P, q) && !maisons.some(b => b.d.distanceTo(q) * P.R < b.ray + 1 && b.couvre(P.point(q, 0, pt)))) t = { d: q.clone(), h, r: r1, s: r2 };
         }
         this.cache.set(cle, t);
       }

@@ -64,7 +64,7 @@ class Interface {
     $('#dmoins').onclick = clic(() => { J.ferme.changerDanger(-1); this.pagePlanete(); }); $('#dplus').onclick = clic(() => { J.ferme.changerDanger(1); this.pagePlanete(); });
     $('#rival').onclick = clic(() => { J.ferme.changerRival(); this.pagePlanete(); }); $('#passer').onclick = clic(() => { J.ferme.passer(); J.reprendre(); });
     const R = J.reglages, lie = (id, k, f = parseFloat) => { const e = $(id); if (e.type === 'checkbox') e.checked = R[k]; else e.value = R[k]; e.oninput = () => { R[k] = e.type === 'checkbox' ? e.checked : f(e.value); J.appliquer(); }; };
-    lie('#r-son', 'son'); lie('#r-mus', 'musique'); lie('#r-sens', 'sens'); lie('#r-touche', 'touche'); lie('#r-inv', 'inverse'); lie('#r-qual', 'qualite', String);
+    lie('#r-son', 'son'); lie('#r-mus', 'musique'); lie('#r-sens', 'sens'); lie('#r-touche', 'touche'); lie('#r-inv', 'inverse'); lie('#r-aide', 'aide'); lie('#r-qual', 'qualite', String);
   }
   confirmer(b, texte, f) {
     if (b.dataset.sur) { clearTimeout(this.tc); b.textContent = b.dataset.sur; delete b.dataset.sur; f(); return; }

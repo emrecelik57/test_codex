@@ -15,7 +15,7 @@ const puissance = n => [1, 1.28, 1.6, 2, 2.5][n] || 2.5 + (n - 4) * 0.22;
 
 class Joueur {
   constructor(sc, tenue) {
-    this.sc = sc; this.perche = 0; this.haut = 0; this.sur = null; this.elan = 0; this.grap = null; this.grapDelai = 0; this.delaiPiece = 0; this.cable = new Cable(sc); this.trans = 0;
+    this.sc = sc; this.perche = 0; this.haut = 0; this.sur = null; this.elan = 0; this.grap = null; this.grapDelai = 0; this.delaiPiece = 0; this.cable = new Cable(sc); this.trans = 0; this.monture = null; this.geant = 0; this.taille = 0;
     this.pos = v3(); this.v = v3(); this.up = v3(0, 1, 0); this.cap = v3(0, 0, 1); this.face = v3(0, 0, 1); this.c = v3();
     this.tangage = 0; this.vr = 0; this.alt = 0; this.auSol = true; this.carb = 1; this.arme = 0;
     this.etats = ARMES.map(a => ({ chauffe: 0, grille: false, balles: a.chargeur || 0, recharge: 0, delai: 0 }));
@@ -32,8 +32,14 @@ class Joueur {
   poser(P, d, cap, alt = 0) {
     this.up.copy(d); P.point(d, alt, this.pos);
     this.cap.copy(cap).addScaledVector(d, -cap.dot(d)).normalize(); this.face.copy(this.cap);
-    this.v.set(0, 0, 0); this.vr = 0; this.alt = alt; this.auSol = alt < 0.05; this.perche = 0; this.haut = alt; this.sur = null; this.finGrappin(); this.dedans = this.monte = null; this.c.copy(this.pos).addScaledVector(this.up, 1.15);
+    this.descendre(); this.geant = this.taille = 0; this.perso.racine.scale.setScalar(1); this.v.set(0, 0, 0); this.vr = 0; this.alt = alt; this.auSol = alt < 0.05; this.perche = 0; this.haut = alt; this.sur = null; this.finGrappin(); this.dedans = this.monte = null; this.c.copy(this.pos).addScaledVector(this.up, 1.15);
   }
+  /* Une monture prend la place de la marche : boule géante, grosse bête ou canon à bonhomme. */
+  enfourcher(m) { this.descendre(); this.finGrappin(); this.monture = m; m.fin = false; this.plane = false; this.dash = 0; this.dedans = this.monte = null; this.auSol = true; }
+  descendre() { const m = this.monture; if (!m) return; this.monture = null; if (m.montee) { m.montee = false; m.attente = 60; } else m.retirer(); }
+  grandir(t) { this.geant = t; }
+  get ech() { return 1 + 2 * this.taille; }
+  majTaille(dt) { this.geant = Math.max(0, (this.geant || 0) - dt); const av = this.taille; this.taille = amorti(this.taille || 0, this.geant > 0 ? 1 : 0, 5, dt); if (this.taille < 0.01 && !this.geant) this.taille = 0; if (av && !this.taille) JEU.ui.annonce('Tu reprends ta taille normale'); this.perso.racine.scale.setScalar(this.ech); }
   droite(s) { return s.crossVectors(this.cap, this.up); }
   regard() { return this.look.copy(this.cap).multiplyScalar(Math.cos(this.tangage)).addScaledVector(this.up, Math.sin(this.tangage)); }
 
@@ -41,8 +47,9 @@ class Joueur {
     const J = JEU, P = J.planete, h = P.haut(this.pos, this.up);
     this.cap.addScaledVector(h, -this.cap.dot(h)).normalize();
     const s = lerp(1, ARMES[this.arme].lunette ? 0.3 : 0.55, this.zoom);
-    this.cap.applyAxisAngle(h, -C.dx * s); this.tangage = clamp(this.tangage - C.dy * s, -1.25, 1.3);
-    const dr = this.droite(v3());
+    const A = J.reglages.aide ? J.assister(dt, C, s) : null; this.cap.applyAxisAngle(h, A ? -A.dx : -C.dx * s); this.tangage = clamp(this.tangage - (A ? A.dy : C.dy * s), -1.25, 1.3);
+    const dr = this.droite(v3()); if (this.geant > 0 || this.taille > 0) this.majTaille(dt);
+    if (this.monture) { this.finGrappin(); if (!this.monture.mener(this, dt, C)) this.monture = null; this.dashDelai -= dt; this.brule = 0.5; this.zoom = amorti(this.zoom, C.vise ? 1 : 0, 12, dt); this.sur = null; this.c.copy(this.pos).addScaledVector(this.up, 1.15); this.armer(dt, { ...C, mur: false, rampe: false, tour: false }, C.tir); this.pose(dt, C.tir); return; }
 
     /* Déplacement horizontal. */
     const veut = v3().addScaledVector(this.cap, C.z).addScaledVector(dr, C.x);
@@ -50,7 +57,7 @@ class Joueur {
     const d0 = v3().copy(this.pos).sub(P.pos).normalize(), eau = this.haut < 0.3 && P.mouille(d0);
     const tire = C.tir && !this.plane;
     let vit = (C.court && !this.zoom && C.z > -0.1 ? 12.5 : 8.2) * (tire && this.arme === 0 ? 0.82 : 1) * (eau ? 0.62 : 1) * lerp(1, 0.62, this.zoom);
-    if (this.plane) vit = 18;
+    vit *= 1 + 0.35 * this.taille; if (this.plane) vit = 18;
     this.dash -= dt; this.dashDelai -= dt;
     if (C.dash && this.dashDelai <= 0) { this.dash = 0.24; this.dashDelai = 1.1 * (1 - 0.18 * J.pouv.dash); this.dashVus = new Set(); this.dirDash = veut.lengthSq() > 0.1 ? veut.clone().normalize() : this.cap.clone(); Son.jouer('dash'); }
     this.v.addScaledVector(h, -this.v.dot(h));
@@ -68,7 +75,7 @@ class Joueur {
     const lift = this.monte; if (lift && (lift.mort || treuil)) this.monte = null; else if (lift) { const l = lift.local(this.pos, _i3); if (l.y > TOUR.h + 0.25) { this.monte = this.dedans = null; this.vr = 1.5; } else { this.auSol = false; this.plane = false; this.vr = 9.5; this.v.copy(lift.pos).sub(this.pos); this.v.addScaledVector(h, -this.v.dot(h)).multiplyScalar(7); } }
     if (this.monte) this.jet = 0; else
     if (treuil) this.auSol = false;
-    else if (this.saut > 0 && this.auSol) { this.vr = 11; this.auSol = false; this.saut = 0; Son.jouer('saut'); }
+    else if (this.saut > 0 && this.auSol) { this.vr = J.pesanteur < 0.6 ? 14 : 11; this.auSol = false; this.saut = 0; Son.jouer('saut'); }
     if (treuil || this.monte) this.plane = false;
     else if (!this.auSol) {
       const jetMax = J.jetMax();
@@ -76,7 +83,7 @@ class Joueur {
       const ouvre = this.alt > 9 && this.alt < 40 && this.vr < -9;
       if (ouvre && !this.plane) { this.plane = true; Son.jouer('dash', 0.8); }
       if (this.plane && (this.alt < 2.2 || C.sautAppuye)) { this.plane = false; }
-      this.vr -= 25 * dt;
+      this.vr -= 25 * dt * J.pesanteur;
       if (this.plane) this.vr = amorti(this.vr, C.z > 0.3 ? -8.5 : -5.5, 5, dt);
       this.vr = Math.max(this.vr, -34);
     } else this.carb = Math.min(1, this.carb + dt * 0.9);
@@ -89,10 +96,11 @@ class Joueur {
     /* Rampes, tours et murs : on marche sur la plus haute surface à portée de pas. */
     const terre = sol; let sur = null;
     if (J.murs.length) { const q = v3().copy(d).multiplyScalar(r0).add(P.pos); for (const m of J.murs) { if (m.pos.distanceToSquared(q) > 90) continue; const x = m.marche(m.local(q, _i3)); if (x === null) continue; const R = m.pos.distanceTo(P.pos) + x; if (R > sol) { sol = R; sur = m; } } }
+    if (J.batis.length) { const q = v3().copy(d).multiplyScalar(r0).add(P.pos); for (const m of J.batis) { if (m.pos.distanceToSquared(q) > (m.ray + m.h + 2) ** 2) continue; const x = m.marche(m.local(q, _i3)); if (x === null) continue; const R = m.monde(_i3.x, x, _i3.z, _i3).distanceTo(P.pos); if (R > sol) { sol = R; sur = m; } } }
     let r = r0 + this.vr * dt;
     if (this.auSol) { if (sol > r0 - 0.35 - this.v.length() * dt * 1.3) { r = sol; this.vr = 0; } else { this.auSol = false; r = r0; } }
     if (r <= sol) {
-      if (!this.auSol) { const choc = -this.vr; if (choc > 9 && J.pouv.semelles && !treuil) J.pouvoirs.seisme(this, choc); this.perso.atterri = clamp(choc / 16); if (choc > 7) { Son.jouer(eau ? 'plouf' : 'sol', clamp(choc / 18)); J.fx.poussiere(P.point(d, 0.15), eau ? '#e8fbff' : P.def.sol, 7, 0.45); if (choc > 20) J.fx.trembler(0.4); } }
+      if (!this.auSol) { const choc = -this.vr; if (choc > 9 && J.pouv.semelles && !treuil) J.pouvoirs.seisme(this, choc); if (this.meteore) { this.meteore = 0; const c = P.point(d, 0.6); J.fx.explosion(c, 1.7, ['#ffffff', '#ffd23d', '#59d8ff'], { debris: 10, couleurs: [P.def.sol, '#ffd23d'] }); J.fx.onde(P.point(d, 0.4), d, 11, '#ffd23d', 0.55); J.fx.trembler(0.9); if (J.merveilles) J.degatsZone(c, 9, 130 * J.merveilles.force(), false, 'canon'); } this.perso.atterri = clamp(choc / 16); if (choc > 7) { Son.jouer(eau ? 'plouf' : 'sol', clamp(choc / 18)); J.fx.poussiere(P.point(d, 0.15), eau ? '#e8fbff' : P.def.sol, 7, 0.45); if (choc > 20) J.fx.trembler(0.4); } }
       r = sol; this.vr = 0; this.auSol = true; this.plane = false;
     }
     this.pos.copy(d).multiplyScalar(r).add(P.pos); h.copy(d); this.alt = r - sol; this.perche = sol - terre; this.haut = r - terre; this.sur = this.alt < 0.3 ? sur : null;
@@ -106,10 +114,10 @@ class Joueur {
     }
     /* Pas. */
     const vh = this.v.length();
-    if (this.auSol && vh > 2) { this.pas += dt * vh; if (this.pas > 3.1) { this.pas = 0; Son.jouer(eau ? 'plouf' : 'pas', eau ? 0.35 : 1); J.fx.poussiere(this.pos, eau ? '#e8fbff' : P.def.sol, vh > 10 ? 3 : 1, 0.28); } }
+    if (this.auSol && vh > 2) { this.pas += dt * vh; if (this.taille > 0.5 && this.pas > 3.1) { this.pas = -2; J.fx.trembler(0.22); Son.jouer('sol', 0.7); J.fx.onde(v3().copy(this.pos).addScaledVector(h, 0.4), h, 5, '#ff9ccb', 0.35); J.merveilles.ecraser(this.pos, 4.6, 70, { vus: new Map() }, null, 'geant', true); } if (this.pas > 3.1) { this.pas = 0; Son.jouer(eau ? 'plouf' : 'pas', eau ? 0.35 : 1); J.fx.poussiere(this.pos, eau ? '#e8fbff' : P.def.sol, vh > 10 ? 3 : 1, 0.28); } }
 
     this.zoom = amorti(this.zoom, C.vise && !this.plane ? 1 : 0, 12, dt);
-    this.c.copy(this.pos).addScaledVector(h, 1.15);
+    this.c.copy(this.pos).addScaledVector(h, 1.15 * this.ech);
     this.armer(dt, C, tire);
     this.pose(dt, tire);
   }
@@ -119,13 +127,15 @@ class Joueur {
     for (const o of J.proches) {
       if (!o.vif) continue;
       if (o.ressort) { if (this.vr <= 0.1 && this.haut < 1.7 * o.e && this.pos.distanceTo(o.p) < 2.2 * o.e) { this.vr = 23; this.auSol = false; this.carb = 1; this.plane = false; o.rebond = 1; J.rebonds.add(o); Son.jouer('ressort'); J.fx.onde(_i2.copy(o.p).addScaledVector(h, 1.4).clone(), h, 3.2, '#ff8a6a', 0.4); } continue; }
-      if (o.r > 0 && this.haut < o.h) pousse(o.p, o.r + 0.42);
+      if (o.r > 0 && this.haut < o.h) { if (this.taille > 0.5 && Number.isFinite(o.pv)) { if (o.p.distanceTo(this.pos) < o.r + 1.6) J.casser(o, 1e9); } else pousse(o.p, o.r + 0.42); }
     }
     for (const f of J.foreuses) if (!f.mort && this.haut < 7) pousse(f.pos, 3);
     if (J.obj && J.obj.solide && this.haut < J.obj.solide.h) pousse(J.obj.solide.pos, J.obj.solide.r); if (J.ferme || J.arene) for (const s of (J.ferme || J.arene).solides) if (this.haut < s.h) pousse(s.pos, s.r);
+    if (J.merveilles) J.merveilles.solide(this);
     if (J.navette.etat === 'sol' && this.haut < 2.4) pousse(J.navette.pos, 2.5);
     if (this.dedans && this.dedans.mort) this.dedans = null;
     for (const m of J.murs) { if (m === this.sur && m.type !== 'tour') continue; const l0 = m.local(this.pos, _i3); if (m.type === 'tour' && m.pousse >= 1 && this.dedans !== m && this.monte !== m && m.dansCarre(l0, TOUR.i - 0.35) && m.dedans(l0)) this.dedans = m; const k = m.bloque(l0); if (this.dedans === m && !k && !m.dansCarre(l0, TOUR.i) || this.dedans === m && (l0.y < -1 || l0.y > TOUR.h - 0.5)) this.dedans = null; if (!k) continue; const n = _i1.copy(k).applyQuaternion(m.m.quaternion); this.pos.add(n); const l = n.length(); if (l > 1e-5) { n.multiplyScalar(1 / l); const vn = this.v.dot(n); if (vn < 0) this.v.addScaledVector(n, -vn); } }
+    for (const m of J.batis) { if (m.pos.distanceToSquared(this.pos) > (m.ray + m.h + 2) ** 2) continue; const l = m.local(this.pos, _i3), x = l.x, y = l.y, z = l.z; if (!m.sortir(l, 0.4 + 0.9 * this.taille, 1.8 * this.ech) && !m.plafond) continue; if (m.plafond && this.vr > 0) this.vr = -1; const n = _i1.set(l.x - x, 0, l.z - z).applyQuaternion(m.q); this.pos.copy(l).applyQuaternion(m.q).add(m.pos); const k = n.length(); if (k > 1e-5) { n.multiplyScalar(1 / k); const vn = this.v.dot(n); if (vn < 0) this.v.addScaledVector(n, -vn); } }
     if (J.boss && !J.boss.mort) { const l = _i1.copy(this.pos).sub(J.boss.pos), k = l.length(); if (k < 5.8) { this.pos.addScaledVector(l, (5.8 - k) / k); } }
   }
 
@@ -189,7 +199,7 @@ class Joueur {
       if (haut) return this.refuser('Une tour se pose sur le sol'); d = glisser(this.up, cap, 5.2, P.R); cap.addScaledVector(d, -cap.dot(d)).normalize(); const c = v3().crossVectors(d, cap); let mi = 1e9, ma = -1e9;
       for (const [x, z] of [[0, 0], [2.6, 2.6], [-2.6, 2.6], [2.6, -2.6], [-2.6, -2.6], [0, -3.6]]) { const q = glisser(glisser(d, cap, z, P.R), c, x, P.R), h = P.sol(q); mi = Math.min(mi, h); ma = Math.max(ma, h); }
       if (P.mouille(d)) return this.refuser('Une tour ne tient pas dans l’eau'); if (ma - mi > 2) return this.refuser('Le terrain est trop penché ici'); R = ma - 0.12; const p = v3().copy(d).multiplyScalar(R).add(P.pos);
-      if (J.murs.some(m => m.type === 'tour' && m.pos.distanceTo(p) < 14)) return this.refuser('Trop près de ton autre tour'); const gene = J.proches.filter(o => o.vif && o.p.distanceTo(p) < o.r + 3.6); if (gene.some(o => o.r > 1.8 || !Number.isFinite(o.pv) || o.minerai) || J.coffres.some(k => k.pos.distanceTo(p) < 4.5) || (J.ferme && J.ferme.solides.some(o => o.pos.distanceTo(p) < o.r + 4)) || (J.navette.etat === 'sol' && J.navette.pos.distanceTo(p) < 6.5)) return this.refuser('Il n’y a pas la place ici'); gene.forEach(o => J.casser(o, 1e6));
+      if (J.murs.some(m => m.type === 'tour' && m.pos.distanceTo(p) < 14)) return this.refuser('Trop près de ton autre tour'); if (P.bati(d, 3.5)) return this.refuser('Pas de place entre les maisons'); const gene = J.proches.filter(o => o.vif && o.p.distanceTo(p) < o.r + 3.6); if (gene.some(o => o.r > 1.8 || !Number.isFinite(o.pv) || o.minerai) || J.coffres.some(k => k.pos.distanceTo(p) < 4.5) || (J.ferme && J.ferme.solides.some(o => o.pos.distanceTo(p) < o.r + 4)) || (J.navette.etat === 'sol' && J.navette.pos.distanceTo(p) < 6.5)) return this.refuser('Il n’y a pas la place ici'); gene.forEach(o => J.casser(o, 1e6));
     } else if (type === 'rampe') {
       if (sur && sur.type === 'rampe' && sur.cap.dot(cap) > 0.6) { d = glisser(sur.d, sur.cap, RAMPE.l * 2, P.R + this.perche); R = sur.R + RAMPE.h; cap = sur.cap.clone(); }
       else { d = glisser(this.up, cap, RAMPE.l + 0.5, P.R); R = pieds - 0.1; }
@@ -212,7 +222,7 @@ class Joueur {
     for (const x of J.ancres()) { const D = v3().copy(x.pos).sub(a), t = D.dot(L); if (t < 2 || t > GRAPPIN.portee + 18) continue; const e = Math.sqrt(Math.max(0, D.lengthSq() - t * t)); if (e < 2 + t * 0.06 && e / t < s) { s = e / t; b = { p: x.pos.clone(), ancre: x }; } }
     if (b) return b;
     const m = J.premier(a, L, GRAPPIN.portee, 0.45); let t = m ? m.t : 1e9, mur = null;
-    for (const x of J.murs) { const k = x.touche(a, L, GRAPPIN.portee); if (k >= 0 && k < t) { t = k; mur = x; } }
+    for (const x of [...J.murs, ...J.batis]) { const k = x.touche(a, L, GRAPPIN.portee); if (k >= 0 && k < t) { t = k; mur = x; } }
     const v = J.verrou(L, GRAPPIN.portee, 0.997); if (v && v.type && !mur && (!m || m.type !== 'ennemi') && v.centre(_i1).distanceTo(a) < t + 2) return { p: v.centre(v3()), o: v, type: 'ennemi' };
     /* Rien ou du sol tout près : on cherche un arbre, un rocher ou un toit voisin du viseur. */
     const fixe = mur || (m && ['sol', 'decor'].includes(m.type)), colle = fixe && v3().copy(a).addScaledVector(L, t).distanceTo(this.c) < 4.5;
@@ -279,13 +289,16 @@ class Joueur {
 
   /* Caméra par-dessus l'épaule, qui se rapproche si le relief gêne. */
   camera(vue) {
-    const P = JEU.planete, z = this.zoom, L = this.regard().clone(), dr = this.droite(v3()), piv = v3().copy(this.pos).addScaledVector(this.up, lerp(1.95, ARMES[this.arme].lunette ? 2.25 : 1.8, z)).addScaledVector(dr, lerp(1.05, ARMES[this.arme].lunette ? 0.25 : 0.8, z));
+    const P = JEU.planete, z = this.zoom, L = this.regard().clone(), dr = this.droite(v3()), piv = v3().copy(this.pos).addScaledVector(this.up, lerp(1.95, ARMES[this.arme].lunette ? 2.25 : 1.8, z) * this.ech).addScaledVector(dr, lerp(1.05, ARMES[this.arme].lunette ? 0.25 : 0.8, z) * this.ech);
     const lun = ARMES[this.arme].lunette ? doux(0.35, 0.8, z) : 0; this.lunette = lun; this.perso.racine.visible = JEU.vivant && lun < 0.55;
-    this.distCam = amorti(this.distCam ?? 4.6, this.plane || this.haut > 14 + this.perche ? 8.5 : this.grap ? 6.4 : lerp(5, lun ? 0.4 : 2.5, z), 6, JEU.dt);
+    this.distCam = amorti(this.distCam ?? 4.6, this.monture ? lerp(this.monture.recul || 8, lun ? 0.4 : 5, z) : this.taille > 0.3 ? lerp(10, lun ? 1 : 6, z) : this.plane || this.haut > 14 + this.perche ? 8.5 : this.grap ? 6.4 : lerp(5, lun ? 0.4 : 2.5, z), 6, JEU.dt);
     let D = this.distCam; const T = this.dedans || this.monte;
+    /* Dans une maison ou contre un mur, la caméra reste du même côté que le joueur. */
+    if (!T && !this.monture && JEU.batis.length) { const t0 = v3().copy(this.pos).addScaledVector(this.up, 1.7), o = v3().copy(piv).sub(t0), l = o.length(), av = v3().copy(L).negate(); o.multiplyScalar(1 / l); let k = l; for (const b of JEU.batis) { const t = b.touche(t0, o, l + 0.25); if (t >= 0) k = Math.min(k, Math.max(0, t - 0.25)); } if (k < l) piv.copy(t0).addScaledVector(o, k); for (const b of JEU.batis) { const t = b.touche(piv, av, D + 0.3); if (t >= 0) D = Math.min(D, Math.max(0.05, t - 0.3)); } this.serre = D < this.distCam; } else this.serre = false;
     /* Dans une tour, la caméra reste entre les murs et passe en vue à la première personne si elle est trop près. */
     if (T) { const l = T.local(piv, _i3), M = TOUR.i - 0.3, yM = this.monte ? 99 : TOUR.h - 0.75, b = v3().copy(l), x = clamp(l.x, -M, M), z = clamp(l.z, l.z < -TOUR.i ? -9 : -M, M); piv.add(b.set(x - l.x, 0, z - l.z).applyQuaternion(T.m.quaternion)); for (let i = 0; i < 14; i++) { const q = T.local(_i1.copy(piv).addScaledVector(L, -D), _i3); if ((Math.abs(q.x) < M && q.z < M && (q.z > -M || Math.abs(q.x) < TOUR.porte - 0.25) || q.y > TOUR.h + 0.4) && q.y < Math.max(yM, q.y > TOUR.h + 0.4 ? 99 : 0) && q.y > TOUR.sol + 0.2) break; D *= 0.82; } vue.pos.copy(piv).addScaledVector(L, -D); if (D < 1.25) { this.perso.racine.visible = false; D = Math.min(D, 0.35); vue.pos.copy(piv).addScaledVector(L, -D); } }
-    else for (let i = 0; i < 12; i++) { vue.pos.copy(piv).addScaledVector(L, -D); if (P.altitude(vue.pos) > 0.4 && !JEU.proches.some(o => o.vif && o.r > 1.5 && vue.pos.distanceTo(_i1.copy(o.p).addScaledVector(o.d, o.yc)) < o.rc + 0.5) && !JEU.murs.some(m => m.type === 'tour' && m.dansCarre(m.local(vue.pos, _i3), TOUR.e + 0.35) && _i3.y < TOUR.h + 1.1 && _i3.y > -1)) break; D *= 0.8; }
+    else for (let i = 0; i < 12; i++) { vue.pos.copy(piv).addScaledVector(L, -D); if (P.altitude(vue.pos) > 0.4 && !(JEU.merveilles && !this.monture && JEU.merveilles.gene(vue.pos)) && !JEU.proches.some(o => o.vif && o.r > 1.5 && vue.pos.distanceTo(_i1.copy(o.p).addScaledVector(o.d, o.yc)) < o.rc + 0.5) && !JEU.murs.some(m => m.type === 'tour' && m.dansCarre(m.local(vue.pos, _i3), TOUR.e + 0.35) && _i3.y < TOUR.h + 1.1 && _i3.y > -1)) break; D *= 0.8; }
+    if (this.serre && D < 1.15) { this.perso.racine.visible = false; D = Math.min(D, 0.3); vue.pos.copy(piv).addScaledVector(L, -D); }
     vue.q.setFromRotationMatrix(_bm.lookAt(vue.pos, _i1.copy(vue.pos).add(L), this.up));
     vue.fov = lerp(66, ARMES[this.arme].lunette ? 21 : 46, z) + (JEU.calme ? 0 : clamp((this.v.length() - 9) / 20) * 9);
     vue.avance = D;
@@ -315,7 +328,7 @@ class Navette {
       if (P.relief(c) < P.mer + 0.9 || P.pente(c) > 0.3) continue;
       const p = P.point(c, 0);
       if (P.decors.some(o => o.vif && o.r > 0 && o.p.distanceTo(p) < o.r + 4.2)) continue;
-      if (JEU.foreuses.some(f => !f.mort && f.pos.distanceTo(p) < 9) || JEU.coffres.some(k => k.pos.distanceTo(p) < 5) || (JEU.ferme && JEU.ferme.solides.some(s => s.pos.distanceTo(p) < s.r + 5))) continue;
+      if (P.bati(c, 4) || JEU.foreuses.some(f => !f.mort && f.pos.distanceTo(p) < 9) || JEU.coffres.some(k => k.pos.distanceTo(p) < 5) || (JEU.ferme && JEU.ferme.solides.some(s => s.pos.distanceTo(p) < s.r + 5))) continue;
       return c;
     }
     return null;

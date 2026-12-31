@@ -60,7 +60,28 @@ Chaque ennemi vaincu donne de l'expérience, et enchaîner les K.-O. la multipli
 
 ### Survie
 
-Des vagues sans fin, en partant de la planète de son choix. Toutes les cinq vagues, des portails mènent à une autre planète : vague, score, pouvoirs et difficulté sont gardés. Il y a une zone qui se déplace, un pouvoir après chaque vague, un largage toutes les deux vagues, et un champion, un titan ou un maître toutes les cinq. Le premier choix propose toujours des alliés. Le meilleur score est gardé pour chaque planète de départ. Le mode farming n'est pas touché.
+Des vagues sans fin, en partant de la planète de son choix. Toutes les cinq vagues, des portails mènent à une autre planète : vague, score, pouvoirs et difficulté sont gardés. Il y a une zone qui se déplace, un pouvoir après chaque vague, et un champion, un titan ou un maître toutes les cinq. Le premier choix propose toujours des alliés. Le meilleur score est gardé pour chaque planète de départ. Le mode farming n'est pas touché.
+
+Entre deux boss, les vagues spéciales sont tirées au sort sans répétition. Réussir une épreuve rapporte des points et un largage ; la rater n'enlève rien.
+
+| Épreuves | Caprices |
+| --- | --- |
+| Protéger un village que les ennemis viennent croquer | Pluie de météores |
+| Attraper le Chapardeur avant qu'il file | Lâcher de ballons : les crever fait tomber les ennemis |
+| Activer trois relais pour réveiller un satellite | Marée de minis |
+| Abattre une soucoupe qui largue des renforts | Gravité plume |
+| Casser des œufs avant qu'ils n'éclosent | Les gros bras, puis la nuit noire |
+
+Le Chapardeur, la soucoupe et les œufs existent aussi en contrats de farming.
+
+### Villages et objets
+
+Chaque planète a ses villages, dans son propre style : maisons où l'on entre, escaliers, toits, belvédères et un grand monument. Les maisons s'écroulent sous les tirs. On peut s'y servir de presque tout :
+
+- la machine du monument, un canon à bonhomme, des tonneaux, des caisses, une grosse boule à conduire ;
+- un objet propre à la planète : ruche, gong, cristal, bonbon qui fait grandir, cratère, tombe ;
+- une créature géante à monter, une par planète ;
+- des habitants, qui se cachent quand ça chauffe et offrent un cadeau.
 
 ### Skins
 
@@ -97,6 +118,8 @@ Sur téléphone et tablette, le pouce gauche marche et le pouce droit tourne la 
 
 Leur taille se règle dans Réglages.
 
+L'aide à la visée s'active aussi dans Réglages, sur tous les appareils. Le viseur ralentit près d'un ennemi et le suit pendant qu'on tire ou qu'on vise ; un geste franc reprend toujours la main. Elle est coupée par défaut.
+
 ## Qualité de l'image
 
 En automatique, l'image est rendue jusqu'à 2 pixels par point d'écran, puis un filtre de netteté compense l'agrandissement. Si l'image rame, le jeu essaie une résolution plus basse et ne la garde que si elle accélère vraiment. Le choix se force dans Réglages.
@@ -107,6 +130,8 @@ En automatique, l'image est rendue jusqu'à 2 pixels par point d'écran, puis un
 | --- | --- |
 | `js/outils.js` | Maths, bruit, formes de base, matière cartoon |
 | `js/planetes.js` | Les six planètes et Mastoc, leur décor, l'herbe et le ciel |
+| `js/lieux.js` | Villages, maisons, monuments et leurs collisions |
+| `js/merveilles.js` | Objets utilisables, machines, habitants, créatures à monter |
 | `js/modeles.js` | Personnages, armes, navette, ennemis, boss |
 | `js/skins.js` | Les dix skins premium |
 | `js/effets.js` | Rendu, particules, projectiles, butin |
@@ -115,6 +140,7 @@ En automatique, l'image est rendue jusqu'à 2 pixels par point d'écran, puis un
 | `js/allies.js` | Robot et tourelles de poche |
 | `js/ennemis.js` | Comportement des ennemis, du boss et des soucoupes |
 | `js/missions.js` | Contrats à mission, ver des dunes, survie, zone, largages |
+| `js/epreuves.js` | Vagues spéciales de la survie |
 | `js/titans.js` | Titans et leurs mutations |
 | `js/pantins.js` | Corps articulés des maîtres d'armes, poses, tissus |
 | `js/maitres.js` | Maîtres d'armes : garde, esquive parfaite, traces au sol, six styles de combat |

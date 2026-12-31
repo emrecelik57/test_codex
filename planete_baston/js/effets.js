@@ -264,7 +264,7 @@ class Projectiles {
   maj(dt) {
     const J = JEU, a = v3(), b = v3(), dir = v3();
     for (let i = this.l.length - 1; i >= 0; i--) {
-      const o = this.l[i];
+      const o = this.l[i]; if (J.fige > 0 && !o.ami) continue;
       o.t += dt;
       if (o.t > o.vie) { if (o.zone && (o.ami || J.arene)) this.exploser(o, o.p); this.l.splice(i, 1); continue; }
       const P = J.planete;
@@ -301,7 +301,7 @@ class Projectiles {
     if (JEU.arene) { JEU.arene.explosion(o, p); return; }
     if (o.type === 'graviton') { JEU.trous.push(new TrouNoir(p, o.deg)); return; }
     if (o.ami) { JEU.fx.explosion(p, o.zone / 5, o.type === 'nova' ? ['#ff9aea', '#ff3fd0', '#8a4fff'] : undefined); JEU.degatsZone(p, o.zone, o.deg, o.joueur, o.src); }
-    else { JEU.fx.explosion(p, o.zone / 6, ['#ff9ae0', '#ff3fae', '#8a45e6']); const d = p.distanceTo(JEU.cible()); if (d < o.zone) JEU.blesser(o.deg * (1 - (d / o.zone) * 0.6), p); if (JEU.obj && JEU.obj.souffle) JEU.obj.souffle(p, o.deg); JEU.murs.forEach(m => { if (m.milieu(_i3).distanceTo(p) < o.zone + 1.5) m.blesser(o.deg * 1.5); }); }
+    else { JEU.fx.explosion(p, o.zone / 6, ['#ff9ae0', '#ff3fae', '#8a45e6']); const d = p.distanceTo(JEU.cible()); if (d < o.zone) JEU.blesser(o.deg * (1 - (d / o.zone) * 0.6), p); const R = JEU.repas(); if (R) R.souffle(p, o.deg); JEU.murs.forEach(m => { if (m.milieu(_i3).distanceTo(p) < o.zone + 1.5) m.blesser(o.deg * 1.5); }); JEU.batis.forEach(b => { if (b.pos.distanceTo(p) < o.zone + b.ray) b.blesser(o.deg * 1.5); }); }
   }
 }
 

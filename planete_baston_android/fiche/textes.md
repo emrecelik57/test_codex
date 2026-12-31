@@ -25,8 +25,14 @@ Gagne des étoiles et monte en rang : les robots progressent avec toi.
 
 SURVIS DE PLANÈTE EN PLANÈTE
 • Toutes les cinq vagues, un portail t'emmène sur une autre planète. La difficulté, elle, ne repart pas de zéro.
+• Entre les boss, les vagues changent de règles : protège un village, rattrape un voleur, abats une soucoupe, casse des œufs avant l'éclosion, survis à une pluie de météores.
 • Un robot, des tourelles et des murs t'aident.
 • Choisis un pouvoir après chaque vague : il y en a 21, et six fusions à découvrir.
+
+SERS-TOI DE TOUT
+• Entre dans les maisons, monte sur les toits, ou fais tout écrouler.
+• Déclenche les machines des monuments, tire-toi au canon, conduis une boule géante.
+• Monte une créature géante sur chaque planète.
 
 FARME SIX PLANÈTES
 • Récolte le minerai de chaque planète et pose des extracteurs : ils produisent même quand tu ne joues pas.
@@ -57,6 +63,7 @@ JOUE À TA FAÇON
 • Grappin, sac-fusée et planeur.
 • Murs, rampes et tours à étages : entre dedans et tire d'en haut.
 • Des touches faites pour les pouces, dont tu règles la taille.
+• Une aide à la visée, à activer si tu veux.
 
 HABILLE-TOI
 • Quatre skins gratuits.
@@ -80,7 +87,7 @@ Les matchs en ligne demandent une connexion. Tout le reste se joue sans. Il n'y 
 | --- | --- |
 | Icône | `icone-512.png` |
 | Image de présentation | `banniere-1024x500.png` |
-| Captures téléphone, dans cet ordre | `captures/equipe.jpg`, `singe.jpg`, `meteoboule.jpg`, `colosse.jpg`, `survie.jpg`, `espace.jpg`, `ferme.jpg`, `skins.jpg` |
+| Captures téléphone, dans cet ordre | `captures/equipe.jpg`, `singe.jpg`, `meteoboule.jpg`, `colosse.jpg`, `survie.jpg`, `espace.jpg`, `creature.jpg`, `skins.jpg` |
 
 Les captures montrent aussi des skins premium. Le dernier visuel est celui de la boutique.
 

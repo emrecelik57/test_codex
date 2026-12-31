@@ -26,8 +26,8 @@ function rayonSphere(a, dir, L, c, r) {
 
 class Ennemi {
   constructor(type, P, d, o = {}) {
-    const ch = this.champion = o.champion || null, E = ESPECES[type], ech = ch ? ch.ech || 1.7 : 1;
-    const e = this.e = ch ? { ...E, nom: ch.nom, r: E.r * ech, yc: E.yc * ech, vit: E.vit * (ch.vit || 1), deg: E.deg * 1.35, prime: 22, pv: E.pv * (ch.pv || 7) } : E;
+    const ch = this.champion = o.champion || null, E = ESPECES[type], ech = ch ? ch.ech || 1.7 : o.gab ? o.gab.ech : 1;
+    const e = this.e = ch ? { ...E, nom: ch.nom, r: E.r * ech, yc: E.yc * ech, vit: E.vit * (ch.vit || 1), deg: E.deg * 1.35, prime: 22, pv: E.pv * (ch.pv || 7) } : o.gab ? { ...E, r: E.r * o.gab.ech, yc: E.yc * o.gab.ech, vit: E.vit * o.gab.vit, deg: E.deg * o.gab.deg, pv: E.pv * o.gab.pv, prime: Math.max(1, Math.round(E.prime * Math.sqrt(o.gab.pv))) } : E;
     this.type = type; this.P = P; this.camp = o.camp ?? -1; this.gourmand = !!o.gourmand;
     this.pv = this.max = e.pv * JEU.durete();
     this.m = modeleEnnemi(type, P.def.boss || !!ch); this.m.scale.setScalar(ech); this.ech = ech; this.garde = type === 'bouclier';
@@ -46,6 +46,7 @@ class Ennemi {
   centre(s) { return s.copy(this.pos).addScaledVector(this.up, this.e.yc); }
   touche(a, dir, L, r) {
     const t = rayonSphere(a, dir, L, this.centre(_i1), this.e.r + r);
+    if (this.ballon) { const k = rayonSphere(a, dir, L, _i2.copy(this.pos).addScaledVector(this.up, this.e.yc + this.e.r + 2.5), 1.35 + r); if (k >= 0 && (t < 0 || k < t)) return { t: k, crit: false }; }
     if (t < 0) return null;
     /* Le pavois arrête ce qui vient de face : il faut contourner, exploser ou l'arracher au grappin. */
     if (this.garde && !(this.gel > 0) && !(this.etourdi > 0) && dir.dot(this.cap) < -0.45) return { t: Math.max(0, t - 0.5), crit: false, pare: true };
@@ -59,6 +60,9 @@ class Ennemi {
     this.alerte = true; this.feu = rand(0.7, 1.7);
     JEU.ennemis.forEach(o => { if (o.camp === this.camp && !o.alerte) { o.alerte = true; o.feu = rand(0.9, 2.4); } });
   }
+  /* Lâcher de ballons : il descend doucement, et tombe de haut si on crève le ballon. */
+  gonfler() { const m = this.ballon = creerBallon(); m.scale.setScalar(0.8); JEU.sc.add(m); }
+  crever() { const b = this.ballon; if (!b) return; this.ballon = null; JEU.sc.remove(b); this.chute = this.alt > 6; this.vr = -3; Son.jouer('pouf', JEU.volume(this.pos)); JEU.fx.part.gerbe(b.position.clone().addScaledVector(this.up, 1.5), 12, ['#ff4f86', '#ffffff'], 7, 0.4, 0.5, 0.05, { f: 1.6 }); }
   /* Le trou noir soulève et attire ; les gros résistent. */
   aspirer(p, dt) {
     const P = this.P, d = v3().copy(p).sub(this.centre(_i1)), l = d.length(), k = (this.champion ? 0.18 : this.type === 'costaud' ? 0.4 : 1); this.prise = 0.12; this.alerte = true;
@@ -66,20 +70,20 @@ class Ennemi {
   }
   /* Immobilisé : gelé, étourdi, tiré par le grappin ou pris dans un trou noir. */
   fige(dt) {
-    const P = this.P, J = JEU; this.flash = Math.max(0, this.flash - dt * 7); this.m.mat.u.uFlash.value = this.flash * 0.5; this.vu = Math.max(0, this.vu - dt); this.charge = 0;
+    const P = this.P, J = JEU; this.flash = Math.max(0, this.flash - dt * 7); this.m.mat.u.uFlash.value = this.flash * 0.5; this.vu = Math.max(0, this.vu - dt); this.charge = 0; if (this.ballon) this.crever();
     if (this.harpon) { this.etourdi = Math.max(this.etourdi, 1.5); this.placer(); this.m.rotateX(Math.sin(this.t * 20) * 0.3); this.t += dt; return; }
     if (this.prise > 0) { this.prise -= dt; this.t += dt; this.placer(); this.m.rotateY(this.t * 7); this.m.rotateX(0.4); return; }
     if (this.gel > 0) { this.gel -= dt; if (this.gel <= 0) this.froid = 0; } else { this.etourdi -= dt; this.t += dt; }
-    if (this.vol && this.gel <= 0) this.alt = Math.max(1, this.alt); else if (this.alt > 0) { this.vr -= 24 * dt; this.alt = Math.max(0, this.alt + this.vr * dt); if (!this.alt) this.vr = 0; }
+    if (this.vol && this.gel <= 0) this.alt = Math.max(1, this.alt); else if (this.alt > 0) { this.vr -= 24 * dt * JEU.pesanteur; this.alt = Math.max(0, this.alt + this.vr * dt); if (!this.alt) this.vr = 0; }
     P.haut(this.pos, this.up); P.point(this.up, this.alt, this.pos); this.placer();
     if (this.gel <= 0) { this.m.rotateZ(Math.sin(this.t * 9) * 0.16); if (Math.random() < dt * 8) J.fx.part.emettre(this.centre(v3()).addScaledVector(this.up, this.e.r + 0.4), tangenteAuHasard(this.up).multiplyScalar(2), '#ffe23d', 0.5, 0.35, 0.05, { f: 2 }); }
   }
   teinter() { const c = this.m.mat.color; if (this.gel > 0) c.setRGB(0.45, 1.05, 1.7); else if (this.brule) c.setRGB(1.35, 0.72, 0.5); else { const k = clamp(this.froid); c.setRGB(1 - k * 0.4, 1, 1 + k * 0.35); } }
   /* Les gourmands de Sucrelin préfèrent le gâteau, sauf si le joueur est tout près. */
-  proie() { const J = JEU, g = this.gourmand && J.obj && J.obj.appat, r = J.allies.robot; if (!g && r.la && (this.leurre ??= Math.random() < 0.28) && !this.champion && r.c.distanceTo(this.pos) < 40) return r.c; return g && this.pos.distanceTo(J.cible()) > 11 ? g : J.cible(); }
+  proie() { const J = JEU, R = this.gourmand && J.repas(), g = R && R.appat, r = J.allies.robot; if (!g && r.la && (this.leurre ??= Math.random() < 0.28) && !this.champion && r.c.distanceTo(this.pos) < 40) return r.c; return g && this.pos.distanceTo(J.cible()) > 11 ? g : J.cible(); }
   maj(dt) {
     this.teinter(); if (this.harpon || this.prise > 0 || this.gel > 0 || this.etourdi > 0) { this.fige(dt); return; }
-    this.froid = Math.max(0, this.froid - dt * 0.12); dt *= 1 - 0.55 * clamp(this.froid); this.calme += dt;
+    this.froid = Math.max(0, this.froid - dt * 0.12); dt *= 1 - 0.55 * clamp(this.froid); if (this.englue > 0) { this.englue -= dt; dt *= 0.32; } this.calme += dt;
     const J = JEU, P = this.P, e = this.e, c = this.proie(), h = P.haut(this.pos, this.up), D = v3().copy(c).sub(this.pos), dist = D.length(), v = v3();
     if (this.champion) this.majChampion(dt, dist);
     this.t += dt; this.change -= dt; this.feu -= dt; this.vu = Math.max(0, this.vu - dt);
@@ -119,13 +123,14 @@ class Ennemi {
     h.copy(this.pos);
     if (this.vol) { const cible = this.vol + Math.sin(this.t * 1.7) * 0.7; this.alt = amorti(this.alt, cible, this.alt > 14 ? 1.1 : 3, dt); }
     else if (this.alt > 0 || this.vr > 0) {
-      this.vr -= 24 * dt; this.alt += this.vr * dt;
-      if (this.alt <= 0) { if (this.vr < -14) { J.fx.poussiere(P.point(h, 0.2), P.def.sol, 10, 0.8); J.fx.onde(P.point(h, 0.3), h, 3, '#d4ff3a'); Son.jouer('sol', J.volume(P.point(h))); } this.alt = 0; this.vr = 0; }
-      else if (this.alt > 6) J.fx.part.emettre(P.point(h, this.alt + 1), v3(), '#d4ff3a', 0.45, 0.9, 0.1, { f: 1.6 });
+      if (this.ballon) { this.vr = 0; this.alt -= 3.4 * dt; if (this.alt < 0.3) { this.crever(); this.chute = false; } } else this.vr -= 24 * dt * JEU.pesanteur; this.alt += this.vr * dt;
+      if (this.alt <= 0) { if (this.vr < -14) { J.fx.poussiere(P.point(h, 0.2), P.def.sol, 10, 0.8); J.fx.onde(P.point(h, 0.3), h, 3, '#d4ff3a'); Son.jouer('sol', J.volume(P.point(h))); } this.alt = 0; this.vr = 0; if (this.chute) { this.chute = false; this.etourdi = 1.2; this.blesser(this.max * 0.6); if (this.mort) return; } }
+      else if (this.ballon) { this.ballon.position.copy(P.point(h, this.alt + this.e.yc * 2 + 0.4, _i2)); this.ballon.quaternion.copy(this.m.quaternion); } else if (this.alt > 6) J.fx.part.emettre(P.point(h, this.alt + 1), v3(), '#d4ff3a', 0.45, 0.9, 0.1, { f: 1.6 });
     }
     P.point(h, this.alt, this.pos);
     for (const o of J.proches) if (o.vif && o.r > 0.3 && !this.vol) { const l = _i1.copy(this.pos).sub(o.p); l.addScaledVector(h, -l.dot(h)); const k = l.length(), m = o.r + e.r * 0.7; if (k < m && k > 0.01) this.pos.addScaledVector(l, (m - k) / k); }
     if (!this.vol) for (const o of J.murs) if (o.type === 'tour') { const l = _i1.copy(this.pos).sub(o.pos); l.addScaledVector(h, -l.dot(h)); const k = l.length(), m = 3.5 + e.r; if (k < m && k > 0.01) this.pos.addScaledVector(l, (m - k) / k); }
+    if (!this.vol && this.alt < 1.5) for (const b of J.batis) b.gener(this, dt);
 
     /* Orientation et tir. */
     const face = this.alerte ? D : this.v.lengthSq() > 0.3 ? _i2.copy(this.v).normalize() : this.cap;
@@ -189,12 +194,12 @@ class Ennemi {
   }
   blesser(d, point, crit) {
     if (this.mort) return;
-    this.alerter(); this.pv -= d; this.flash = 1; this.vu = 3.5; this.calme = 0;
+    if (this.ballon) this.crever(); this.alerter(); this.pv -= d; this.flash = 1; this.vu = 3.5; this.calme = 0;
     if (this.type === 'costaud' || this.champion ? d > 60 : d > 20) this.v.addScaledVector(_i1.copy(this.pos).sub(JEU.cible()).normalize(), 5);
     if (this.pv <= 0) this.mourir(crit);
   }
   mourir(crit) {
-    if (this.mort) return;
+    if (this.mort) return; if (this.ballon) this.crever();
     this.mort = true;
     const J = JEU, c = this.centre(v3()), gros = this.type === 'costaud' || !!this.champion;
     J.sc.remove(this.m); this.m.mat.dispose();
@@ -211,10 +216,10 @@ class Ennemi {
     J.fx.explosion(c, 1.15, ['#ffd23d', '#ff4a5f', '#ff8a2a'], { debris: 9, couleurs: ['#ff4a5f', '#352c5e'] });
     const d = c.distanceTo(J.cible());
     if (d < 5.5) J.blesser(this.e.deg * (1 - (d / 5.5) * 0.55), c);
-    J.murs.forEach(m => { if (m.milieu(_i3).distanceTo(c) < 5.5) m.blesser(140); });
-    if (J.obj && J.obj.souffle) J.obj.souffle(c, this.e.deg);
+    J.murs.forEach(m => { if (m.milieu(_i3).distanceTo(c) < 5.5) m.blesser(140); }); J.batis.forEach(b => { if (b.pos.distanceTo(c) < b.ray + 3) b.blesser(220); });
+    const R = J.repas(); if (R) R.souffle(c, this.e.deg);
   }
-  retirer() { this.mort = true; JEU.sc.remove(this.m); this.m.mat.dispose(); }
+  retirer() { this.mort = true; if (this.ballon) JEU.sc.remove(this.ballon); JEU.sc.remove(this.m); this.m.mat.dispose(); }
 }
 
 /* ---------- Foreuse : l'objectif de chaque camp ---------- */
@@ -423,7 +428,7 @@ class Soucoupe {
     if (this.pv <= 0 && !this.mort) { this.retirer(); JEU.fx.explosion(this.pos, 3.2, ['#a35aff', '#ff3fae', '#ffd23d'], { debris: 14, couleurs: ['#7a2cf0', '#352c5e', '#c8ff2a'] }); JEU.butins.lacher('cristal', this.pos, this.e.prime); if (Math.random() < 0.5) JEU.butins.lacher('bouclier', this.pos); Son.jouer('mort', 0.8); JEU.victime(this); }
   }
   mourir() { this.blesser(1e9); }
-  retirer() { this.mort = true; JEU.sc.remove(this.m); this.m.mat.dispose(); }
+  retirer() { this.mort = true; if (this.ballon) JEU.sc.remove(this.ballon); JEU.sc.remove(this.m); this.m.mat.dispose(); }
 }
 
 class Espace {
