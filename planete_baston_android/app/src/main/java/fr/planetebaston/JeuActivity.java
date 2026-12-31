@@ -1,0 +1,135 @@
+package fr.planetebaston;
+
+import android.app.Activity;
+import android.graphics.Color;
+import android.os.Build;
+import android.os.Bundle;
+import android.view.DisplayCutout;
+import android.view.View;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
+import android.view.WindowManager;
+import android.webkit.RenderProcessGoneDetail;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+
+/** Affiche le jeu embarqué en plein écran. Tout le jeu vit dans le dossier planete_baston. */
+public class JeuActivity extends Activity {
+    private static final String ACCUEIL = "file:///android_asset/index.html";
+    private WebView vue;
+    private int gauche, droite;
+
+    @Override
+    protected void onCreate(Bundle etat) {
+        super.onCreate(etat);
+        WindowManager.LayoutParams p = getWindow().getAttributes();
+        // 60 images/s suffisent et chauffent moins que 120 : l'image reste nette plus longtemps.
+        p.preferredRefreshRate = 60f;
+        if (Build.VERSION.SDK_INT >= 28) p.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+        getWindow().setAttributes(p);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        ouvrir();
+    }
+
+    private void ouvrir() {
+        vue = new WebView(this);
+        vue.setBackgroundColor(Color.rgb(10, 23, 72));
+        vue.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        vue.setVerticalScrollBarEnabled(false);
+        vue.setHorizontalScrollBarEnabled(false);
+        // Un appui long sert à tirer, pas à sélectionner du texte.
+        vue.setOnLongClickListener(v -> true);
+        vue.setHapticFeedbackEnabled(false);
+        WebSettings r = vue.getSettings();
+        r.setJavaScriptEnabled(true);
+        r.setDomStorageEnabled(true);
+        r.setMediaPlaybackRequiresUserGesture(false);
+        r.setSupportZoom(false);
+        r.setTextZoom(100);
+        r.setAllowFileAccess(false);
+        r.setAllowContentAccess(false);
+        vue.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView v, String url) { placerBords(); }
+
+            @Override
+            public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
+                // Android a repris la mémoire du jeu : on le relance, la progression est sauvegardée.
+                v.destroy();
+                ouvrir();
+                return true;
+            }
+        });
+        vue.setOnApplyWindowInsetsListener((v, i) -> {
+            if (Build.VERSION.SDK_INT >= 28) {
+                DisplayCutout c = i.getDisplayCutout();
+                gauche = c == null ? 0 : c.getSafeInsetLeft();
+                droite = c == null ? 0 : c.getSafeInsetRight();
+                placerBords();
+            }
+            return i;
+        });
+        setContentView(vue);
+        pleinEcran();
+        vue.loadUrl(ACCUEIL);
+    }
+
+    /** Décale l'interface pour que la caméra du téléphone ne cache rien. */
+    private void placerBords() {
+        float d = getResources().getDisplayMetrics().density;
+        js("document.documentElement.style.setProperty('--eg','" + Math.round(gauche / d) + "px');"
+                + "document.documentElement.style.setProperty('--ed','" + Math.round(droite / d) + "px')");
+    }
+
+    private void js(String code) { if (vue != null) vue.evaluateJavascript(code, null); }
+
+    @SuppressWarnings("deprecation")
+    private void pleinEcran() {
+        if (Build.VERSION.SDK_INT >= 30) {
+            getWindow().setDecorFitsSystemWindows(false);
+            WindowInsetsController c = getWindow().getInsetsController();
+            if (c == null) return;
+            c.hide(WindowInsets.Type.systemBars());
+            c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+        } else {
+            getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                    | View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+        }
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean actif) {
+        super.onWindowFocusChanged(actif);
+        if (actif) pleinEcran();
+    }
+
+    @Override
+    protected void onPause() {
+        js("if(typeof JEU!=='undefined'){JEU.pause();Son.couper(true)}");
+        vue.onPause();
+        super.onPause();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        vue.onResume();
+        js("if(typeof JEU!=='undefined'&&JEU.etat!=='pause')Son.couper(false)");
+    }
+
+    /** Retour : met en pause, puis reprend ; depuis le menu, quitte le jeu. */
+    @Override
+    @SuppressWarnings("deprecation")
+    public void onBackPressed() {
+        vue.evaluateJavascript("(()=>{const e=typeof JEU==='undefined'?'':JEU.etat;if(e==='jeu')JEU.pause();else if(e==='pause')JEU.reprendre();return e})()", e -> {
+            if ("\"menu\"".equals(e) || "\"\"".equals(e) || "\"chargement\"".equals(e)) moveTaskToBack(true);
+        });
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (vue != null) { vue.destroy(); vue = null; }
+        super.onDestroy();
+    }
+}

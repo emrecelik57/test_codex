@@ -3,10 +3,15 @@
 
 const CLE = 'planete-baston-1', LIBRES_POUR_BOSS = 3;
 const QUALITES = {
-  haute: { maillage: 128, densite: 1, herbe: 5200, ombre: 2048, particules: 1500, msaa: 4, lueur: true, pixels: 1.5 },
-  moyenne: { maillage: 96, densite: 0.75, herbe: 2600, ombre: 1536, particules: 900, msaa: 2, lueur: true, pixels: 1.1 },
-  basse: { maillage: 64, densite: 0.5, herbe: 900, ombre: 1024, particules: 500, msaa: 0, lueur: false, pixels: 0.8 },
+  haute: { maillage: 128, densite: 1, herbe: 5200, ombre: 2048, particules: 1500, msaa: 4, lueur: true, pixels: 2 },
+  moyenne: { maillage: 96, densite: 0.75, herbe: 2600, ombre: 1536, particules: 900, msaa: 2, lueur: true, pixels: 1.6 },
+  basse: { maillage: 64, densite: 0.5, herbe: 900, ombre: 1024, particules: 500, msaa: 0, lueur: false, pixels: 1.1 },
 };
+/* Téléphone en automatique : une image nette avant tout. L'ombre n'est recalculée qu'une image sur deux pour le payer. */
+QUALITES.mobile = { ...QUALITES.moyenne, herbe: 3200, ombre: 2048, pixels: 2, alterne: true };
+const preset = R => QUALITES[R.qualite === 'auto' ? (matchMedia('(pointer:coarse)').matches ? 'mobile' : 'haute') : R.qualite] || QUALITES.haute;
+/* Paliers de la résolution automatique, en part du maximum. */
+const PALIERS = [1, 0.85, 0.7, 0.58];
 
 const JEU = {
   etat: 'chargement', mode: 'pied', vivant: true, calme: matchMedia('(prefers-reduced-motion:reduce)').matches, dt: 0.016, temps: 0,
@@ -36,7 +41,7 @@ const JEU = {
     Object.assign(this.reglages, s.reglages); this.idTenue = TENUES.some(t => t.id === s.idTenue) ? s.idTenue : 'nova';
     const canvas = document.getElementById('jeu'), mobile = matchMedia('(pointer:coarse)').matches, barre = document.querySelector('#charge i');
     try { this.rendu = new Rendu(canvas); } catch (e) { document.getElementById('jouer').textContent = 'WebGL indisponible'; console.error(e); return; }
-    this.q = { ...QUALITES[this.reglages.qualite === 'auto' ? (mobile ? 'moyenne' : 'haute') : this.reglages.qualite] };
+    this.q = { ...preset(this.reglages) };
     this.sc = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(60, 1, 0.15, 6000);
     this.vue = { pos: v3(), q: new Quat(), fov: 60, avance: 4 }; this.trans = null;
     this.soleil = new THREE.DirectionalLight('#fff0d2', 2.55); this.soleil.castShadow = true;
@@ -56,7 +61,7 @@ const JEU = {
       this.sc.add(P.groupe);
     }
     this.pouvoirs = new Pouvoirs(this.sc); this.importer(s);
-    this.ciel = new Ciel(this.rendu.r, mobile ? 512 : 1024); this.sc.add(this.ciel.maille);
+    this.ciel = new Ciel(this.rendu.r, mobile ? 768 : 1024); this.sc.add(this.ciel.maille);
     this.herbe = new Herbe(this.q.herbe); this.sc.add(this.herbe.im, this.herbe.fl);
     this.fx = new Effets(this.sc, this.q); this.proj = new Projectiles(this.sc); this.butins = new Butins(this.sc); this.rayons = new Rayons(this.sc);
     this.espace = new Espace(this.sc, this.planetes, this.q);
@@ -75,13 +80,15 @@ const JEU = {
   changerTenue(id) { this.idTenue = id; this.joueur.habiller(this.tenue()); this.joueur.pose(0.016, false); this.salut = 1; this.sauver(); },
   appliquer() {
     const R = this.reglages; Son.volume = R.son; Son.musique = R.musique; Son.regler(); Commandes.sens = R.sens; document.documentElement.style.setProperty('--ech', R.touche); Commandes.inverse = R.inverse;
-    const q = QUALITES[R.qualite === 'auto' ? (matchMedia('(pointer:coarse)').matches ? 'moyenne' : 'haute') : R.qualite];
-    this.rendu.msaa = q.msaa; this.rendu.lueur = q.lueur; this.maxPix = q.pixels; this.dyn = 1; this.redimensionner();
+    const q = preset(R);
+    this.rendu.msaa = q.msaa; this.rendu.lueur = q.lueur; this.rendu.alterne = !!q.alterne;
+    if (this.maxPix !== q.pixels) { this.maxPix = q.pixels; this.dyn = 1; this.auto = null; }
+    this.redimensionner();
     if (this.etat !== 'chargement') this.sauver();
   },
   redimensionner() {
     const l = innerWidth, h = innerHeight; if (!l || !h) return;
-    this.rendu.echelle = Math.min(devicePixelRatio || 1, this.maxPix || 1.5) * (this.dyn || 1); this.rendu.taille(l, h);
+    this.rendu.echelle = Math.min(devicePixelRatio || 1, this.maxPix || 1.5) * (this.dyn || 1); this.rendu.u.uNet.value = this.rendu.echelle < devicePixelRatio - 0.1 ? 0.55 : 0; this.rendu.taille(l, h);
     this.cam.aspect = l / h; this.cam.updateProjectionMatrix();
   },
   /* Petites vignettes des tenues, rendues par le jeu lui-même. */
@@ -380,12 +387,19 @@ const JEU = {
     else if (this.etat === 'menu') { this.temps += dt; this.majMenu(dt); }
     Son.maj(); this.dessiner(['pause', 'choix', 'fin'].includes(this.etat) ? 0 : dt);
   },
-  /* Baisse la résolution si l'image rame, la remonte si tout va bien. */
+  /* Résolution automatique. On ne la garde plus basse que si ça accélère vraiment : un téléphone bridé
+     à 30 images/s par l'économie d'énergie conserve une image nette. */
   mesurer(b) {
-    if (this.reglages.qualite !== 'auto' || this.etat !== 'jeu' || b > 0.4) return; this.sm = (this.sm || 0) + b; this.sn = (this.sn || 0) + 1; if (this.sm < 2.5) return;
-    const m = this.sm / this.sn; this.sm = this.sn = 0; const avant = this.dyn;
-    if (m > 0.024 && this.dyn > 0.5) this.dyn = Math.max(0.5, this.dyn - 0.13); else if (m < 0.0172 && this.dyn < 1) this.dyn = Math.min(1, this.dyn + 0.06);
-    if (this.dyn <= 0.62 && this.rendu.msaa) { this.rendu.msaa = 0; } if (this.dyn !== avant) this.redimensionner();
+    if (this.reglages.qualite !== 'auto' || this.etat !== 'jeu' || b > 0.4) return;
+    const A = this.auto ??= { l: [], t: -2, n: 0, mini: 0, ref: 0, repos: 0, calme: 0, attente: 30, patience: 30 };
+    A.t += b; if (A.t < 0) return; A.l.push(b); if (A.t < 2) return;
+    const m = A.l.sort((x, y) => x - y)[A.l.length >> 1], bas = PALIERS.length - 1, avant = A.n; A.l = []; A.t = -0.3; A.repos -= 2;
+    if (A.ref) {
+      if (m < A.ref * 0.85) A.n = A.mini = Math.min(bas, A.avant + 1); else { A.n = A.avant; A.repos = A.patience = Math.min(600, A.patience * 2); }
+      A.ref = 0;
+    } else if (m > 0.024) { if (A.mini < A.n || A.calme < 6) A.attente = Math.min(600, A.attente * 2); A.calme = 0; if (A.n < bas && A.repos <= 0) { A.ref = m; A.avant = A.n; A.n = bas; } }
+    else if ((A.calme += 2) > A.attente && A.mini > 0) { A.calme = 0; A.n = --A.mini; }
+    if (A.n !== avant) { this.dyn = PALIERS[A.n]; this.redimensionner(); }
   },
   majMenu(dt) {
     const J = this.joueur, R = J.perso.racine; J.up.copy(this.planete.depart); this.salut = Math.max(0, this.salut - dt * 0.8);

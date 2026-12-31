@@ -4,7 +4,9 @@ Jeu de tir en 3D dans le navigateur : on libère des planètes à la sulfateuse 
 
 ## Lancer le jeu
 
-Ouvrir `index.html` dans un navigateur récent (double-clic). Il n'y a rien à installer ni à compiler, et le jeu fonctionne hors ligne : seules les polices viennent de Google Fonts, avec une police de secours sans connexion.
+Ouvrir `index.html` dans un navigateur récent (double-clic). Il n'y a rien à installer ni à compiler, et le jeu fonctionne entièrement hors ligne, polices comprises.
+
+Pour en faire une application Android, voir `../planete_baston_android`.
 
 La progression est gardée dans le navigateur.
 
@@ -63,6 +65,10 @@ Sur téléphone et tablette, le pouce gauche marche et le pouce droit tourne la 
 - on peut tirer, viser ou sauter en glissant pour tourner en même temps.
 
 Leur taille se règle dans Réglages.
+
+## Qualité de l'image
+
+En automatique, l'image est rendue jusqu'à 2 pixels par point d'écran, puis un filtre de netteté compense l'agrandissement. Si l'image rame, le jeu essaie une résolution plus basse et ne la garde que si elle accélère vraiment. Le choix se force dans Réglages.
 
 ## Fichiers
 

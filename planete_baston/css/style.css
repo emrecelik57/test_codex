@@ -1,3 +1,5 @@
+@font-face{font-family:'Lilita One';src:url(polices/lilita-one.woff2) format('woff2');font-display:swap}
+@font-face{font-family:'Rubik';font-weight:500 800;src:url(polices/rubik.woff2) format('woff2');font-display:swap}
 :root{--encre:#0a1748;--fond:rgba(11,26,82,.74);--jaune:#ffe23d;--jaune2:#e8a800;--cyan:#3fd0ff;--vert:#62e35a;--rose:#ff3fae;--titre:'Lilita One','Arial Black',Impact,sans-serif;color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
@@ -165,3 +167,6 @@ body.tactile #vol{right:auto;left:22px;bottom:84px;text-align:left}#pips i{width
 @media(orientation:portrait){#tactile [data-b=action]{bottom:34%}body.tactile #armes,body.tactile #armes.ouvert{right:24px;bottom:calc(222px*var(--ech,1))}}
 @media(max-width:760px){#tactile [data-b=appel]{right:127px}}
 @media(prefers-reduced-motion:reduce){#banniere.on{animation-name:ban2}@keyframes ban2{0%,100%{opacity:0}6%,86%{opacity:1}}#feed div{animation:none}}
+
+/* L'application Android donne la place prise par la caméra de chaque côté. */
+#mission,#feed,#aide,#joy,body.tactile #vie{margin-left:var(--eg,0px)}#droite,#armes,#vol,#pad,#bpause,#tactile [data-b=appel]{margin-right:var(--ed,0px)}

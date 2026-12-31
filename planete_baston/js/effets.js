@@ -5,7 +5,7 @@ class Rendu {
   constructor(canvas) {
     this.r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
     this.r.shadowMap.enabled = true;
-    this.r.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.r.shadowMap.type = THREE.PCFSoftShadowMap; this.r.shadowMap.autoUpdate = false;
     this.r.toneMapping = THREE.NoToneMapping;
     this.r.autoClear = true;
     this.r.info.autoReset = false;
@@ -28,11 +28,14 @@ class Rendu {
       void main(){ vec3 c=texture2D(t,vU+vec2(-2.,0.)*px).rgb+texture2D(t,vU+vec2(2.,0.)*px).rgb+texture2D(t,vU+vec2(0.,2.)*px).rgb+texture2D(t,vU+vec2(0.,-2.)*px).rgb
         +2.*(texture2D(t,vU+vec2(-1.,1.)*px).rgb+texture2D(t,vU+px).rgb+texture2D(t,vU-px).rgb+texture2D(t,vU+vec2(1.,-1.)*px).rgb); gl_FragColor=vec4(c/12.*k,1.); }`,
       { t: { value: null }, px: { value: new V2() }, k: { value: 1 } }, { blending: THREE.AdditiveBlending, transparent: true });
-    this.u = { t: { value: null }, b: { value: null }, uLueur: { value: 0.55 }, uMal: { value: 0 }, uVite: { value: 0 }, uSoin: { value: 0 }, uGris: { value: 0 } };
-    this.mFin = mat(`uniform sampler2D t,b; uniform float uLueur,uMal,uVite,uSoin,uGris;
+    this.u = { t: { value: null }, b: { value: null }, uLueur: { value: 0.55 }, uMal: { value: 0 }, uVite: { value: 0 }, uSoin: { value: 0 }, uGris: { value: 0 }, uNet: { value: 0 }, uPx: { value: new V2() } };
+    this.mFin = mat(`uniform sampler2D t,b; uniform float uLueur,uMal,uVite,uSoin,uGris,uNet; uniform vec2 uPx;
       vec3 courbe(vec3 c){ const float a=.72; return mix(c,a+(1.-a)*tanh((c-a)/(1.-a)),step(a,c)); }
       void main(){ vec2 q=vU-.5; float d=dot(q,q); vec3 c;
         if(uVite>.02){ c=vec3(0.); for(int i=0;i<6;i++) c+=texture2D(t,vU-q*d*uVite*float(i)*.09).rgb; c/=6.; } else c=texture2D(t,vU).rgb;
+        /* Netteté : compense l'agrandissement vers l'écran, bornée par les voisins pour ne pas créer de halo. */
+        if(uNet>0.&&uVite<=.02){ vec3 h=texture2D(t,vU+vec2(0.,uPx.y)).rgb,s=texture2D(t,vU-vec2(0.,uPx.y)).rgb,e=texture2D(t,vU+vec2(uPx.x,0.)).rgb,o=texture2D(t,vU-vec2(uPx.x,0.)).rgb;
+          c=clamp(c+(c-(h+s+e+o)*.25)*uNet,min(c,min(min(h,s),min(e,o))),max(c,max(max(h,s),max(e,o)))); }
         c+=texture2D(b,vU).rgb*uLueur;
         c*=1.06; float l=dot(c,vec3(.2126,.7152,.0722)); c=max(mix(vec3(l),c,1.13-uGris),0.);
         c*=1.-smoothstep(.18,.72,d)*.42;
@@ -63,7 +66,7 @@ class Rendu {
   }
   dessiner(sc, cam) {
     const M = this.mips;
-    this.r.info.reset();
+    this.r.info.reset(); this.r.shadowMap.needsUpdate = !this.alterne || !((this.no = (this.no || 0) + 1) & 1) || this.no < 3; this.u.uPx.value.set(1 / this.w, 1 / this.k);
     this.r.setRenderTarget(this.scene);
     this.r.render(sc, cam);
     if (this.lueur && this.type === THREE.HalfFloatType) {

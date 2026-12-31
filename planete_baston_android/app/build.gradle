@@ -1,0 +1,29 @@
+plugins { id 'com.android.application' version '8.11.1' }
+
+// La clé de signature reste hors du dépôt : voir le README.
+def cle = new Properties()
+def fichierCle = rootProject.file('signature.properties')
+if (fichierCle.exists()) fichierCle.withInputStream { cle.load(it) }
+
+android {
+    namespace 'fr.planetebaston'
+    compileSdk 35
+    buildToolsVersion '35.0.0'
+    defaultConfig {
+        applicationId 'fr.planetebaston'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+    }
+    // Le jeu n'est pas copié : l'application embarque directement le dossier du navigateur.
+    sourceSets { main { assets.srcDirs = ['../../planete_baston'] } }
+    androidResources { ignoreAssetsPattern '!README.md:!.*' }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    signingConfigs {
+        if (fichierCle.exists()) perso {
+            storeFile rootProject.file(cle['fichier']); storePassword cle['motdepasse']; keyAlias cle['alias']; keyPassword cle['motdepasse']
+        }
+    }
+    buildTypes { release { minifyEnabled false; signingConfig fichierCle.exists() ? signingConfigs.perso : signingConfigs.debug } }
+}
