@@ -1,17 +1,23 @@
 'use strict';
 /* Affichage tête haute, menus, atelier d'améliorations. */
 
-const COUTS = [40, 90, 160, 260];
 const AMELIOS = [
-  { id: 'arme0', nom: 'Sulfateuse Moulinette', icone: 'i-arme0', texte: 'Dégâts du plasma' },
-  { id: 'arme1', nom: 'Pompe Bourrasque', icone: 'i-arme1', texte: 'Dégâts de près' },
-  { id: 'arme2', nom: 'Lance-Nova', icone: 'i-arme2', texte: 'Dégâts des explosions' },
-  { id: 'arme3', nom: 'Sniper Aiguille', icone: 'i-arme3', texte: 'Dégâts du rayon' },
-  { id: 'arme4', nom: 'Trou noir de poche', icone: 'i-arme4', texte: 'Dégâts de l’implosion' },
-  { id: 'bouclier', nom: 'Bouclier', icone: 'i-bouclier', texte: '+25 points par niveau' },
-  { id: 'jet', nom: 'Sac-fusée', icone: 'i-jet', texte: 'Vol plus long' },
-  { id: 'navette', nom: 'Navette', icone: 'i-navette', texte: 'Moteurs et canons' },
+  { id: 'arme0', nom: 'Sulfateuse Moulinette', icone: 'i-arme0', texte: 'Dégâts du plasma', max: 14, min: 'verdane', plus: 'ambrelune' },
+  { id: 'arme1', nom: 'Pompe Bourrasque', icone: 'i-arme1', texte: 'Dégâts de près', max: 14, min: 'ambrelune', plus: 'sucrelin' },
+  { id: 'arme2', nom: 'Lance-Nova', icone: 'i-arme2', texte: 'Dégâts des explosions', max: 14, min: 'fournaise', plus: 'givrale' },
+  { id: 'arme3', nom: 'Sniper Aiguille', icone: 'i-arme3', texte: 'Dégâts du rayon', max: 14, min: 'givrale', plus: 'verdane' },
+  { id: 'arme4', nom: 'Trou noir de poche', icone: 'i-arme4', texte: 'Dégâts de l’implosion', max: 14, min: 'sucrelin', plus: 'fournaise' },
+  { id: 'robot', nom: 'Boulon le robot', icone: 'p-robot', texte: 'Il tire, mine et te soigne', max: 10, min: 'verdane', plus: 'givrale' },
+  { id: 'recolte', nom: 'Pioche laser', icone: 'i-minerai', texte: '+25 % de minerai par niveau', max: 10, min: 'ambrelune', plus: 'fournaise' },
+  { id: 'armure', nom: 'Armure', icone: 'i-coeur', texte: '+10 points de vie par niveau', max: 10, min: 'fournaise', plus: 'sucrelin' },
+  { id: 'bouclier', nom: 'Bouclier', icone: 'i-bouclier', texte: '+25 points par niveau', max: 14, min: 'givrale', plus: 'ambrelune' },
+  { id: 'jet', nom: 'Sac-fusée', icone: 'i-jet', texte: 'Vol plus long', max: 6, min: 'sucrelin', plus: 'verdane' },
+  { id: 'navette', nom: 'Navette', icone: 'i-navette', texte: 'Moteurs et canons', max: 6, min: 'ambrelune', plus: 'givrale' },
 ];
+/* Prix du niveau suivant : des cristaux, le minerai de la pièce, puis un deuxième, puis du nécrium. */
+function cout(id, n) {
+  const a = AMELIOS.find(x => x.id === id), m = {}; if (n < 0) return { g: 0, m }; m[a.min] = 8 + n * 9; if (n > 1) m[a.plus] = 6 * (n - 1); if (n > 4) m.necroz = 4 * (n - 4); return { g: [40, 90, 160, 260][n] || 260 + (n - 3) * 80, m };
+}
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const icone = n => `<svg><use href="#${n}"/></svg>`;
 
@@ -47,6 +53,9 @@ class Interface {
     $$('[data-onglet]').forEach(b => { b.onclick = clic(() => this.onglet(b.dataset.onglet)); });
     $$('[data-ouvre]').forEach(b => { b.onclick = clic(() => { this.ouvrirPause(b.dataset.ouvre, true); }); });
     $('#ameliorations').onclick = e => { const b = e.target.closest('button'); if (b && !b.disabled) J.ameliorer(b.dataset.id); };
+    $('#extracteurs').onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; if (b.dataset.x) { Extracteurs.ramasser(b.dataset.x); Son.jouer('coffre'); J.sauver(); } else Son.jouer(Extracteurs.construire(b.dataset.c) ? 'mur' : 'non'); this.pagePlanete(); };
+    $('#dmoins').onclick = clic(() => { J.ferme.changerDanger(-1); this.pagePlanete(); }); $('#dplus').onclick = clic(() => { J.ferme.changerDanger(1); this.pagePlanete(); });
+    $('#passer').onclick = clic(() => { J.ferme.passer(); J.reprendre(); });
     const R = J.reglages, lie = (id, k, f = parseFloat) => { const e = $(id); if (e.type === 'checkbox') e.checked = R[k]; else e.value = R[k]; e.oninput = () => { R[k] = e.type === 'checkbox' ? e.checked : f(e.value); J.appliquer(); }; };
     lie('#r-son', 'son'); lie('#r-mus', 'musique'); lie('#r-sens', 'sens'); lie('#r-touche', 'touche'); lie('#r-inv', 'inverse'); lie('#r-qual', 'qualite', String);
   }
@@ -80,20 +89,32 @@ class Interface {
   onglet(n) {
     $$('[data-onglet]').forEach(b => b.setAttribute('aria-selected', b.dataset.onglet === n));
     $$('[data-page]').forEach(p => { p.hidden = p.dataset.page !== n; });
-    if (n === 'atelier') this.atelier(); if (n === 'pouvoirs') this.pagePouvoirs();
+    if (n === 'atelier') this.atelier(); if (n === 'planete') this.pagePlanete(); if (n === 'pouvoirs') this.pagePouvoirs();
   }
   ouvrirPause(onglet, depuisMenu) {
     this.depuisMenu = depuisMenu; $('#pause').hidden = false; $('#reprendre').textContent = depuisMenu ? 'Fermer' : 'Reprendre'; $('#quitter').hidden = !!depuisMenu;
-    $('[data-onglet=atelier]').hidden = !!depuisMenu || !!JEU.survie; $('[data-onglet=pouvoirs]').hidden = !!depuisMenu; this.onglet(onglet); $('#pause .carte').focus({ preventScroll: true });
+    $('[data-onglet=atelier]').hidden = $('[data-onglet=planete]').hidden = !!depuisMenu || !!JEU.survie; $('[data-onglet=pouvoirs]').hidden = !!depuisMenu; this.onglet(onglet); $('#pause .carte').focus({ preventScroll: true });
   }
   fermerPause() { $('#pause').hidden = true; }
+  /* Les prix en minerai : la couleur dit la planète, le rouge dit ce qui manque. */
+  minerais(m) { return Object.entries(m).map(([k, q]) => `<span class="${JEU.min[k] < q ? 'manque' : ''}" style="--m:${MINERAIS[k].c}">${icone('i-minerai')}${q} ${MINERAIS[k].nom}</span>`).join(''); }
   atelier() {
-    const J = JEU;
-    $('#solde').textContent = J.gemmes;
+    const J = JEU; $('#solde').textContent = J.gemmes; $('#stock').innerHTML = PLANETES.map(p => `<span style="--m:${MINERAIS[p.id].c}" title="${MINERAIS[p.id].nom}">${icone('i-minerai')}<b>${J.min[p.id]}</b></span>`).join('');
     $('#ameliorations').innerHTML = AMELIOS.map(a => {
-      const n = J.niv[a.id], c = COUTS[n], r = RARETES[Math.max(0, n)];
-      const bouton = n < 0 ? '<button disabled>Coffre</button>' : n > 3 ? '<button disabled>Max</button>' : `<button data-id="${a.id}" ${J.gemmes < c ? 'disabled' : ''} aria-label="Améliorer ${a.nom} pour ${c} cristaux">${c}${icone('i-gemme')}</button>`;
-      return `<div><span style="color:${n < 0 ? '#8fa6de' : r.c}">${icone(a.icone)}</span><div><h3>${a.nom}</h3><p>${n < 0 ? 'À trouver dans un coffre' : `${r.nom}. ${a.texte}`}</p><div class="n">${[0, 1, 2, 3, 4].map(i => `<i style="${i <= n ? `background:${RARETES[i].c}` : ''}"></i>`).join('')}</div></div>${bouton}</div>`;
+      const n = J.niv[a.id], arme = a.max === 14 && a.id !== 'bouclier', c = cout(a.id, n), r = RARETES[clamp(n, 0, 4)], fin = n >= a.max, base = arme ? 5 : a.max;
+      const bouton = n < 0 ? '<button disabled>Coffre</button>' : fin ? '<button disabled>Max</button>' : `<button data-id="${a.id}" ${J.payable(a.id) ? '' : 'disabled'} aria-label="Améliorer ${a.nom} pour ${c.g} cristaux">${c.g}${icone('i-gemme')}</button>`;
+      const niveau = n < 0 ? 'À trouver dans un coffre' : arme ? (n > 4 ? `Maîtrise ${n - 4}. ${a.texte}` : `${r.nom}. ${a.texte}`) : `Niveau ${n}. ${a.texte}`;
+      return `<div><span style="color:${n < 0 ? '#8fa6de' : arme ? r.c : '#ffe27a'}">${icone(a.icone)}</span><div><h3>${a.nom}</h3><p>${niveau}</p>${n < 0 || fin ? '' : `<p class="prix">${this.minerais(c.m)}</p>`}<div class="n">${Array.from({ length: Math.min(base, 10) }, (_, i) => `<i style="${i < (arme ? n + 1 : n) ? `background:${arme ? RARETES[i].c : '#ffe27a'}` : ''}"></i>`).join('')}</div></div>${bouton}</div>`;
+    }).join('');
+  }
+  /* Onglet Planète : le danger, puis un extracteur par planète. */
+  pagePlanete() {
+    const J = JEU, F = J.ferme, E = F && F.E; $('#dangerbloc').hidden = $('#contratbloc').hidden = !F;
+    if (F) { const f = x => String(Math.round(x * 100) / 100).replace('.', ','); $('#dangernom').textContent = `${F.P.nom}, danger ${E.danger}`; $('#dangertexte').textContent = `Butin ×${f(F.mult)}. ${F.titan ? 'Termine le combat pour changer de danger.' : E.danger < E.max ? 'Tu peux monter jusqu’à ' + E.max + '.' : `Bats ${TITANS[F.id].nom} pour débloquer le danger ${E.max + 1}.`}`; $('#passer').hidden = !F.contrat || !!F.titan; $('#contratnom').textContent = F.contrat && !F.titan ? (F.contrat.obj ? F.contrat.texte().s : F.contrat.s) : F.texte().s; $('#dmoins').disabled = !!F.titan || E.danger < 2; $('#dplus').disabled = !!F.titan || E.danger >= E.max; }
+    $('#extracteurs').innerHTML = PLANETES.map(p => {
+      const e = J.champs[p.id], m = MINERAIS[p.id], c = Extracteurs.cout(e.ext), n = Extracteurs.stock(p.id), ok = Extracteurs.payable(p.id), vu = e.ext || (F && F.id === p.id);
+      const bouton = n > 0 ? `<button data-x="${p.id}">Récupérer ${n}</button>` : e.ext >= Extracteurs.max ? '<button disabled>Max</button>' : `<button data-c="${p.id}" ${ok && vu ? '' : 'disabled'}>${e.ext ? 'Améliorer' : 'Construire'}</button>`;
+      return `<div><span style="color:${m.haut}">${icone('i-extracteur')}</span><div><h3>${p.nom}</h3><p>${e.ext ? `Niveau ${e.ext}, ${e.ext * 3} ${deMin(p.id)} par minute, réserve ${Extracteurs.plafond(e.ext)}` : vu ? 'Pas encore d’extracteur' : 'Va sur place pour en construire un'}</p>${e.ext < Extracteurs.max && vu && !n ? `<p class="prix"><span class="${J.gemmes < c.g ? 'manque' : ''}" style="--m:#59d8ff">${icone('i-gemme')}${c.g}</span><span class="${J.mats < c.mats ? 'manque' : ''}" style="--m:#ffb866">${icone('i-mat')}${c.mats}</span>${this.minerais({ [p.id]: c.min })}</p>` : ''}</div>${bouton}</div>`;
     }).join('');
   }
   carte(p, n) { return `<svg><use href="#p-${p.id}"/></svg><h3>${p.nom}</h3><p>${p.t(n)}</p>`; }
@@ -118,7 +139,7 @@ class Interface {
   }
   titre(t) { const e = $('#titre'); e.textContent = t; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); }
   bilan(s) {
-    const m = Math.floor(s.temps / 60), l = [['Temps de jeu', `${m} min`], ['Ennemis vaincus', s.kills], ['Tirs critiques', s.crits], ['Anneaux turbo', s.anneaux], ['Planètes libres', `${JEU.nbLibres()} sur 5`], ['Coffres ouverts', s.coffres], ['Murs posés', s.murs], ['Chutes au combat', s.morts]];
+    const m = Math.floor(s.temps / 60), l = [['Temps de jeu', `${m} min`], ['Ennemis vaincus', s.kills], ['Tirs critiques', s.crits], ['Anneaux turbo', s.anneaux], ['Titans vaincus', Object.values(JEU.champs).reduce((a, c) => a + c.titans, 0)], ['Contrats remplis', s.contrats || 0], ['Coffres ouverts', s.coffres], ['Murs posés', s.murs], ['Chutes au combat', s.morts]];
     $('#bilan').innerHTML = l.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
     $('#fin').hidden = false;
   }
@@ -127,6 +148,7 @@ class Interface {
   annonce(t) { const a = $('#annonce'); a.textContent = t; a.classList.add('on'); this.ann = 2.6; }
   fil(t) { const f = $('#feed'), d = document.createElement('div'); d.textContent = t; f.append(d); while (f.children.length > 5) f.firstChild.remove(); setTimeout(() => d.remove(), 4500); }
   touche(crit, mort) { const t = $('#touche'); t.classList.toggle('crit', !!crit); t.classList.toggle('mort', !!mort); this.tt = mort ? 0.3 : 0.14; }
+  minerai(id, n) { const m = $('#gain'); m.style.color = MINERAIS[id].haut; m.innerHTML = `${icone('i-minerai')}+${n}`; m.classList.remove('on'); void m.offsetWidth; m.classList.add('on'); }
   nombre(p, n, crit) {
     /* Les petits dégâts rapprochés s'additionnent dans un même nombre. */
     let o = this.nb.find(x => x.t > 0.45 && x.p.distanceTo(p) < 1.6 && !!x.crit === !!crit);
@@ -152,10 +174,10 @@ class Interface {
     const pm = J.pvMax(); ec('pm', pm, () => { this.cache.v = null; }); ec('v', Math.ceil(J.pv), v => { S('.v i', v / pm); $('.v b').textContent = v; $('.v').classList.toggle('bas', v < 31); });
     ec('xp', J.survie ? -1 : Math.round(J.xp / xpPour(J.niveau) * 60), v => S('.x i', v < 0 ? 0 : v / 60)); ec('ni', J.niveau, v => { $('.x b').textContent = v + 1; });
     ec('c', Math.round(j.carb * 40), v => S('.j i', clamp(v / 40)));
-    ec('g', J.gemmes, v => { $('.g b').textContent = v; }); ec('m', J.mats, v => { $('.m b').textContent = v; });
+    ec('g', J.gemmes, v => { $('.g b').textContent = v; }); ec('m', J.mats, v => { $('.m b').textContent = v; }); const lm = J.ferme ? J.ferme.id : ''; ec('mn', lm ? lm + J.min[lm] : '', () => { const e = $('.mi'); e.hidden = !lm; if (lm) { e.firstElementChild.style.color = MINERAIS[lm].c; e.querySelector('b').textContent = J.min[lm]; } });
     this.slots.forEach((s, i) => {
       const n = J.niv['arme' + i];
-      ec('sl' + i, n + (i === j.arme ? 'x' : ''), () => { s.className = (i === j.arme ? 'on ' : '') + (n < 0 ? 'non' : ''); s.style.setProperty('--r', n < 0 ? 'transparent' : RARETES[n].c); });
+      ec('sl' + i, n + (i === j.arme ? 'x' : ''), () => { s.className = (i === j.arme ? 'on ' : '') + (n < 0 ? 'non' : ''); s.style.setProperty('--r', n < 0 ? 'transparent' : RARETES[clamp(n, 0, 4)].c); });
       ec('sb' + i, n < 0 ? '' : ARMES[i].chargeur ? (j.etats[i].recharge > 0 && i === j.arme ? '…' : j.etats[i].balles) : `${Math.round((1 - j.etats[i].chauffe) * 20) * 5}`, v => { s.querySelector('b').textContent = v; });
     });
     if (vol) { ec('vt', Math.round(J.navette.v.length() / 2) * 2, v => { $('#vitesse').textContent = v; }); ec('ms', J.navette.missiles, v => $$('#missiles svg').forEach((s, i) => s.classList.toggle('non', i >= v))); }
@@ -166,7 +188,7 @@ class Interface {
     ec('lu', !vol ? Math.round((j.lunette || 0) * 20) : 0, v => { $('#lunette').style.opacity = v / 20; }); if (J.temps > (this.tCroc || 0)) { this.tCroc = J.temps + 0.12; this.cibleCroc = !vol && !j.grap && j.grapDelai <= 0 && J.vivant && !!j.cibleGrappin(); } ec('gp', vol ? 0 : j.grap ? 2 : this.cibleCroc ? 3 : 1, v => { $('#croc').className = ['off', 'attend', 'tendu', ''][v]; });
 
     ec('sc2', !vol && !j.grap && !this.cibleCroc, v => document.body.classList.toggle('sanscible', v));
-    ec('loin', !vol && !J.survie && J.vivant && (J.navette.etat === 'loin' || (J.navette.etat === 'sol' && J.navette.pos.distanceTo(j.pos) > (J.planete && J.planete.libre ? 14 : 45))), v => document.body.classList.toggle('loin', v)); ec('mis', vol, v => $('[data-b=vise] use').setAttribute('href', v ? '#i-missile' : '#i-viser'));
+    ec('loin', !vol && !J.survie && J.vivant && (J.navette.etat === 'loin' || (J.navette.etat === 'sol' && J.navette.pos.distanceTo(j.pos) > (J.planete && J.planete.libre && !(J.ferme && J.ferme.titan) ? 22 : 45))), v => document.body.classList.toggle('loin', v)); ec('mis', vol, v => $('[data-b=vise] use').setAttribute('href', v ? '#i-missile' : '#i-viser'));
 
     /* Viseur. */
     const V = $('#viseur'), a = ARMES[j.arme];
@@ -178,7 +200,7 @@ class Interface {
     /* Nombres de dégâts, barres de vie, provenance des coups. */
     for (const o of this.nb) if (o.t > 0) { o.t -= dt; o.s = amorti(o.s, 1, 14, dt); if (o.t <= 0) { o.e.style.display = 'none'; continue; } const p = this.projeter(o.p), y = (0.85 - o.t) * 46; o.e.style.transform = `translate(${p.x + o.dx}px,${p.y - y - 26}px) translate(-50%,-50%) scale(${o.s})`; o.e.style.opacity = p.der ? 0 : clamp(o.t * 4); }
     let nb = 0;
-    for (const x of [...J.ennemis, ...J.foreuses]) { if (x.mort || x.vu <= 0 || nb >= 10 || x.type === 'ver') continue; const f = x instanceof Foreuse, p = this.projeter(x.centre(_i1).addScaledVector(x.up, f ? 6.5 : x.e.r * 1.25 + 0.75)); if (p.der) continue; const b = this.barres[nb++]; b.style.display = ''; b.style.transform = `translate(${p.x}px,${p.y}px)${f ? ' scale(1.9,1.3)' : ''}`; b.firstChild.style.transform = `scaleX(${clamp(x.pv / x.max)})`; }
+    for (const x of [...J.ennemis, ...J.foreuses]) { if (x.mort || x.vu <= 0 || nb >= 10 || (x.titan && !x.titanPetit)) continue; const f = x instanceof Foreuse, p = this.projeter(x.centre(_i1).addScaledVector(x.up, f ? 6.5 : x.e.r * 1.25 + 0.75)); if (p.der) continue; const b = this.barres[nb++]; b.style.display = ''; b.style.transform = `translate(${p.x}px,${p.y}px)${f ? ' scale(1.9,1.3)' : ''}`; b.firstChild.style.transform = `scaleX(${clamp(x.pv / x.max)})`; }
     for (; nb < 10; nb++) this.barres[nb].style.display = 'none';
     for (const d of this.dirs) if (d.t > 0) { d.t -= dt * 1.1; const l = _i1.copy(d.p).sub(J.cible()).applyQuaternion(_iq.copy(J.cam.quaternion).invert()), an = Math.atan2(l.x, -l.z + l.y * 0.3); d.e.style.transform = `rotate(${an}rad) translateY(-96px)`; d.e.style.opacity = clamp(d.t * 1.6); }
 
@@ -227,7 +249,8 @@ class Interface {
     if (J.survie) { const [x, y] = pos(J.survie.zone.pos), z = J.survie.zone.r / portee * R; c.save(); c.beginPath(); c.arc(0, 0, R - 3, 0, TAU); c.clip(); c.strokeStyle = '#b79aff'; c.lineWidth = 5; c.beginPath(); c.arc(x, y, z, 0, TAU); c.stroke(); c.restore(); }
     const pt = (p, coul, r, cache) => { const [x, y, loin] = pos(p); if (loin && cache) return; c.fillStyle = coul; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); c.lineWidth = 2; c.strokeStyle = 'rgba(8,18,60,.8)'; c.stroke(); };
     J.coffres.forEach(k => { if (!k.ouvert) pt(k.pos, '#ffd23d', 7, true); });
-    J.ennemis.forEach(e => pt(e.pos, e.type === 'ver' || e.champion ? '#ff9a3a' : '#ff4b5c', e.type === 'ver' || e.champion ? 13 : e.type === 'costaud' ? 9 : 6, true));
+    if (J.ferme) { if (J.niv.recolte >= 0) J.planete.mines.forEach(o => { if (o.vif && o.i % 2 === 0) pt(o.p, MINERAIS[J.ferme.id].c, 4, true); }); pt(J.ferme.balise.pos, '#ff7ac8', 8, true); }
+    J.ennemis.forEach(e => pt(e.pos, e.titan || e.champion ? '#ff9a3a' : '#ff4b5c', (e.titan && !e.titanPetit) || e.champion ? 13 : e.type === 'costaud' ? 9 : 6, true));
     J.foreuses.forEach(o => { if (!o.mort) { const [x, y] = pos(o.pos); c.fillStyle = '#ff3fae'; c.beginPath(); c.moveTo(x, y - 13); c.lineTo(x + 11, y + 8); c.lineTo(x - 11, y + 8); c.fill(); c.stroke(); } });
     if (J.boss && !J.boss.mort) pt(J.boss.pos, '#ff3fae', 15);
     if (!P) J.planetes.forEach(o => pt(o.pos, o.def.sol, 11));

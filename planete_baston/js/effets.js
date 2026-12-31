@@ -244,7 +244,7 @@ const MUNITIONS = {
   plasma: { c: '#38d8ff', r: 0.12, l: 2.6, e: 0.075 }, plomb: { c: '#ffb52e', r: 0.12, l: 1.3, e: 0.07 }, nova: { c: '#ff5ae0', r: 0.4, rond: 0.36 },
   laser: { c: '#ff8a2a', r: 0.9, l: 6.5, e: 0.17 }, missile: { c: '#ffd23d', r: 0.9, rond: 0.42 },
   bave: { c: '#c8ff2a', r: 0.34, rond: 0.27 }, gros: { c: '#ff3fae', r: 0.6, rond: 0.52 }, orbe: { c: '#ff3fae', r: 0.9, rond: 0.8 }, spatial: { c: '#c8ff2a', r: 0.9, l: 4.6, e: 0.2 },
-  aiguille: { c: '#ff4b9a', r: 0.1, l: 3, e: 0.06 }, graviton: { c: '#b06bff', r: 0.45, rond: 0.42 }, dard: { c: '#ff3b55', r: 0.35, l: 4.5, e: 0.13 }, braise: { c: '#ff8a2a', r: 0.5, rond: 0.45 }, comete: { c: '#8fd8ff', r: 0.6, rond: 0.6 }, clou: { c: '#5affe0', r: 0.14, l: 1.8, e: 0.06 },
+  aiguille: { c: '#ff4b9a', r: 0.1, l: 3, e: 0.06 }, graviton: { c: '#b06bff', r: 0.45, rond: 0.42 }, dard: { c: '#ff3b55', r: 0.35, l: 4.5, e: 0.13 }, braise: { c: '#ff8a2a', r: 0.5, rond: 0.45 }, comete: { c: '#8fd8ff', r: 0.6, rond: 0.6 }, givre: { c: '#8fe8ff', r: 0.4, rond: 0.34 }, bonbon: { c: '#ffd23d', r: 0.5, rond: 0.42 }, clou: { c: '#5affe0', r: 0.14, l: 1.8, e: 0.06 },
 };
 class Projectiles {
   constructor(sc) {
@@ -307,7 +307,7 @@ class Projectiles {
 class Butins {
   constructor(sc) {
     this.sc = sc; this.l = []; this.geo = {};
-    for (const k in BUTINS) this.geo[k] = BUTINS[k]();
+    for (const k in BUTINS) this.geo[k] = BUTINS[k](); for (const k in MINERAIS) this.geo['min_' + k] = pepite(MINERAIS[k]);
     this.mat = matCartoon({ rugueux: 0.25, force: 1 });
   }
   lacher(type, p, n = 1, val = 1) {
@@ -322,13 +322,15 @@ class Butins {
   }
   vider() { this.l.forEach(o => this.sc.remove(o.m)); this.l = []; }
   maj(dt) {
-    const J = JEU, c = J.cible(), P = J.planete, h = v3(), d = v3(), vol = J.mode === 'navette';
+    const J = JEU, c = J.cible(), P = J.planete, h = v3(), d = v3(), vol = J.mode === 'navette', rob = J.allies && J.allies.robot.la ? J.allies.robot : null;
     for (let i = this.l.length - 1; i >= 0; i--) {
       const o = this.l[i];
       o.t += dt;
       d.copy(c).sub(o.m.position);
-      const L = d.length(), aim = vol ? 34 : 5.5 * (1 + 1.3 * J.pouv.aimant);
-      if (o.t > 0.45 && L < aim && J.vivant) o.v.lerp(d.multiplyScalar((vol ? 95 : 17) / L), 1 - Math.exp(-9 * dt));
+      const L = d.length(), aim = vol ? 34 : 5.5 * (1 + 1.3 * J.pouv.aimant + (J.ferme ? 0.5 : 0));
+      /* Boulon ramasse aussi ce qui traîne autour de lui. */
+      if (rob && o.t > 0.45 && L > 3 && rob.c.distanceTo(o.m.position) < 9 && rob.c.distanceTo(o.m.position) < L) { const e = d.copy(rob.c).sub(o.m.position), l = e.length(); o.v.lerp(e.multiplyScalar(17 / l), 1 - Math.exp(-9 * dt)); if (l < 1.4) { J.ramasser(o); this.sc.remove(o.m); this.l.splice(i, 1); continue; } }
+      else if (o.t > 0.45 && L < aim && J.vivant) o.v.lerp(d.multiplyScalar((vol ? 95 : 17) / L), 1 - Math.exp(-9 * dt));
       else if (P) {
         P.haut(o.m.position, h);
         o.v.addScaledVector(h, -20 * dt);

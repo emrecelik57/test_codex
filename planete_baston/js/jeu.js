@@ -1,5 +1,5 @@
 'use strict';
-/* Chef d'orchestre : chargement, boucle, missions, collisions des tirs, lumière, sauvegarde. */
+/* Chef d'orchestre : chargement, boucle, collisions des tirs, lumière, sauvegarde. */
 
 const CLE = 'planete-baston-1', LIBRES_POUR_BOSS = 3;
 const QUALITES = {
@@ -15,22 +15,25 @@ const PALIERS = [1, 0.85, 0.7, 0.58];
 
 const JEU = {
   etat: 'chargement', mode: 'pied', vivant: true, calme: matchMedia('(prefers-reduced-motion:reduce)').matches, dt: 0.016, temps: 0,
-  planete: null, planetes: [], ennemis: [], foreuses: [], murs: [], coffres: [], proches: [], trous: [], rebonds: new Set(), boss: null, obj: null, survie: null, campagne: null, pouv: pouvVierge(), xp: 0, niveau: 0, records: {}, invite: null, nord: v3(0, 0, 1),
+  planete: null, planetes: [], ennemis: [], foreuses: [], murs: [], coffres: [], proches: [], trous: [], rebonds: new Set(), boss: null, obj: null, ferme: null, survie: null, campagne: null, champs: {}, min: {}, ou: 'verdane', pouv: pouvVierge(), xp: 0, niveau: 0, records: {}, invite: null, nord: v3(0, 0, 1),
   reglages: { son: 0.7, musique: 0.5, sens: 1, touche: 1, inverse: false, qualite: 'auto' },
 
   /* ---------- Sauvegarde ---------- */
-  vierge() { return { gemmes: 0, mats: 60, niv: { arme0: 0, arme1: -1, arme2: -1, arme3: -1, arme4: -1, bouclier: 0, jet: 0, navette: 0 }, libres: [], casse: {}, coffres: {}, gagne: false, stats: { kills: 0, crits: 0, anneaux: 0, coffres: 0, murs: 0, morts: 0, temps: 0, grappins: 0, combo: 0 }, pouv: pouvVierge(), xp: 0, niveau: 0, dus: 0 }; },
+  vierge() { return { gemmes: 0, mats: 60, niv: { arme0: 0, arme1: -1, arme2: -1, arme3: -1, arme4: -1, bouclier: 0, jet: 0, navette: 0, robot: 0, recolte: 0, armure: 0 }, libres: [], champs: {}, min: {}, ou: 'verdane', coffres: {}, gagne: false, stats: { kills: 0, crits: 0, anneaux: 0, coffres: 0, murs: 0, morts: 0, temps: 0, grappins: 0, combo: 0 }, pouv: pouvVierge(), xp: 0, niveau: 0, dus: 0 }; },
   exporter() {
     /* Pendant une survie, la campagne attend de côté : c'est elle qu'on enregistre. */
     if (this.campagne) return { ...this.campagne, records: this.records, idTenue: this.idTenue, reglages: this.reglages };
     return { pouv: this.pouv, xp: this.xp, niveau: this.niveau, dus: this.pouvoirs ? this.pouvoirs.dus : 0, records: this.records, gemmes: this.gemmes, mats: this.mats, niv: this.niv, gagne: this.gagne, stats: this.stats, idTenue: this.idTenue, entame: this.entame, reglages: this.reglages,
-      libres: this.planetes.filter(p => p.libre).map(p => p.id), casse: Object.fromEntries(this.planetes.map(p => [p.id, p.casse])), coffres: Object.fromEntries(this.planetes.map(p => [p.id, p.ouverts])) };
+      libres: this.planetes.filter(p => p.libre).map(p => p.id), champs: this.champs, min: this.min, ou: this.ou, coffres: Object.fromEntries(this.planetes.map(p => [p.id, p.ouverts])) };
   },
   importer(s) {
     const o = { ...this.vierge(), ...s };
     this.gemmes = o.gemmes; this.mats = o.mats; this.niv = { ...this.vierge().niv, ...o.niv }; this.gagne = o.gagne; this.stats = { ...this.vierge().stats, ...o.stats }; this.entame = !!o.entame;
     this.pouv = { ...pouvVierge(), ...o.pouv }; this.xp = o.xp; this.niveau = o.niveau; if (s.records) this.records = { ...s.records }; if (this.pouvoirs) { this.pouvoirs.dus = o.dus; this.pouvoirs.compte = 0; }
-    this.planetes.forEach(p => { p.libre = o.libres.includes(p.id); p.casse = o.casse[p.id] || []; p.ouverts = o.coffres[p.id] || []; if (p.uSol) p.uSol.uMal.value.forEach((m, i) => { if (!p.def.boss && p.camps[i]) m.w = p.libre || p.casse[i] ? 0 : 25; }); });
+    this.min = Object.fromEntries(PLANETES.map(p => [p.id, o.min[p.id] || 0])); this.ou = PLANETES.some(p => p.id === o.ou) ? o.ou : 'verdane';
+    /* Une planète libérée dans une ancienne sauvegarde compte comme un titan déjà battu. */
+    this.champs = Object.fromEntries(PLANETES.map(p => { const vieux = !s.champs && (o.libres.includes(p.id) || (p.boss && o.gagne)); return [p.id, { ...champVierge(p.id), ...(vieux ? { titans: 1, danger: 2, max: 2, serie: 0 } : {}), ...(o.champs[p.id] || {}) }]; }));
+    this.planetes.forEach(p => { p.libre = this.champs[p.id].titans > 0; p.ouverts = o.coffres[p.id] || []; if (p.uSol) p.uSol.uMal.value.forEach((m, i) => { m.w = p.sites.includes(i) ? 25 : 0; }); });
   },
   sauver() { try { localStorage.setItem(CLE, JSON.stringify(this.exporter())); } catch (e) { /* stockage indisponible : la partie continue sans */ } },
   charger(chaud) { if (chaud && chaud.stats) return chaud; try { return JSON.parse(localStorage.getItem(CLE)) || {}; } catch (e) { return {}; } },
@@ -63,7 +66,7 @@ const JEU = {
     this.pouvoirs = new Pouvoirs(this.sc); this.importer(s);
     this.ciel = new Ciel(this.rendu.r, mobile ? 768 : 1024); this.sc.add(this.ciel.maille);
     this.herbe = new Herbe(this.q.herbe); this.sc.add(this.herbe.im, this.herbe.fl);
-    this.fx = new Effets(this.sc, this.q); this.proj = new Projectiles(this.sc); this.butins = new Butins(this.sc); this.rayons = new Rayons(this.sc);
+    this.fx = new Effets(this.sc, this.q); this.proj = new Projectiles(this.sc); this.butins = new Butins(this.sc); this.rayons = new Rayons(this.sc); this.allies = new Allies(this.sc);
     this.espace = new Espace(this.sc, this.planetes, this.q);
     this.navette = new Navette(this.sc); this.joueur = new Joueur(this.sc, this.tenue());
     this.creerChamp(); this.pv = this.pvMax(); this.bouclier = this.bouclierMax();
@@ -75,7 +78,7 @@ const JEU = {
     barre.style.width = '100%'; document.body.classList.remove('chargement');
     const b = document.getElementById('jouer'); b.disabled = false; document.getElementById('bsurvie').disabled = false; this.majBoutons();
   },
-  majBoutons() { document.getElementById('jouer').textContent = this.entame ? 'Reprendre' : 'Jouer'; document.getElementById('neuf').hidden = !this.entame; },
+  majBoutons() { document.getElementById('jouer').textContent = this.entame ? 'Reprendre' : 'Farming'; document.getElementById('neuf').hidden = !this.entame; },
   tenue() { return TENUES.find(t => t.id === this.idTenue); },
   changerTenue(id) { this.idTenue = id; this.joueur.habiller(this.tenue()); this.joueur.pose(0.016, false); this.salut = 1; this.sauver(); },
   appliquer() {
@@ -128,16 +131,15 @@ const JEU = {
   versMenu() { this.finT = 0; if (this.survie) this.quitterSurvie(); this.sauver(); this.ui.fermerPause(); Commandes.liberer(); this.installerMenu(); this.majBoutons(); },
   recommencer() { this.finT = 0; if (this.survie) this.quitterSurvie(); const r = this.reglages; this.importer(this.vierge()); this.reglages = r; this.planetes.forEach(P => P.decors.forEach(o => { if (!o.vif) { o.vif = true; P.majDecor(o); } o.pv = o.pv0 ?? o.pv; })); this.sauver(); this.lancer(); },
   lancer() {
-    const P = this.planetes[0], neuf = !this.entame;
-    if (this.survie) this.quitterSurvie(); this.vider(); this.entame = true; this.pv = this.pvMax(); this.bouclier = this.bouclierMax(); this.vivant = true; this.mode = 'pied';
+    if (this.survie) this.quitterSurvie(); const neuf = !this.entame, P = (!this.champActif() || this.ou !== 'necroz') && this.planetes.find(p => p.id === this.ou) || this.planetes[0]; this.vider(); this.entame = true; this.pv = this.pvMax(); this.bouclier = this.bouclierMax(); this.vivant = true; this.mode = 'pied';
     this.joueur.etats.forEach((e, i) => { e.chauffe = 0; e.grille = false; e.balles = ARMES[i].chargeur || 0; e.recharge = 0; }); if (this.niv['arme' + this.joueur.arme] < 0) this.joueur.arme = 0;
-    const vers = P.foreuses.length ? P.camps[0] : P.camps[0], cap = vers.clone().addScaledVector(P.depart, -vers.dot(P.depart)).normalize();
+    const vers = P.camps[P.sites[0]], cap = vers.clone().addScaledVector(P.depart, -vers.dot(P.depart)).normalize();
     this.joueur.poser(P, P.depart, cap); this.joueur.tangage = -0.06;
     this.navette.garer(P, glisser(P.depart, cap.clone().applyAxisAngle(P.depart, 1.9), 8.5, P.R), cap);
     this.navette.elan = 0; this.activer(P); this.retour = { P, d: P.depart.clone() };
     this.trans = { t: 0, d: 1.1, p: this.cam.position.clone(), q: this.cam.quaternion.clone(), f: this.cam.fov };
     this.etat = 'jeu'; document.body.classList.add('jeu'); document.body.classList.remove('navette', 'pause'); Son.couper(false); this.ui.cache = {}; Commandes.liberer(); Commandes.capturer();
-    if (neuf) setTimeout(() => this.ui.banniere('Verdane', 'Détruis les trois foreuses des Grignoteurs'), 700); else this.ui.banniere(P.nom, P.libre ? 'Planète libre. Ta navette est juste à côté' : P.def.devise);
+    if (neuf) setTimeout(() => this.ui.banniere('Verdane', 'Récolte, remplis des contrats, puis appelle le titan'), 700); else this.ui.banniere(P.nom, P.def.devise);
     this.sauver();
   },
   pause() { if (this.etat !== 'jeu') return; this.etat = 'pause'; document.body.classList.add('pause'); document.body.classList.remove('jeu'); Commandes.liberer(); Son.couper(true); this.ui.ouvrirPause(this.survie ? 'pouvoirs' : 'atelier'); this.sauver(); },
@@ -148,54 +150,40 @@ const JEU = {
 
   /* ---------- Planète active ---------- */
   vider() {
-    this.ennemis.forEach(e => e.retirer()); this.foreuses.forEach(f => f.mort || f.retirer()); this.coffres.forEach(c => this.sc.remove(c.m)); this.murs.forEach(m => m.retirer()); this.trous.forEach(t => t.retirer()); this.trous = []; if (this.obj) { this.obj.retirer(); this.obj = null; } if (this.pouvoirs) this.pouvoirs.vider(); if (this.joueur) this.joueur.finGrappin(); if (this.boss && !this.boss.mort) this.boss.retirer();
+    this.ennemis.forEach(e => e.retirer()); this.foreuses.forEach(f => f.mort || f.retirer()); this.coffres.forEach(c => this.sc.remove(c.m)); this.murs.forEach(m => m.retirer()); this.trous.forEach(t => t.retirer()); this.trous = []; if (this.ferme) { this.ferme.retirer(); this.ferme = null; } if (this.obj) { this.obj.retirer(); this.obj = null; } if (this.allies) this.allies.vider(); if (this.pouvoirs) this.pouvoirs.vider(); if (this.joueur) this.joueur.finGrappin(); if (this.boss && !this.boss.mort) this.boss.retirer();
     this.ennemis = []; this.foreuses = []; this.coffres = []; this.murs = []; this.proches = []; this.boss = null; this.butins.vider(); this.proj.l = [];
   },
   activer(P) {
     this.vider(); this.planete = P; this.herbe.poser(P);
-    P.ouverts = P.ouverts || []; P.casse = P.casse || []; P.maree = 0;
-    if (this.survie) return;
+    P.ouverts = P.ouverts || []; P.maree = 0; P.mines.forEach(o => { if (!o.vif) { o.vif = true; o.pv = o.pv0 ?? o.pv; P.majDecor(o); } });
+    if (this.survie) return; this.ou = P.id;
+    this.poserCoffres(P); this.ferme = new Ferme(P);
+  },
+  poserCoffres(P) {
+    this.coffres = this.coffres.filter(c => { if (c.largage) return true; this.sc.remove(c.m); return false; });
     P.coffresDir.forEach((d, i) => { if (P.ouverts[i]) return; const m = creerCoffre(); m.position.copy(P.point(d, 0)); repere(d, tangenteAuHasard(d, alea(i + 5)), m.quaternion); this.sc.add(m); this.coffres.push({ m, i, d, pos: m.position.clone(), up: d, t: 0, ouvert: false }); });
-    if (P.def.boss) { if (!this.gagne) this.boss = new Boss(P); }
-    else if (!P.libre) P.camps.forEach((c, i) => {
-      const M = P.def.mission; if (P.casse[i]) return;
-      if (!M) this.foreuses.push(new Foreuse(P, i)); else if (i === 0 && (M === 'ver' || M === 'gateau')) return;
-      const l = P.def.ennemis, n = l.length + Math.min(3, this.nbLibres()) + i;
-      for (let k = 0; k < n; k++) { const d = glisser(c, tangenteAuHasard(c), rand(7, 17), P.R); if (!P.mouille(d)) this.ennemis.push(new Ennemi(l[k % l.length], P, d, { camp: i })); }
-    });
-    if (P.def.mission && !P.libre) this.obj = new MISSIONS[P.def.mission](P);
   },
   nbLibres() { return this.planetes.filter(p => p.libre).length; },
-  /* Vie des ennemis : suit l'avancée de la campagne, ou la vague en survie. */
-  durete() { return this.survie ? 0.9 + this.survie.vague * 0.1 : 1 + this.nbLibres() * 0.17 + this.niveau * 0.025; },
+  danger() { return this.planete && this.champs[this.planete.id] ? this.champs[this.planete.id].danger : 1; },
+  /* Vie des ennemis : suit le danger de la planète, ou la vague en survie. */
+  durete() { const v = this.survie ? this.survie.vague : 0; return this.survie ? 0.9 + v * 0.1 - clamp(0.18 - v * 0.03, 0, 0.15) : (1 + (this.danger() - 1) * 0.3) * (1 + this.niveau * 0.02); },
   /* Force de leurs coups. */
-  hargne() { return this.survie ? 0.95 + this.survie.vague * 0.05 : 1 + this.nbLibres() * 0.06; },
-  pvMax() { return 100 + this.pouv.coeur * 25; },
+  hargne() { const v = this.survie ? this.survie.vague : 0; return this.survie ? 0.95 + v * 0.05 - clamp(0.23 - v * 0.03, 0, 0.2) : 0.95 + (this.danger() - 1) * 0.09; },
+  pvMax() { return 100 + this.pouv.coeur * 25 + this.niv.armure * 10; },
+  gagnerMin(id, n) { this.min[id] += n; if (this.temps - (this.tMin ?? -9) > 0.6) { this.tMin = this.temps; this.nMin = 0; } this.nMin += n; this.ui.minerai(id, this.nMin); },
   ancres() { return this.obj ? this.obj.ancres() : []; },
   /* Ennemi important en cours, affiché dans la grande barre. */
-  vedette() { if (this.boss && !this.boss.mort && this.boss.etat !== 'dort') return this.boss; const v = this.obj && this.obj.vedette(); return v || this.ennemis.find(e => !e.mort && (e.type === 'ver' || (e.champion && e.alerte))) || null; },
+  vedette() { if (this.boss && !this.boss.mort && this.boss.etat !== 'dort') return this.boss; const v = (this.ferme && this.ferme.vedette()) || (this.obj && this.obj.vedette()); if (v) return v; const e = this.ennemis.find(e => !e.mort && (e.titan || (e.champion && e.alerte))); return e ? e.groupe || e : null; },
   bouclierMax() { return 100 + this.niv.bouclier * 25; },
   jetMax() { return 1.15 + this.niv.jet * 0.4; },
   renforts(f) {
     this.ui.annonce('Des renforts tombent du ciel'); Son.jouer('alarme');
-    const l = this.nbLibres() > 1 ? ['grunt', 'costaud', 'kamikaze', 'drone'] : ['grunt', 'grunt', 'kamikaze'];
+    const l = this.danger() > 1 ? ['grunt', 'costaud', 'kamikaze', 'drone'] : ['grunt', 'grunt', 'kamikaze'];
     l.forEach((t, i) => { const d = glisser(f.d, tangenteAuHasard(f.d), rand(9, 15), f.P.R); if (!f.P.mouille(d)) this.ennemis.push(new Ennemi(t, f.P, d, { camp: f.i, alt: 38 + i * 7, alerte: true })); });
   },
   renfortsBoss(ph) { const P = this.boss.P; (ph === 2 ? ['drone', 'drone', 'costaud', 'kamikaze', 'kamikaze'] : ['drone', 'drone', 'grunt', 'grunt']).forEach((t, i) => this.ennemis.push(new Ennemi(t, P, glisser(this.boss.d, tangenteAuHasard(this.boss.d), rand(12, 24), P.R), { alt: 34 + i * 6, alerte: true }))); this.butins.lacher('coeur', this.boss.pos, 2); this.butins.lacher('bouclier', this.boss.pos, 2); },
-  foreuseDetruite(f) {
-    const P = f.P; P.casse[f.i] = true; this.fx.trembler(1);
-    this.ennemis.filter(e => e.camp === f.i && !e.mort).forEach((e, i) => setTimeout(() => { if (!e.mort) e.mourir(); }, 250 + i * 130));
-    const n = P.camps.filter((_, i) => !P.casse[i]).length;
-    if (n) { this.ui.banniere('Foreuse détruite', n > 1 ? `Encore ${n} sur ${P.nom}` : `Plus qu’une sur ${P.nom}`); Son.jouer('coffre'); } else setTimeout(() => this.liberer(P), 900);
-    this.sauver();
-  },
-  liberer(P) {
-    if (P.libre) return;
-    P.libre = true; this.gemmes += 60; this.pouvoirs.gagner(120); this.pv = this.pvMax(); this.bouclier = this.bouclierMax(); Son.jouer('victoire');
-    const n = this.nbLibres(); this.ui.banniere(`${P.nom} est libre`, '60 cristaux de prime. Remonte dans ta navette'); this.feteT = 5; this.sauver();
-    if (n === LIBRES_POUR_BOSS && !this.gagne) setTimeout(() => { this.ui.banniere('Le champ de force est tombé', 'Goinfrax t’attend sur Nécroz'); Son.jouer('rugir', 0.7); }, 5200);
-  },
-  bossVaincu() { const P = this.planetes[5]; P.libre = false; this.gagne = true; this.gemmes += 200; Son.jouer('victoire'); this.feteT = 8; this.ui.banniere('Goinfrax est vaincu', 'La galaxie te doit une fière chandelle'); this.sauver(); this.finT = 6.5; },
+  foreuseDetruite(f) { if (this.ferme) this.ferme.foreuse(f); },
+  bossVaincu() { this.boss = null; },
   finCampagne() { this.etat = 'pause'; document.body.classList.add('pause'); document.body.classList.remove('jeu'); Commandes.liberer(); this.ui.bilan(this.stats); },
 
   /* Champ de force autour de la planète du boss. */
@@ -260,8 +248,8 @@ const JEU = {
   frapper(m, deg, point, joueur, src) {
     if (m.type === 'decor') { this.casser(m.o, deg); return; } if (m.type === 'roche') { this.espace.casser(m.o, deg); return; } if (m.type === 'sol') return;
     if (m.o.mort) return;
-    /* Goinfrax et les champions se battent à pied : les tirs de navette glissent dessus. */
-    if (src === 'navette' && (m.type === 'boss' || m.o.champion)) {
+    /* Les titans et les champions se battent à pied : les tirs de navette glissent dessus. */
+    if (src === 'navette' && (m.type === 'boss' || m.o.champion || m.o.titan)) {
       if (this.temps - (this.tPare || 0) > 0.09) { this.tPare = this.temps; Son.jouer('pare', this.volume(point)); this.fx.impact(point, _vb.copy(this.cible()).sub(point).normalize(), '#8fdcff'); }
       if (this.temps - (this.tBlinde ?? -9) > 5) { this.tBlinde = this.temps; this.ui.annonce(`${m.type === 'boss' ? 'Goinfrax' : m.o.e.nom} ne craint pas la navette : pose-toi et finis-le à pied`); }
       return;
@@ -310,15 +298,17 @@ const JEU = {
     o.vif = false; this.rebonds.delete(o); const P = this.planete; P.majDecor(o, 0, 0);
     const c = _vb.copy(o.p).addScaledVector(o.d, o.yc).clone(), g = o.im.geometry.attributes.color, coul = [0.1, 0.4, 0.7, 0.95].map(k => { const i = (g.count * k) | 0; return '#' + new Color(g.getX(i), g.getY(i), g.getZ(i)).getHexString(); });
     this.fx.deb.jeter(c, clamp(Math.round(o.rc * 5), 5, 18), coul, 6, clamp(o.rc * 0.26, 0.2, 0.6)); this.fx.part.gerbe(c, 8, coul, 5, 0.7, o.rc * 0.7, o.rc * 1.4, { fumee: 1, frein: 3 }); Son.jouer('pouf', this.volume(c));
+    if (o.minerai && this.ferme) this.ferme.mine(o, c);
     if (o.mat) { this.mats = Math.min(999, this.mats + o.mat); if (this.temps - (this.tMat || 0) > 0.7) { this.ui.fil(`+${o.mat} matériaux`); this.tMat = this.temps; } }
     if (o.gemme && Math.random() < o.gemme) this.butins.lacher('cristal', c, 2); if (o.rc > 2.5) this.butins.lacher(pioche(['coeur', 'bouclier']), c);
   },
   victime(e) {
     this.stats.kills++; this.ui.touche(false, true); this.ennemis = this.ennemis.filter(o => !o.mort); this.pouvoirs.ko(e); const pts = this.survie ? this.survie.vaincu(e) : 0;
-    this.ui.fil(`K.-O. ${e.e.nom}${pts ? ` +${pts}` : ''}`); if (this.obj) this.obj.vaincu(e);
+    this.ui.fil(`K.-O. ${e.e.nom}${pts ? ` +${pts}` : ''}`); if (this.obj) this.obj.vaincu(e); if (this.ferme) { this.ferme.evenement('vaincu', e); if (Math.random() < 0.22) this.butins.lacher('min_' + this.ferme.id, e.pos.clone().addScaledVector(e.up, 1), 1, this.ferme.valeur(1)); }
   },
   ramasser(o) {
-    if (o.type === 'cristal') { this.gemmes += o.val; if (this.temps - (this.tG || 0) > 0.04) { Son.jouer('gemme'); this.tG = this.temps; } }
+    if (o.type.startsWith('min_')) { this.gagnerMin(o.type.slice(4), o.val); if (this.temps - (this.tG || 0) > 0.04) { Son.jouer('gemme', 0.8); this.tG = this.temps; } }
+    else if (o.type === 'cristal') { this.gemmes += o.val; if (this.temps - (this.tG || 0) > 0.04) { Son.jouer('gemme'); this.tG = this.temps; } }
     else { if (o.type === 'coeur') this.pv = Math.min(this.pvMax(), this.pv + 25); else this.bouclier = Math.min(this.bouclierMax(), this.bouclier + 35); Son.jouer('soin'); this.soin = 1; this.ui.fil(o.type === 'coeur' ? '+25 vie' : '+35 bouclier'); }
   },
   blesser(d, de, direct) {
@@ -326,7 +316,7 @@ const JEU = {
     if (this.mode === 'navette') d *= 0.8;
     this.repos = 0; const b = direct ? 0 : Math.min(this.bouclier, d); this.bouclier -= b; this.pv -= d - b; this.mal = Math.max(this.mal || 0, clamp(d / 26, 0.3, 1)); this.fx.trembler(clamp(d / 34, 0.15, 0.8));
     if (b && this.bouclier <= 0) Son.jouer('casse'); else Son.jouer('aie'); if (de) this.ui.degat(de); if (this.mode === 'navette') this.navette.flash = 1; else { this.joueur.perso.mat.u.uFlash.value = 0.6; }
-    if (this.pv <= 0) this.mourir();
+    if (this.pv <= 0) this.mourir(); else this.allies.coup();
   },
   mourir() {
     this.pv = 0; this.vivant = false; this.tMort = 3.2; this.stats.morts++; const p = this.cible().clone(), t = this.tenue();
@@ -338,7 +328,8 @@ const JEU = {
     if (this.planete !== P) this.activer(P); const cap = tangenteAuHasard(d); this.joueur.poser(P, d, cap, 16); this.joueur.auSol = false; this.joueur.perso.racine.visible = true; this.proj.l = this.proj.l.filter(o => o.ami);
     const s = this.navette.terrain(P, glisser(d, v3().crossVectors(d, cap), 8, P.R)) || d; this.navette.m.visible = true; this.navette.garer(P, s, cap); this.cam.position.copy(this.joueur.pos).addScaledVector(d, 9);
   },
-  ameliorer(id) { const n = this.niv[id], c = COUTS[n]; if (n < 0 || n > 3 || this.gemmes < c) { Son.jouer('non'); return; } this.gemmes -= c; this.niv[id]++; if (id === 'bouclier') this.bouclier = this.bouclierMax(); Son.jouer('achat'); this.ui.atelier(); this.sauver(); },
+  payable(id) { const n = this.niv[id], c = cout(id, n); return n >= 0 && n < AMELIOS.find(a => a.id === id).max && this.gemmes >= c.g && Object.entries(c.m).every(([k, q]) => this.min[k] >= q); },
+  ameliorer(id) { if (!this.payable(id)) { Son.jouer('non'); return; } const c = cout(id, this.niv[id]); this.gemmes -= c.g; for (const k in c.m) this.min[k] -= c.m[k]; this.niv[id]++; if (id === 'bouclier') this.bouclier = this.bouclierMax(); Son.jouer('achat'); this.ui.atelier(); this.sauver(); },
   ouvrir(c) {
     c.ouvert = true; c.t = 0; if (!c.largage) this.planete.ouverts[c.i] = true; this.stats.coffres++; Son.jouer('coffre'); this.fx.part.gerbe(_vb.copy(c.pos).addScaledVector(c.up, 1).clone(), 30, ['#ffd23d', '#ffffff', '#5affe0'], 8, 0.9, 0.5, 0.05, { f: 2.2, dir: c.up, pousse: 0.9, g: 9 });
     const n = this.niv, p = _vb.copy(c.pos).addScaledVector(c.up, 1.2).clone();
@@ -346,19 +337,15 @@ const JEU = {
     else if (n.arme2 < 0) { n.arme2 = 0; this.joueur.choisir(2); this.ui.banniere('Lance-Nova', 'De grosses explosions. Reste à distance'); }
     else if (n.arme3 < 0) { n.arme3 = 0; this.joueur.choisir(3); this.ui.banniere('Sniper Aiguille', `${Commandes.tactile ? 'Touche Viser' : 'Clic droit'} pour la lunette. Le rayon traverse tout le monde`); }
     else if (n.arme4 < 0) { n.arme4 = 0; this.joueur.choisir(4); this.ui.banniere('Trou noir de poche', 'Aspire les ennemis, puis implose. À combiner'); }
-    else { const l = ['arme0', 'arme1', 'arme2', 'arme3', 'arme4'].filter(k => n[k] < 4); if (l.length && Math.random() < 0.6) { const k = pioche(l); n[k]++; const a = AMELIOS.find(x => x.id === k); this.ui.banniere(a.nom, `Passe en ${RARETES[n[k]].nom.toLowerCase()}`); } else this.ui.banniere('Jackpot', 'Une pluie de cristaux'); this.butins.lacher('cristal', p, 18); }
+    else { const l = ['arme0', 'arme1', 'arme2', 'arme3', 'arme4'].filter(k => n[k] < 4); if (l.length && (this.survie || Math.random() < 0.3)) { const k = pioche(l); n[k]++; const a = AMELIOS.find(x => x.id === k); this.ui.banniere(a.nom, `Passe en ${RARETES[n[k]].nom.toLowerCase()}`); } else this.ui.banniere('Jackpot', this.ferme ? 'Une pluie de cristaux et de minerai' : 'Une pluie de cristaux'); this.butins.lacher('cristal', p, 18); if (this.ferme) this.butins.lacher('min_' + this.ferme.id, p, 8, this.ferme.valeur(2)); }
     this.mats = Math.min(999, this.mats + 30); this.butins.lacher('cristal', p, 10); this.butins.lacher('bouclier', p); this.sauver();
   },
 
   /* ---------- Textes de mission et repères ---------- */
   mission() {
-    const P = this.planete, n = this.nbLibres(); if (this.survie) return this.survie.texte();
-    if (P && !P.libre && this.obj) return { t: P.nom, ...this.obj.texte() };
-    if (P && P.def.boss) return { t: P.nom, s: this.gagne ? 'Goinfrax est vaincu' : this.mode === 'navette' ? 'Pose-toi : Goinfrax se bat à pied' : 'Affronte Goinfrax', n: this.gagne ? 1 : 0, max: 1 };
-    if (P && !P.libre) return { t: P.nom, s: 'Détruis les foreuses', n: P.casse.filter(Boolean).length, max: 3 };
-    if (this.gagne) return { t: P ? P.nom : 'Espace', s: n < 5 ? 'Libère les dernières planètes' : 'Galaxie sauvée, promène-toi', n, max: 5 };
-    if (n < LIBRES_POUR_BOSS) return { t: P ? P.nom : 'Espace', s: P ? 'Planète libre. Vole vers la suivante' : 'Choisis une planète à libérer', n, max: LIBRES_POUR_BOSS };
-    return { t: P ? P.nom : 'Espace', s: 'Va sur Nécroz affronter Goinfrax', n: 0, max: 1 };
+    const P = this.planete, n = this.nbLibres(); if (this.survie) return this.survie.texte(); if (P && this.ferme) return this.ferme.texte();
+    if (this.champActif()) return { t: 'Espace', s: `Bats ${LIBRES_POUR_BOSS} titans pour ouvrir Nécroz`, n, max: LIBRES_POUR_BOSS };
+    return { t: 'Espace', s: this.gagne ? 'Choisis une planète à farmer' : 'Goinfrax t’attend sur Nécroz', n: 0, max: 0 };
   },
   /* Un repère reste visible au-dessus de l'horizon même quand sa cible est de l'autre côté de la planète. */
   balise(pos, up, h) {
@@ -368,12 +355,12 @@ const JEU = {
   },
   reperes() {
     const l = [], c = this.cible(), P = this.planete, D = p => p.distanceTo(c), vol = this.mode === 'navette';
-    for (const r of [...(this.obj && !P.libre ? this.obj.reperes() : []), ...(this.survie ? this.survie.reperes() : [])]) { r.d = D(r.pos); l.push(r); }
-    this.foreuses.forEach(f => { if (!f.mort) l.push({ id: 'f' + f.i, i: 'i-foreuse', c: '#ff7ac8', p: this.balise(f.pos, f.up, 10), d: D(f.pos) }); });
+    for (const r of [...(this.ferme ? this.ferme.reperes() : []), ...(this.survie ? this.survie.reperes() : [])]) { r.d = D(r.pos); l.push(r); }
+    const cf = this.ferme && this.ferme.contrat && this.ferme.contrat.type === 'foreuses'; this.foreuses.forEach(f => { if (!f.mort && (cf || D(f.pos) < 75) && !(this.ferme && this.ferme.titan)) l.push({ id: 'f' + f.i, i: 'i-foreuse', c: '#ff7ac8', p: this.balise(f.pos, f.up, 10), d: D(f.pos) }); });
     this.coffres.forEach(k => { const d = D(k.pos); if (!k.ouvert && (d < 45 || k.largage)) l.push({ id: 'c' + (k.largage ? 'l' + (k.no ??= Math.random()) : k.i), i: 'i-coffre', c: '#ffd83d', p: v3().copy(k.pos).addScaledVector(k.up, 2.4), d, proche: !k.largage }); });
     if (this.boss && !this.boss.mort && D(this.boss.pos) > 40) l.push({ id: 'b', i: 'i-boss', c: '#ff7ac8', p: this.balise(this.boss.pos, this.boss.up, 9), d: D(this.boss.pos) });
     if (!vol && this.navette.etat === 'sol' && D(this.navette.pos) > 7) l.push({ id: 'n', i: 'i-navette', c: '#6fdcff', p: this.balise(this.navette.pos, this.navette.d, 3), d: D(this.navette.pos) });
-    if (vol) this.planetes.forEach(o => { if (o === P) return; const bloque = o.def.boss && this.champActif(), ok = o.libre || (o.def.boss && this.gagne); l.push({ id: o.id, i: o.def.boss ? 'i-boss' : 'i-planete', c: ok ? '#8ff07f' : bloque ? '#b9a4d8' : o.def.boss ? '#ff7ac8' : '#ffe23d', p: o.pos, d: D(o.pos) - o.R, t: o.nom + (ok ? ' (libre)' : bloque ? ' (verrouillée)' : '') }); });
+    if (vol) this.planetes.forEach(o => { if (o === P) return; const bloque = o.def.boss && this.champActif(), E = this.champs[o.id], pret = E.serie >= CONTRATS_PAR_TITAN; l.push({ id: o.id, i: o.def.boss ? 'i-boss' : 'i-planete', c: bloque ? '#b9a4d8' : pret ? '#ff7ac8' : MINERAIS[o.id].haut, p: o.pos, d: D(o.pos) - o.R, t: o.nom + (bloque ? ' (verrouillée)' : pret ? ' (titan prêt)' : ` (danger ${E.danger})`) }); });
     if (vol) this.ennemis.forEach((e, i) => { if (e.type === 'soucoupe') l.push({ id: 's' + i, i: 'i-coeur', c: '#ff4b5c', p: e.pos, d: D(e.pos) }); });
     return l;
   },
@@ -426,8 +413,7 @@ const JEU = {
     this.ennemis.forEach(e => { if (!e.mort) e.maj(dt); }); this.ennemis = this.ennemis.filter(e => !e.mort);
     this.foreuses.forEach(f => f.maj(dt)); if (this.boss && !this.boss.mort) this.boss.maj(dt);
     this.murs.forEach(m => m.maj(dt)); this.murs = this.murs.filter(m => !m.mort);
-    this.trous = this.trous.filter(t => t.maj(dt)); this.rayons.maj(dt); this.pouvoirs.maj(dt); if (this.obj) this.obj.maj(dt); if (this.survie) this.survie.maj(dt);
-    if (P && P.libre) P.uSol.uMal.value.forEach(m => { m.w = Math.max(0, m.w - dt * 9); });
+    this.trous = this.trous.filter(t => t.maj(dt)); this.rayons.maj(dt); this.pouvoirs.maj(dt); this.allies.maj(dt); if (this.obj) this.obj.maj(dt); if (this.ferme) this.ferme.maj(dt); if (this.survie) this.survie.maj(dt);
     this.coffres = this.coffres.filter(c => { c.t += dt; if (!c.ouvert) { c.m.halo.scale.x = c.m.halo.scale.z = 1 + Math.sin(this.temps * 3) * 0.1; return true; } c.m.couvercle.rotation.x = -doux(0, 0.35, c.t) * 1.9; c.m.halo.visible = c.t < 1.4; if (c.t > 2.6) c.m.scale.setScalar(clamp((3.2 - c.t) / 0.6, 0.001, 1)); if (c.t > 3.2) { this.sc.remove(c.m); return false; } return true; });
     this.proj.maj(dt); this.butins.maj(dt); this.espace.maj(dt); this.fx.maj(dt, P);
     if (this.feteT > 0) { this.feteT -= dt; if (Math.random() < dt * 5) { const p = v3().copy(this.cible()).addScaledVector(U.haut.value, rand(16, 30)).add(_vb.set(rand(-22, 22), rand(-22, 22), rand(-22, 22))), c = pioche(['#ffd23d', '#ff5ae0', '#5affe0', '#8fee5a', '#ff7a2f']); this.fx.part.gerbe(p, 34, [c, '#ffffff'], 15, 1.3, 0.85, 0.05, { f: 2.4, frein: 1.4, g: 5 }); this.fx.flash(p, 1.6, c); Son.jouer('pouf', 0.6); } }
@@ -439,11 +425,11 @@ const JEU = {
   /* ---------- Survie ---------- */
   lancerSurvie(id) {
     const P = this.planetes.find(p => p.id === id) || this.planetes[0], v = this.vierge(); if (!this.campagne) this.campagne = this.exporter(); if (this.survie) this.survie.retirer(); this.survie = null; this.vider();
-    this.finT = 0; this.idSurvie = P.id; this.gemmes = 0; this.mats = 80; this.niv = v.niv; this.pouv = v.pouv; this.stats = v.stats; this.xp = this.niveau = this.pouvoirs.dus = this.pouvoirs.compte = this.pouvoirs.meilleur = 0;
+    this.finT = 0; this.idSurvie = P.id; this.gemmes = 0; this.mats = 100; this.niv = v.niv; this.pouv = v.pouv; this.stats = v.stats; this.xp = this.niveau = this.pouvoirs.dus = this.pouvoirs.compte = this.pouvoirs.meilleur = 0;
     this.pv = this.pvMax(); this.bouclier = this.bouclierMax(); this.vivant = true; this.mode = 'pied'; this.invite = null; this.boss = null; this.feteT = 0;
     this.joueur.etats.forEach((e, i) => { e.chauffe = 0; e.grille = false; e.balles = ARMES[i].chargeur || 0; e.recharge = 0; }); this.joueur.arme = 0;
     this.survie = new Survie(P); this.activer(P); this.joueur.poser(P, P.depart, tangenteFixe(P.depart), 26); this.joueur.auSol = false; this.joueur.tangage = -0.2; this.joueur.perso.racine.visible = true; this.navette.etat = 'absente'; this.navette.m.visible = false; this.navette.pos.copy(this.joueur.pos); this.retour = { P, d: P.depart.clone() }; this.trans = null;
-    this.etat = 'jeu'; document.body.classList.add('jeu', 'survie'); document.body.classList.remove('navette', 'pause', 'choix'); Son.couper(false); this.ui.cache = {}; Commandes.liberer(); Commandes.capturer(); this.ui.banniere('Survie', `Reste dans la zone. Un pouvoir après chaque vague`);
+    this.etat = 'jeu'; document.body.classList.add('jeu', 'survie'); document.body.classList.remove('navette', 'pause', 'choix'); Son.couper(false); this.ui.cache = {}; Commandes.liberer(); Commandes.capturer(); this.ui.banniere('Survie', 'Choisis ton premier renfort');
   },
   noterSurvie() { const S = this.survie, a = this.records[S.P.id] || { score: 0, vague: 0 }, mieux = S.score > a.score; if (mieux) this.records[S.P.id] = { score: S.score, vague: S.vague }; return { mieux, avant: a.score }; },
   finSurvie() { const S = this.survie, n = this.noterSurvie(); this.sauver(); this.etat = 'fin'; document.body.classList.add('pause'); document.body.classList.remove('jeu'); Commandes.liberer(); Son.couper(true); if (n.mieux) Son.jouer('victoire'); this.ui.bilanSurvie(S, this.stats, n); },
@@ -451,9 +437,10 @@ const JEU = {
   interagir(C) {
     const J = this.joueur, N = this.navette, P = this.planete; this.invite = null;
     if (this.mode === 'pied') {
-      const c = this.coffres.find(k => !k.ouvert && k.pos.distanceTo(J.pos) < 3.4), o = this.obj && this.obj.interagir();
+      const c = this.coffres.find(k => !k.ouvert && k.pos.distanceTo(J.pos) < 3.4), o = this.obj && this.obj.interagir(); let f;
       if (o) { this.invite = { k: 'KeyE', t: o.t }; if (C.action) o.f(); }
       else if (c) { this.invite = { k: 'KeyE', t: 'Ouvrir le coffre' }; if (C.action) this.ouvrir(c); }
+      else if (this.ferme && (f = this.ferme.interagir())) { this.invite = { k: 'KeyE', t: f.t }; if (C.action) f.f(); }
       else if (N.etat === 'sol' && N.pos.distanceTo(J.pos) < 8) { this.invite = { k: 'KeyE', t: 'Monter à bord' }; if (C.action) { this.monter(); return; } }
       if (C.appel && ['sol', 'loin'].includes(N.etat) && (N.etat === 'loin' || N.pos.distanceTo(J.pos) > 14)) { N.m.visible = true; N.appeler(P, J); }
     } else if (N.etat === 'vol' && P) {

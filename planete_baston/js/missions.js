@@ -1,12 +1,12 @@
 'use strict';
-/* Une mission différente par planète, la marée de lave, les largages et le mode survie. */
+/* Les contrats propres à une planète, la marée de lave, les largages et le mode survie. */
 
 /* ---------- Le ver des dunes : plonge, bondit, puis serpente en surface ---------- */
 class Ver {
   constructor(P, d, o = {}) {
-    Object.assign(this, { type: 'ver', P, d: d.clone(), up: d.clone(), h: -7, camp: -7, alerte: true, vol: true, traque: true, cache: true, vu: 0, flash: 0, etat: 'dessous', te: 0, t: 0, bonds: 0, contact: 0, feu: 1, vr: 0 });
+    Object.assign(this, { type: 'ver', titan: true, P, d: d.clone(), up: d.clone(), h: -7, camp: -7, alerte: true, vol: true, traque: true, cache: true, vu: 0, flash: 0, etat: 'dessous', te: 0, t: 0, bonds: 0, contact: 0, feu: 1, vr: 0 });
     this.e = { nom: o.nom || 'Grande Nouille', r: 2.1, yc: 0, prime: 40, deg: 18 };
-    this.pv = this.max = 2300 * JEU.durete(); this.n = this.n0 = 13; this.m = creerVer(this.n); JEU.sc.add(this.m);
+    this.teintes = o.teintes || { boum: ['#ffe9a8', '#ff8f3a', '#a35aff'], bris: ['#ffc04a', '#ff8f3a', '#7a2cf0'], brule: 1 }; this.vif = 1; appliquerMutation(this, o.mut); this.pv = this.max = 2300 * JEU.durete() * (this.gros || 1); this.n = this.n0 = o.n || 13; this.m = (o.modele || creerVer)(this.n); JEU.sc.add(this.m);
     this.pos = P.point(d, this.h); this.cap = tangenteAuHasard(d); this.avant = this.cap.clone(); this.trace = []; for (let i = 0; i < 70; i++) this.trace.push(v3().copy(this.pos).addScaledVector(this.cap, -i * 0.6)); this.suite();
   }
   visible(p) { return this.P.altitude(p) > -1.3; }
@@ -28,7 +28,7 @@ class Ver {
   }
   passer(e) { this.etat = e; this.te = 0; }
   maj(dt) {
-    const J = JEU, P = this.P, c = J.cible(), h = P.haut(this.pos, this.up), cd = P.haut(c, v3()), loin = Math.acos(clamp(cd.dot(h), -1, 1)) * P.R, rage = 1 + (1 - this.pv / this.max) * 0.45, vers = v3().copy(cd).addScaledVector(h, -cd.dot(h)).normalize();
+    const J = JEU, P = this.P, c = J.cible(), h = P.haut(this.pos, this.up), cd = P.haut(c, v3()), loin = Math.acos(clamp(cd.dot(h), -1, 1)) * P.R, rage = (1 + (1 - this.pv / this.max) * 0.45) * this.vif, vers = v3().copy(cd).addScaledVector(h, -cd.dot(h)).normalize();
     this.t += dt; this.te += dt; this.contact -= dt; this.vu = Math.max(0, this.vu - dt); this.flash = Math.max(0, this.flash - dt * 6); this.m.mat.u.uFlash.value = this.flash * 0.35; const col = this.m.mat.color; if (this.brule) col.setRGB(1.3, 0.75, 0.55); else col.setRGB(1, 1, 1);
     let vit = 0, H = this.h; const avant = this.pos.clone();
     if (this.etat === 'dessous') {
@@ -60,42 +60,25 @@ class Ver {
   }
   blesser(d) {
     if (this.mort) return; this.pv -= d; this.flash = 1; this.vu = 3;
-    const n = Math.max(1, Math.ceil(clamp(this.pv / this.max) * this.n0)); while (this.n > n) { const a = this.m.anneaux[--this.n]; if (this.visible(a.position)) { JEU.fx.explosion(a.position.clone(), 1.1, ['#ffe9a8', '#ff8f3a', '#a35aff'], { debris: 7, couleurs: ['#ffc04a', '#ff8f3a', '#7a2cf0'] }); JEU.butins.lacher('cristal', a.position, 2); } a.visible = false; }
+    const n = Math.max(1, Math.ceil(clamp(this.pv / this.max) * this.n0)); while (this.n > n) { const a = this.m.anneaux[--this.n]; if (this.visible(a.position)) { JEU.fx.explosion(a.position.clone(), 1.1, this.teintes.boum, { debris: 7, couleurs: this.teintes.bris }); JEU.butins.lacher('cristal', a.position, 2); } a.visible = false; }
     if (this.pv <= 0) this.mourir();
   }
-  mourir() { if (this.mort) return; this.mort = true; const J = JEU; this.corps().forEach((o, i) => J.pouvoirs.retards.push({ t: i * 0.07, f: () => J.fx.explosion(o.position.clone(), i ? 1.2 : 3, ['#ffe9a8', '#ff8f3a', '#a35aff'], { debris: 9, couleurs: ['#ffc04a', '#7a2cf0'] }) })); const p = J.planete.point(this.d, 2); J.butins.lacher('cristal', p, 26); J.butins.lacher('coeur', p, 2); J.sc.remove(this.m); Son.jouer('rugir', 0.8); J.victime(this); }
+  mourir() { if (this.mort) return; this.mort = true; const J = JEU; this.corps().forEach((o, i) => J.pouvoirs.retards.push({ t: i * 0.07, f: () => J.fx.explosion(o.position.clone(), i ? 1.2 : 3, this.teintes.boum, { debris: 9, couleurs: this.teintes.bris }) })); const p = this.P.point(this.d, 2); J.butins.lacher('cristal', p, 26); J.butins.lacher('coeur', p, 2); J.sc.remove(this.m); Son.jouer('rugir', 0.8); J.victime(this); }
   retirer() { this.mort = true; JEU.sc.remove(this.m); this.m.mat.dispose(); }
 }
 
 /* ---------- Missions ---------- */
 class Mission {
-  constructor(P) { this.P = P; this.fini = false; this.objets = []; }
+  constructor(P) { this.P = P; this.fini = false; this.objets = []; this.force = P.id && JEU.champs[P.id] ? JEU.champs[P.id].danger : 1; }
   ajoute(m) { JEU.sc.add(m); this.objets.push(m); return m; }
   maj() {} reperes() { return []; } ancres() { return []; } interagir() { return null; } vedette() { return null; } vaincu() {}
-  gagner(delai = 1.2) { if (this.fini) return; this.fini = true; JEU.pouvoirs.retards.push({ t: delai, f: () => JEU.liberer(this.P) }); }
+  gagner(delai = 1.2) { if (this.fini) return; this.fini = true; JEU.pouvoirs.retards.push({ t: delai, f: () => { if (JEU.ferme) JEU.ferme.contratFini(); } }); }
   retirer() { this.objets.forEach(o => JEU.sc.remove(o)); }
 }
-class MissionVer extends Mission {
-  constructor(P) {
-    super(P); this.d = P.camps[0]; this.pos = P.point(this.d, 0.2); const a = new Atelier();
-    a.add(tore(4.4, 1.1, 28, 8), P.def.sol4.haut, { r: [Math.PI / 2, 0, 0], e: [1, 1, 0.8], bas: P.def.sol4.roche2, haut: P.def.sol4.bas2 }); a.add(cyl(4, 4, 0.1, 28), '#2a1020', { p: [0, 0.25, 0], bas: '#2a1020', haut: '#2a1020' });
-    for (let i = 0; i < 7; i++) { const t = i / 7 * TAU; a.add(cone(0.4, 2 + (i % 3) * 0.7, 6), '#fff3d0', { p: [Math.cos(t) * 4.9, 1, Math.sin(t) * 4.9], r: [Math.sin(t) * 0.35, 0, -Math.cos(t) * 0.35] }); }
-    const m = a.maille(); m.position.copy(this.pos); repere(this.d, tangenteFixe(this.d), m.quaternion); this.ajoute(m);
-  }
-  maj(dt) {
-    const J = JEU; if (this.fini) return; const l = J.cible().distanceTo(this.pos);
-    if (!this.ver) { if (Math.random() < dt * 12 && l < 100) J.fx.poussiere(this.pos, this.P.def.sol, 2, 1.6); if (J.mode === 'pied' && J.vivant && l < 30) { this.ver = new Ver(this.P, this.d); J.ennemis.push(this.ver); J.fx.trembler(1); Son.jouer('rugir'); J.ui.banniere('Grande Nouille', 'Le ver bondit, puis serpente : vise la tête'); } }
-    else if (!this.ver.mort && (!J.vivant || J.mode !== 'pied' || this.ver.pos.distanceTo(J.cible()) > 130)) { this.ver.retirer(); this.ver = null; }
-  }
-  vaincu(e) { if (e === this.ver) { JEU.ui.banniere('Nouille al dente', 'Les dunes sont tranquilles'); this.gagner(3.4); } }
-  vedette() { return this.ver && !this.ver.mort ? this.ver : null; }
-  texte() { return { s: this.ver ? 'Vaincs le ver des dunes' : 'Approche du nid du ver', n: 0, max: 1 }; }
-  reperes() { return this.fini ? [] : this.ver ? (this.ver.cache ? [] : [{ id: 'ver', i: 'i-boss', c: '#ffb54a', p: this.ver.centre(v3()).addScaledVector(this.ver.up, 5), pos: this.ver.pos }]) : [{ id: 'nid', i: 'i-boss', c: '#ffb54a', p: JEU.balise(this.pos, this.d, 7), pos: this.pos }]; }
-}
-/* Givrale : trois relais de quatre phares, au grappin et au sac-fusée, avec une bagarre entre chaque. */
+/* Givrale : deux relais de quatre phares, au grappin et au sac-fusée, avec une bagarre entre chaque. */
 class MissionPhares extends Mission {
   constructor(P) {
-    super(P); this.l = []; this.n = 0; this.t = 0; this.acquis = 0; this.gardes = []; const pts = [P.depart, ...P.camps, P.depart], total = 12, haut = [5, 9, 13, 8, 7, 14, 19, 11, 9, 16, 22, 15]; let reste = 17, i = 0, a = pts[0];
+    super(P); this.l = []; this.n = 0; this.t = 0; this.acquis = 0; this.gardes = []; const pts = [P.depart, ...P.camps, P.depart], total = 8, haut = [5, 9, 13, 8, 7, 14, 19, 11, 9, 16, 22, 15]; let reste = 17, i = 0, a = pts[0];
     while (this.l.length < total && i < pts.length - 1) {
       const b = pts[i + 1], an = Math.acos(clamp(a.dot(b), -1, 1)) * P.R, tg = v3().copy(b).addScaledVector(a, -a.dot(b)).normalize(); let x = reste;
       for (; x < an && this.l.length < total; x += 30) { const d = glisser(a, tg, x, P.R), k = this.l.length, m = this.ajoute(creerPhare()), pos = P.point(d, haut[k]); m.position.copy(pos); m.quaternion.setFromUnitVectors(_Y, d); m.allume(false); this.l.push({ m, pos, d, h: haut[k], on: false }); }
@@ -108,7 +91,7 @@ class MissionPhares extends Mission {
     if (this.fini) return;
     if (this.gardes.length) {
       this.gardes = this.gardes.filter(e => !e.mort); if (!J.vivant || J.mode !== 'pied') { this.gardes.forEach(e => e.retirer()); J.ennemis = J.ennemis.filter(e => !e.mort); this.gardes = []; }
-      if (!this.gardes.length) { if (this.n === this.l.length) { J.ui.banniere('Tous allumés', 'Givrale retrouve sa lumière'); J.gemmes += 30; this.gagner(2.5); } else if (J.vivant) { J.ui.banniere('Relais gagné', 'Cap sur les phares suivants'); Son.jouer('coffre'); } }
+      if (!this.gardes.length) { if (this.n === this.l.length) { J.ui.banniere('Tous allumés', 'Givrale retrouve sa lumière'); this.gagner(1.5); } else if (J.vivant) { J.ui.banniere('Relais gagné', 'Cap sur les phares suivants'); Son.jouer('coffre'); } }
       return;
     }
     if (J.mode !== 'pied' || !J.vivant) { if (this.n > this.acquis) this.eteindre(); return; }
@@ -121,7 +104,7 @@ class MissionPhares extends Mission {
   }
   eteindre() { this.n = this.acquis; this.l.forEach((o, i) => { if (i >= this.n && o.on) { o.on = false; o.m.allume(false); } }); }
   garde(o) {
-    this.acquis = this.n; const L = [['grunt', 'grunt', 'drone', 'kamikaze'], ['grunt', 'grunt', 'drone', 'drone', 'bouclier'], ['grunt', 'grunt', 'tireur', 'bouclier', 'drone', 'costaud']][this.n / 4 - 1];
+    this.acquis = this.n; const L = [['grunt', 'grunt', 'drone', 'kamikaze'], ['grunt', 'grunt', 'drone', 'drone', 'bouclier'], ['grunt', 'grunt', 'tireur', 'bouclier', 'drone', 'costaud']][Math.min(2, this.n / 4 - 1 + (this.force > 2 ? 1 : 0))];
     L.forEach((t, i) => { const e = new Ennemi(t, this.P, glisser(o.d, tangenteAuHasard(o.d), rand(12, 20), this.P.R), { camp: 40, alt: 30 + i * 4, alerte: true }); e.traque = true; this.gardes.push(e); JEU.ennemis.push(e); });
     JEU.ui.banniere('Ils veulent souffler les phares', 'Bats-les pour garder ce relais'); Son.jouer('alarme');
   }
@@ -130,7 +113,7 @@ class MissionPhares extends Mission {
   texte() { return { s: this.gardes.length ? 'Protège les phares allumés' : this.n > this.acquis ? `Phare suivant : ${Math.max(0, Math.ceil(this.t))} s` : 'Rallume les phares à la suite', n: this.n, max: this.l.length }; }
   reperes() { const i = this.suivant(); if (i < 0) return []; const o = this.l[i]; return [{ id: 'ph' + i, i: 'i-phare', c: '#ffe23d', p: o.pos.distanceTo(JEU.joueur.c) < 70 ? v3().copy(o.pos).addScaledVector(o.d, 3) : JEU.balise(o.pos, o.d, 3), pos: o.pos }]; }
 }
-/* Sucrelin : tenir cinq vagues autour du Grand Gâteau. */
+/* Sucrelin : tenir trois vagues autour du Grand Gâteau. */
 class MissionGateau extends Mission {
   constructor(P) {
     super(P); this.d = P.camps[0]; this.pos = P.point(this.d, -0.05); this.up = this.d; this.appat = this.pos.clone().addScaledVector(this.d, 2.6); this.e = { nom: 'Grand Gâteau' }; this.pv = this.max = 1100; this.etat = 'attente'; this.vague = 0; this.t = 0; this.flash = 0; this.ami = true;
@@ -143,10 +126,10 @@ class MissionGateau extends Mission {
     const reste = J.ennemis.filter(e => e.gourmand && !e.mort).length; this.t -= dt;
     if (reste === 0 && this.t > 3) this.t = 3;
     if (this.t > 0) return;
-    if (this.vague >= 5) { if (reste) { this.t = 0.5; return; } this.m.flammes.visible = true; J.ui.banniere('Le gâteau est sauvé', 'Tu as droit à une part'); this.gagner(3); return; }
-    this.vague++; this.t = 24; const L = [['grunt', 'grunt', 'kamikaze', 'kamikaze'], ['grunt', 'grunt', 'grunt', 'drone', 'drone'], ['kamikaze', 'kamikaze', 'kamikaze', 'bouclier', 'grunt', 'grunt'], ['drone', 'drone', 'drone', 'bouclier', 'costaud'], ['costaud', 'bouclier', 'bouclier', 'kamikaze', 'kamikaze', 'grunt', 'grunt', 'tireur']][this.vague - 1], t0 = tangenteAuHasard(this.d);
+    if (this.vague >= 3) { if (reste) { this.t = 0.5; return; } this.m.flammes.visible = true; J.ui.banniere('Le gâteau est sauvé', 'Tu as droit à une part'); this.gagner(1.5); return; }
+    this.vague++; this.t = 24; const L = [['grunt', 'grunt', 'kamikaze', 'kamikaze'], ['grunt', 'grunt', 'grunt', 'drone', 'drone'], ['kamikaze', 'kamikaze', 'kamikaze', 'bouclier', 'grunt', 'grunt'], ['drone', 'drone', 'drone', 'bouclier', 'costaud'], ['costaud', 'bouclier', 'bouclier', 'kamikaze', 'kamikaze', 'grunt', 'grunt', 'tireur']][Math.min(4, this.vague - 1 + Math.min(2, this.force - 1))], t0 = tangenteAuHasard(this.d);
     L.forEach((t, i) => { const d = glisser(this.d, t0.clone().applyAxisAngle(this.d, rand(-0.6, 0.6) + (i % 2) * (this.vague > 2 ? 2.6 : 1.2)), rand(24, 32), this.P.R); J.ennemis.push(new Ennemi(t, this.P, d, { camp: 20, alt: 34 + i * 5, alerte: true, gourmand: true })); });
-    J.ui.banniere(`Vague ${this.vague} sur 5`, this.vague === 1 ? 'Murs et tours protègent aussi le gâteau' : ''); Son.jouer('alarme');
+    J.ui.banniere(`Vague ${this.vague} sur 3`, this.vague === 1 ? 'Murs et tours protègent aussi le gâteau' : ''); Son.jouer('alarme');
   }
   interagir() {
     if (this.etat !== 'attente' || JEU.joueur.pos.distanceTo(this.pos) > 8) return null;
@@ -157,7 +140,7 @@ class MissionGateau extends Mission {
   blesser(d) { if (this.etat !== 'siege' || this.fini) return; this.pv -= d; this.flash = 1; if (JEU.temps - (this.tA || -9) > 7) { this.tA = JEU.temps; JEU.ui.annonce('Le gâteau se fait croquer'); } if (this.pv <= 0) this.rate('Le gâteau a été mangé. Rallume les bougies'); }
   rate(t) { this.etat = 'attente'; this.pv = this.max; this.m.flammes.visible = false; JEU.ennemis.forEach(e => { if (e.gourmand) e.retirer(); }); JEU.ennemis = JEU.ennemis.filter(e => !e.mort); if (JEU.vivant) { JEU.ui.banniere('Raté', t); Son.jouer('casse'); } }
   vedette() { return this.etat === 'siege' ? this : null; }
-  texte() { return { s: this.etat === 'siege' ? 'Défends le Grand Gâteau' : 'Rejoins le Grand Gâteau', n: this.etat === 'siege' ? Math.max(0, this.vague - (this.fini ? 0 : 1)) : 0, max: 5 }; }
+  texte() { return { s: this.etat === 'siege' ? 'Défends le Grand Gâteau' : 'Rejoins le Grand Gâteau', n: this.etat === 'siege' ? Math.max(0, this.vague - (this.fini ? 0 : 1)) : 0, max: 3 }; }
   reperes() { return this.fini ? [] : [{ id: 'gat', i: 'i-gateau', c: '#ff9ad0', p: JEU.balise(this.pos, this.d, 8.5), pos: this.pos }]; }
 }
 /* Fournaise : trois champions, pendant que la lave monte et descend. */
@@ -167,17 +150,17 @@ const CHAMPIONS = [
   { nom: 'Chef Brasier', type: 'costaud', affixe: 'brasier', pv: 4.4, vit: 1, ech: 1.45 },
 ];
 class MissionChampions extends Mission {
-  constructor(P) { super(P); this.l = CHAMPIONS.map((c, i) => { if (P.casse[i]) return null; const e = new Ennemi(c.type, P, P.camps[i], { camp: i, champion: c }); JEU.ennemis.push(e); return e; }); this.maree = new Maree(P); }
+  constructor(P) { super(P); this.fait = 0; this.l = CHAMPIONS.slice(0, this.force > 2 ? 3 : 2).map((c, i) => { const e = new Ennemi(c.type, P, glisser(P.camps[i], tangenteAuHasard(P.camps[i]), 19, P.R), { camp: 60 + i, champion: c }); JEU.ennemis.push(e); return e; }); this.maree = new Maree(P); }
   maj(dt) { this.maree.maj(dt); }
   vaincu(e) {
-    const i = this.l.indexOf(e); if (i < 0) return; this.P.casse[i] = true; const n = this.P.casse.filter(Boolean).length; JEU.butins.lacher('cristal', e.pos, 10);
-    if (n < 3) { JEU.ui.banniere(`${e.e.nom} au tapis`, n === 2 ? 'Plus qu’un champion' : 'Encore deux champions'); Son.jouer('coffre'); } else this.gagner(1.2); JEU.sauver();
+    if (!this.l.includes(e)) return; this.fait++; const r = this.l.length - this.fait; JEU.butins.lacher('cristal', e.pos, 10);
+    if (r) { JEU.ui.banniere(`${e.e.nom} au tapis`, r > 1 ? `Encore ${r} champions` : 'Plus qu’un champion'); Son.jouer('coffre'); } else this.gagner(1.2);
   }
-  texte() { return { s: this.maree.alerte ? 'La lave monte : prends de la hauteur' : 'Bats les trois champions', n: this.P.casse.filter(Boolean).length, max: 3 }; }
-  reperes() { return this.l.map((e, i) => (e && !e.mort ? { id: 'ch' + i, i: 'i-boss', c: '#ff8a4a', p: JEU.balise(e.pos, e.up, 6), pos: e.pos } : null)).filter(Boolean); }
-  retirer() { super.retirer(); this.maree.retirer(); }
+  texte() { return { s: this.maree.alerte ? 'La lave monte : prends de la hauteur' : 'Bats les champions', n: this.fait, max: this.l.length }; }
+  reperes() { return this.l.map((e, i) => (!e.mort ? { id: 'ch' + i, i: 'i-boss', c: '#ff8a4a', p: JEU.balise(e.pos, e.up, 6), pos: e.pos } : null)).filter(Boolean); }
+  retirer() { super.retirer(); this.maree.retirer(); this.l.forEach(e => { if (!e.mort) e.retirer(); }); JEU.ennemis = JEU.ennemis.filter(e => !e.mort); }
 }
-const MISSIONS = { ver: MissionVer, phares: MissionPhares, gateau: MissionGateau, champions: MissionChampions };
+const MISSIONS = { phares: MissionPhares, gateau: MissionGateau, champions: MissionChampions };
 
 /* Marée de lave : une nappe qui monte de quelques mètres, puis se retire. */
 class Maree {
@@ -233,33 +216,36 @@ class Zone {
 /* ---------- Survie : des vagues sans fin, un pouvoir entre chaque, un record à battre ---------- */
 const COUT_VAGUE = { grunt: 1, kamikaze: 1, drone: 1.4, tireur: 2, bouclier: 2.2, costaud: 4 };
 class Survie {
-  constructor(P) { this.P = P; this.vague = 0; this.etat = 'pause'; this.t = 5; this.score = 0; this.file = []; this.ts = 0; this.stagne = 0; this.zone = new Zone(P, P.depart); this.maree = P.def.eau === 'lave' ? new Maree(P) : null; this.largages = []; }
+  constructor(P) { this.P = P; this.vague = 0; this.etat = 'pause'; this.t = 6; this.choix = 2.4; this.choisis = 0; this.score = 0; this.file = []; this.ts = 0; this.stagne = 0; this.zone = new Zone(P, P.depart); this.maree = P.def.eau === 'lave' ? new Maree(P) : null; this.largages = []; }
+  /* Les premières vagues laissent le temps de s'installer ; à partir de la dixième, plus aucun cadeau. */
   composer(v) {
-    const l = [], dispo = ['grunt', 'kamikaze', ...(v > 1 ? ['drone'] : []), ...(v > 2 ? ['tireur'] : []), ...(v > 3 ? ['bouclier'] : []), ...(v > 5 ? ['costaud'] : [])]; let b = 3.5 + v * 2.3;
-    if (v % 10 === 0) { l.push('ver'); b *= 0.5; } else if (v % 5 === 0) { l.push(CHAMPIONS[((v / 5) | 0) % 3]); b *= 0.6; }
+    const l = [], dispo = ['grunt', 'kamikaze', ...(v > 2 ? ['drone'] : []), ...(v > 4 ? ['tireur', 'bouclier'] : []), ...(v > 6 ? ['costaud'] : [])]; let b = v < 7 ? 2.2 + v * 1.75 : 3.5 + v * 2.3 - Math.max(0, 10 - v);
+    if (v % 10 === 0) { l.push(TITANS_SURVIE[(v / 10 - 1) % TITANS_SURVIE.length]); b *= 0.5; } else if (v % 5 === 0) { l.push(CHAMPIONS[((v / 5) | 0) % 3]); b *= 0.6; }
     while (b > 0.5) { const t = Math.random() < 0.3 ? 'grunt' : pioche(dispo); if (COUT_VAGUE[t] > b + 0.6) { l.push('grunt'); b -= 1; continue; } l.push(t); b -= COUT_VAGUE[t]; }
     return l;
   }
-  lieu(a = 17, b = 32) { const J = JEU, P = this.P; let d; for (let i = 0; i < 30; i++) { d = glisser(J.joueur.up, tangenteAuHasard(J.joueur.up), rand(a, b), P.R); if (!P.mouille(d) && P.point(d).distanceTo(this.zone.pos) < this.zone.r - 3) return d; } return glisser(this.zone.d, tangenteAuHasard(this.zone.d), rand(4, 20), P.R); }
+  /* Vagues 1 à 3 : tout arrive du même côté. 4 à 6 : de deux côtés. Ensuite, de partout. */
+  cap() { const h = JEU.joueur.up, v = this.vague; if (v > 6 || !this.front) return tangenteAuHasard(h); const t = v3().copy(this.front).addScaledVector(h, -this.front.dot(h)).normalize(); if (v > 3 && Math.random() < 0.5) t.negate(); return t.applyAxisAngle(h, rand(-0.5, 0.5)); }
+  lieu(a = 17, b = 32) { const J = JEU, P = this.P; let d; for (let i = 0; i < 40; i++) { d = glisser(J.joueur.up, i < 22 ? this.cap() : tangenteAuHasard(J.joueur.up), rand(a, b), P.R); if (!P.mouille(d) && P.point(d).distanceTo(this.zone.pos) < this.zone.r - 3) return d; } return glisser(this.zone.d, tangenteAuHasard(this.zone.d), rand(4, 20), P.R); }
   apparaitre(t) {
-    const J = JEU, d = this.lieu(); if (t === 'ver') { J.ennemis.push(new Ver(this.P, d)); J.ui.banniere('Grande Nouille', 'Elle a retrouvé ta trace'); Son.jouer('rugir'); return; }
+    const J = JEU, d = this.lieu(); if (TITANS[t]) { const T = TITANS[t]; J.ennemis.push(T.fais(this.P, d, {})); J.ui.banniere(T.nom, T.sous); Son.jouer('rugir'); return; }
     const c = typeof t === 'object' ? t : null, e = new Ennemi(c ? c.type : t, this.P, d, { camp: 30, alt: 30 + rand(12), alerte: true, champion: c }); e.traque = true; J.ennemis.push(e); if (c) J.ui.banniere(c.nom, 'Un champion entre dans la zone');
   }
   maj(dt) {
     const J = JEU; this.zone.maj(dt); if (this.maree) this.maree.maj(dt); this.largages = this.largages.filter(l => l.maj(dt)); if (!J.vivant) return;
     if (this.etat === 'pause') {
       if (this.choix > 0) { this.choix -= dt; if (this.choix <= 0) { J.pouvoirs.dus = Math.max(1, J.pouvoirs.dus); if (!J.pouvoirs.proposer(true)) this.choix = 0.2; } return; }
-      this.t -= dt; if (this.t > 0) return; this.vague++; this.file = this.composer(this.vague); this.etat = 'combat'; this.ts = 0; this.stagne = 0; J.ui.banniere(`Vague ${this.vague}`, this.vague === 1 ? 'Reste dans la zone et tiens bon' : ''); Son.jouer('alarme'); return;
+      this.t -= dt; if (this.t > 0) return; this.vague++; this.file = this.composer(this.vague); this.etat = 'combat'; this.ts = 0; this.stagne = 0; this.front = tangenteAuHasard(J.joueur.up); J.ui.banniere(`Vague ${this.vague}`, { 1: 'Ils arrivent tous du même côté', 4: 'Attention, ils arrivent de deux côtés', 7: 'Cette fois, ils tombent de partout' }[this.vague] || ''); Son.jouer('alarme'); if (J.pouv.fort) J.allies.dresser(1 + J.pouv.fort); return;
     }
     const vifs = J.ennemis.filter(e => !e.mort); this.ts -= dt; this.stagne += dt;
-    if (this.file.length && this.ts < 0 && vifs.length < 13) { this.ts = 0.5; this.apparaitre(this.file.shift()); this.stagne = 0; }
+    if (this.file.length && this.ts < 0 && vifs.length < ([4, 5, 6, 7, 9, 11][this.vague - 1] || 13)) { this.ts = this.vague < 5 ? 1 : 0.5; this.apparaitre(this.file.shift()); this.stagne = 0; }
     /* Un traînard coincé loin du joueur retombe du ciel tout près. */
     if (this.stagne > 14) { this.stagne = 8; vifs.forEach(e => { if (e.aspirer && !e.champion && e.pos.distanceTo(J.joueur.pos) > 38) { const d = this.lieu(12, 22); e.up.copy(d); e.alt = 26; e.vr = 0; this.P.point(d, 26, e.pos); } }); }
     if (!this.file.length && !vifs.length) this.finVague();
   }
   finVague() {
-    const J = JEU, v = this.vague; this.etat = 'pause'; this.t = 8; this.choix = 1.3; const b = 100 * v; this.score += b; J.mats = Math.min(999, J.mats + 40); J.ui.banniere('Vague repoussée', `+${b} points et 40 matériaux`); Son.jouer('coffre'); J.fx.part.gerbe(J.joueur.c, 30, ['#ffe23d', '#5affe0', '#ff5ae0'], 11, 1, 0.5, 0.05, { f: 2, g: 6 });
-    if (v % 2 === 0) this.largages.push(new Largage(this.P, this.lieu(7, 14))); if (v % 3 === 0) { this.zone.bouger(); J.ui.annonce('La zone se déplace : suis-la'); }
+    const J = JEU, v = this.vague; this.etat = 'pause'; this.t = v < 4 ? 10 : 8; this.choix = 1.3; const b = 100 * v; this.score += b; J.mats = Math.min(999, J.mats + 40); J.ui.banniere('Vague repoussée', `+${b} points et 40 matériaux`); Son.jouer('coffre'); J.fx.part.gerbe(J.joueur.c, 30, ['#ffe23d', '#5affe0', '#ff5ae0'], 11, 1, 0.5, 0.05, { f: 2, g: 6 });
+    if (v % 2 === 0 || v === 1) this.largages.push(new Largage(this.P, this.lieu(7, 14))); if (v > 3 && v % 3 === 0) { this.zone.bouger(); J.ui.annonce('La zone se déplace : suis-la'); }
   }
   vaincu(e) { const n = Math.round(e.e.prime * 10 * JEU.pouvoirs.multCombo()); this.score += n; return n; }
   texte() { const r = JEU.ennemis.filter(e => !e.mort).length + this.file.length; return { t: `Vague ${Math.max(1, this.vague + (this.etat === 'pause' ? 1 : 0))}`, s: this.etat === 'pause' ? `Prépare-toi : ${Math.max(0, Math.ceil(this.t))} s` : `${r} Grignoteur${r > 1 ? 's' : ''} à vaincre`, n: 0, max: 0 }; }

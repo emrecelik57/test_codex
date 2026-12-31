@@ -74,7 +74,7 @@ class Ennemi {
   }
   teinter() { const c = this.m.mat.color; if (this.gel > 0) c.setRGB(0.45, 1.05, 1.7); else if (this.brule) c.setRGB(1.35, 0.72, 0.5); else { const k = clamp(this.froid); c.setRGB(1 - k * 0.4, 1, 1 + k * 0.35); } }
   /* Les gourmands de Sucrelin préfèrent le gâteau, sauf si le joueur est tout près. */
-  proie() { const J = JEU, g = this.gourmand && J.obj && J.obj.appat; return g && this.pos.distanceTo(J.cible()) > 11 ? g : J.cible(); }
+  proie() { const J = JEU, g = this.gourmand && J.obj && J.obj.appat, r = J.allies.robot; if (!g && r.la && (this.leurre ??= Math.random() < 0.28) && !this.champion && r.c.distanceTo(this.pos) < 40) return r.c; return g && this.pos.distanceTo(J.cible()) > 11 ? g : J.cible(); }
   maj(dt) {
     this.teinter(); if (this.harpon || this.prise > 0 || this.gel > 0 || this.etourdi > 0) { this.fige(dt); return; }
     this.froid = Math.max(0, this.froid - dt * 0.12); dt *= 1 - 0.55 * clamp(this.froid); this.calme += dt;
@@ -263,7 +263,7 @@ class Boss {
   constructor(P) {
     this.P = P; this.d = P.camps[0].clone(); this.up = this.d.clone(); this.h = 7.4;
     this.pos = P.point(this.d, this.h); this.cap = tangenteAuHasard(this.d);
-    this.pv = this.max = 9500 * (1 + JEU.niveau * 0.035); this.e = { nom: 'Goinfrax le Dévoreur' };
+    this.pv = this.max = 8600 * JEU.durete(); this.e = { nom: 'Goinfrax le Dévoreur' };
     this.m = creerBoss(); JEU.sc.add(this.m);
     this.etat = 'dort'; this.t = 0; this.te = 0; this.ouvert = 0; this.phase = 0; this.flash = 0; this.dernier = ''; this.ondes = []; this.met = []; this.n = 0; this.mains = [0, 0]; this.alt = 0;
     this.placer();

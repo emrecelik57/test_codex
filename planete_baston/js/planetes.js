@@ -58,9 +58,25 @@ const PLANETES = [
   },
 ];
 
+/* Un minerai par planète : on le récolte en farming et il paie les améliorations. */
+const MINERAIS = {
+  verdane: { nom: 'jadrine', c: '#2fd46a', haut: '#d2ffcf', bas: '#128a5a' }, ambrelune: { nom: 'ambre', c: '#ff9d1f', haut: '#fff0a0', bas: '#c2501a' }, givrale: { nom: 'givrite', c: '#4fc8ff', haut: '#f0fdff', bas: '#2a6fd8' },
+  sucrelin: { nom: 'sucrine', c: '#ff5fc0', haut: '#ffe0f4', bas: '#b02a8a' }, fournaise: { nom: 'magmatite', c: '#ff4a1f', haut: '#ffd84a', bas: '#8a1a2a' }, necroz: { nom: 'nécrium', c: '#a64bff', haut: '#eec2ff', bas: '#4a1f9c' },
+};
+/* « de jadrine » mais « d’ambre ». */
+const deMin = id => (/^[aeiou]/.test(MINERAIS[id].nom) ? 'd’' : 'de ') + MINERAIS[id].nom;
+const eclat = (a, m, r, h, o) => a.add(new THREE.CylinderGeometry(0, r, h * 0.35, 6, 1).toNonIndexed().translate(0, h * 0.675, 0), m.c, { ...o, bas: m.c, haut: m.haut }) && a.add(new THREE.CylinderGeometry(r, r * 0.72, h * 0.5, 6, 1).toNonIndexed().translate(0, h * 0.25, 0), m.c, { ...o, bas: m.bas, haut: m.c });
+/* Petit morceau à ramasser. */
+function pepite(m) { const a = new Atelier(); eclat(a, m, 0.17, 0.75, { p: [0, -0.3, 0], lum: 0.7 }); eclat(a, m, 0.12, 0.5, { p: [0.18, -0.28, 0.05], r: [0, 0, -0.5], lum: 0.7 }); eclat(a, m, 0.12, 0.45, { p: [-0.17, -0.28, -0.05], r: [0.2, 0, 0.5], lum: 0.7 }); const g = a.fin(); g.computeVertexNormals(); return g; }
+
 /* ---------- Décors ---------- */
 /* Chaque recette renvoie la géométrie et : r rayon solide, h hauteur, pv points de vie, mat matériaux gagnés. */
 const DECORS = {
+  minerai(def) {
+    const a = new Atelier(), m = MINERAIS[def.id], k = def.sol4; a.add(bosse(0.95, 2, 0.4, 60, true), k.roche, { p: [0, 0.1, 0], e: [1.15, 0.6, 1.1], bas: k.roche2, haut: k.roche });
+    [[0, 0.25, 0, 0.36, 2.1, 0, 0], [0.5, 0.2, 0.1, 0.26, 1.5, 0.1, -0.5], [-0.48, 0.2, 0.15, 0.27, 1.4, 0.15, 0.55], [0.1, 0.2, -0.45, 0.22, 1.2, -0.55, 0], [-0.05, 0.2, 0.52, 0.2, 1, 0.6, 0.05]].forEach(([x, y, z, r, h, rx, rz]) => eclat(a, m, r, h, { p: [x, y, z], r: [rx, 0.4, rz], lum: 0.55 }));
+    return { geo: a.fin(), r: 0.75, h: 1.7, pv: 48, mat: 0, yc: 0.95, rc: 1.15, minerai: def.id };
+  },
   arbre() {
     const a = new Atelier();
     a.add(cyl(0.26, 0.5, 3.2, 9), '#8a5a35', { p: [0, 1.5, 0], bas: '#5f3b26' });
@@ -378,6 +394,9 @@ class Planete {
       const t = t0.clone().applyAxisAngle(depart, az);
       camps.push([glisser(depart, t, (deg * Math.PI / 180) * def.R, def.R), 13, 24]);
     });
+    /* Chez Goinfrax, deux camps de plus : le premier lieu est son arène. */
+    if (def.boss) [[42, 1.1], [66, -1.3]].forEach(([deg, az]) => camps.push([glisser(depart, t0.clone().applyAxisAngle(depart, az), (deg * Math.PI / 180) * def.R, def.R), 13, 24]));
+    this.sites = def.boss ? [1, 2] : [0, 1, 2];
     this.camps = camps.map(([d, a, b]) => { this.plat(d, a, b); return d; });
     this.coffresDir = [];
     for (let i = 0; i < 5; i++) {
@@ -457,7 +476,7 @@ class Planete {
       uBas: C(s.bas), uBas2: C(s.bas2), uHaut: C(s.haut), uRive: C(s.rive), uRoche: C(s.roche), uRoche2: C(s.roche2), uCheminC: C(s.chemin), uFond: C(s.fond),
       uVeine: C(def.veine ? def.veine[0] : '#000'), uVeineF: { value: def.veine ? def.veine[1] : 0 }, uAir: C(def.ciel[1]),
       uR: { value: this.R }, uMer: { value: this.mer }, uCime: { value: def.cime },
-      uMal: { value: [0, 1, 2].map(i => (def.boss || !this.camps[i] ? new THREE.Vector4(0, 1, 0, 0) : new THREE.Vector4(...this.camps[i].toArray(), 25))) },
+      uMal: { value: [0, 1, 2].map(i => (!this.sites.includes(i) ? new THREE.Vector4(0, 1, 0, 0) : new THREE.Vector4(...this.camps[i].toArray(), 25))) },
     };
     this.matSol = matSol(def, this.uSol);
     this.pres = new THREE.Group();
@@ -469,6 +488,7 @@ class Planete {
     yield;
     this.creerMer(); this.creerMer(24); yield;
     for (const [type, n] of def.decor) { this.semer(type, Math.round(n * (['maison', 'moulin', 'pyramide', 'champi', 'arche', 'igloo', 'painEpice', 'forge'].includes(type) ? 1 : q.densite))); yield; }
+    this.semer('minerai', 88, this.filons()); this.mines = this.decors.filter(o => o.minerai); yield;
     this.creerNuages(q); this.creerAir();
     yield;
   }
@@ -544,18 +564,23 @@ class Planete {
       this.groupe.add(c);
     }
   }
-  semer(type, n) {
-    const rec = DECORS[type](), im = new THREE.InstancedMesh(rec.geo, MAT.objet, n), r = this.alea, d = v3(), q = new Quat(), m = new Mat4(), p = v3();
+  /* Vingt-deux filons de quatre gisements ; le premier est à deux pas de la zone d'arrivée. */
+  filons() {
+    const r = this.alea, l = []; let k = 0, c = null;
+    return () => { if (k++ % 4 === 0) { for (let i = 0; i < 60; i++) { const d = l.length ? v3(r() - 0.5, r() - 0.5, r() - 0.5).normalize() : glisser(this.depart, tangenteAuHasard(this.depart, r), 17 + r() * 5, this.R); if (this.relief(d) > this.mer + 1.2 && this.pente(d) < 0.7 && !l.some(o => o.dot(d) > 0.975)) { c = d; break; } } l.push(c); } return glisser(c, tangenteAuHasard(c, r), 1.5 + r() * 5, this.R); };
+  }
+  semer(type, n, lieu) {
+    const rec = DECORS[type](this.def), im = new THREE.InstancedMesh(rec.geo, MAT.objet, n), r = this.alea, d = v3(), q = new Quat(), m = new Mat4(), p = v3();
     im.castShadow = im.receiveShadow = true;
     const grand = rec.r > 2 || type === 'arche';
     let k = 0;
     for (let essai = 0; essai < n * 40 && k < n; essai++) {
       const u = r() * 2 - 1, t = r() * TAU, s = Math.sqrt(1 - u * u);
-      d.set(s * Math.cos(t), u, s * Math.sin(t));
-      if (!grand && rec.r && type !== 'champi' && this.b(d.x * 4 + 20, d.y * 4, d.z * 4) < this.def.foret - 0.55 - r() * 0.5) continue;
+      if (lieu) d.copy(lieu()); else d.set(s * Math.cos(t), u, s * Math.sin(t));
+      if (!lieu && !grand && rec.r && type !== 'champi' && this.b(d.x * 4 + 20, d.y * 4, d.z * 4) < this.def.foret - 0.55 - r() * 0.5) continue;
       const h = this.relief(d);
       if (h < this.mer + (grand ? 1.6 : 1) || h > 14) continue;
-      if (this.chemin(d) > 0.05 || this.pente(d) > (grand ? 0.22 : 0.7)) continue;
+      if ((!lieu && this.chemin(d) > 0.05) || this.pente(d) > (grand ? 0.22 : 0.7)) continue;
       if (this.lieux.some(l => Math.acos(clamp(l.d.dot(d), -1, 1)) * this.R < l.a + rec.r + (type === 'arche' ? 8 : 1))) continue;
       if (grand && this.decors.some(o => o.r > 2 && o.d.dot(d) > 0.985)) continue;
       if (!grand && this.decors.some(o => o.r > 2 && o.d.dot(d) > 0.9975)) continue;
@@ -564,7 +589,7 @@ class Planete {
       p.copy(d).multiplyScalar(this.R + h - 0.12);
       m.compose(p, q, v3(e, e, e));
       im.setMatrixAt(k, m);
-      this.decors.push({ d: d.clone(), p: p.clone().add(this.pos), r: rec.r * e, h: rec.h * e, pv: rec.pv * e, mat: rec.mat, yc: rec.yc * e, rc: rec.rc * e, e, im, i: k, type, q: q.clone(), ressort: rec.ressort, gemme: rec.gemme, vif: true });
+      this.decors.push({ d: d.clone(), p: p.clone().add(this.pos), r: rec.r * e, h: rec.h * e, pv: rec.pv * e, mat: rec.mat, yc: rec.yc * e, rc: rec.rc * e, e, im, i: k, type, q: q.clone(), ressort: rec.ressort, gemme: rec.gemme, minerai: rec.minerai, vif: true });
       k++;
     }
     im.count = k;

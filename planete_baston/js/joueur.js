@@ -10,7 +10,8 @@ const ARMES = [
 ];
 const TYPES_TIR = ['plasma', 'plomb', 'nova', 'aiguille', 'graviton'];
 const GRAPPIN = { portee: 62, vit: 40, delai: 1.7 };
-const PUISSANCE = [1, 1.28, 1.6, 2, 2.5];
+/* Dégâts selon le niveau : cinq raretés, puis des niveaux de maîtrise. */
+const puissance = n => [1, 1.28, 1.6, 2, 2.5][n] || 2.5 + (n - 4) * 0.22;
 
 class Joueur {
   constructor(sc, tenue) {
@@ -116,7 +117,7 @@ class Joueur {
       if (o.r > 0 && this.haut < o.h) pousse(o.p, o.r + 0.42);
     }
     for (const f of J.foreuses) if (!f.mort && this.haut < 7) pousse(f.pos, 3);
-    if (J.obj && J.obj.solide && this.haut < J.obj.solide.h) pousse(J.obj.solide.pos, J.obj.solide.r);
+    if (J.obj && J.obj.solide && this.haut < J.obj.solide.h) pousse(J.obj.solide.pos, J.obj.solide.r); if (J.ferme) for (const s of J.ferme.solides) if (this.haut < s.h) pousse(s.pos, s.r);
     if (J.navette.etat === 'sol' && this.haut < 2.4) pousse(J.navette.pos, 2.5);
     for (const m of J.murs) { if (m === this.sur) continue; const k = m.bloque(m.local(this.pos, _i3)); if (!k) continue; const n = _i1.copy(k).applyQuaternion(m.m.quaternion); this.pos.add(n); const l = n.length(); if (l > 1e-5) { n.multiplyScalar(1 / l); const vn = this.v.dot(n); if (vn < 0) this.v.addScaledVector(n, -vn); } }
     if (J.boss && !J.boss.mort) { const l = _i1.copy(this.pos).sub(J.boss.pos), k = l.length(); if (k < 5.8) { this.pos.addScaledVector(l, (5.8 - k) / k); } }
@@ -144,7 +145,7 @@ class Joueur {
     else if (e.balles <= 0) { e.recharge = a.recharge; Son.jouer('vide'); return; }
 
     this.tir = 1 / a.cadence; e.delai = 0; this.vientDeTirer = 1.1;
-    const L = this.regard(), b = this.perso.armes[this.arme].localToWorld(v3().copy(this.perso.armes[this.arme].userData.bouche)), but = J.visee(L, a.lunette ? 200 : 120), k = PUISSANCE[J.niv['arme' + this.arme]];
+    const L = this.regard(), b = this.perso.armes[this.arme].localToWorld(v3().copy(this.perso.armes[this.arme].userData.bouche)), but = J.visee(L, a.lunette ? 200 : 120), k = puissance(J.niv['arme' + this.arme]);
     const double = Math.random() < 0.16 * J.pouv.double, n = (a.plombs || 1) * (double && !a.rayon ? 2 : 1), base = v3().copy(but).sub(b).normalize();
     if (base.dot(L) < 0.3) base.copy(L);
     const ec = Math.max(a.ecart, double ? 0.03 : 0) * (this.zoom > 0.5 ? 0.5 : 1), reb = J.pouv.ricochet;
@@ -294,7 +295,7 @@ class Navette {
       if (P.relief(c) < P.mer + 0.9 || P.pente(c) > 0.3) continue;
       const p = P.point(c, 0);
       if (P.decors.some(o => o.vif && o.r > 0 && o.p.distanceTo(p) < o.r + 4.2)) continue;
-      if (JEU.foreuses.some(f => !f.mort && f.pos.distanceTo(p) < 9) || JEU.coffres.some(k => k.pos.distanceTo(p) < 5)) continue;
+      if (JEU.foreuses.some(f => !f.mort && f.pos.distanceTo(p) < 9) || JEU.coffres.some(k => k.pos.distanceTo(p) < 5) || (JEU.ferme && JEU.ferme.solides.some(s => s.pos.distanceTo(p) < s.r + 5))) continue;
       return c;
     }
     return null;
@@ -363,7 +364,7 @@ class Navette {
 
     /* Canons jumelés et missiles. */
     this.tir -= dt; this.rm += dt; if (this.missiles < 4 && this.rm > 2.4) { this.missiles++; this.rm = 0; }
-    const but = C.tir || C.viseAppuye ? J.visee(f, 340) : null, k = PUISSANCE[J.niv.navette];
+    const but = C.tir || C.viseAppuye ? J.visee(f, 340) : null, k = puissance(J.niv.navette);
     if (C.tir && this.tir <= 0) {
       this.tir = 0.095; this.cote ^= 1; this.m.updateMatrixWorld(true);
       const b = this.m.localToWorld(v3().copy(this.m.bouches[this.cote])), d = v3().copy(but).sub(b).normalize();

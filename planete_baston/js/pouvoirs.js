@@ -8,7 +8,10 @@ const POUVOIRS = [
   { id: 'givre', nom: 'Coup de froid', max: 3, c: '#7fe8ff', t: () => 'Tes tirs ralentissent, puis gèlent sur place' },
   { id: 'boum', nom: 'Pop-corn', max: 3, c: '#ffd23d', t: n => `Les ennemis vaincus explosent sur ${boumRayon(n)} m` },
   { id: 'soif', nom: 'Paille magique', max: 3, c: '#ff4a6a', t: n => `Chaque K.-O. te rend ${n * 4} points de vie` },
-  { id: 'copain', nom: 'Copain drone', max: 3, c: '#f7f4ee', t: n => (n > 1 ? `${n} drones tirent avec toi` : 'Un petit drone tire avec toi') },
+  { id: 'copain', nom: 'Copain drone', max: 3, c: '#f7f4ee', aide: 1, t: n => (n > 1 ? `${n} drones tirent avec toi` : 'Un petit drone tire avec toi') },
+  { id: 'robot', nom: 'Boulon le robot', max: 3, c: '#ffb52e', aide: 1, t: n => ['Un robot costaud se bat à tes côtés', 'Boulon tape plus fort et lance des grenades', 'Boulon te soigne pendant le combat'][n - 1] },
+  { id: 'canon', nom: 'Tourelle de poche', max: 3, c: '#5affe0', aide: 1, t: n => (n > 1 ? `${n} tourelles te suivent et tirent toutes seules` : 'Une tourelle se pose près de toi et tire toute seule') },
+  { id: 'fort', nom: 'Murs réflexes', max: 3, c: '#6fc4ff', aide: 1, t: n => `+80 matériaux, et ${1 + n} murs surgissent quand tu es en danger` },
   { id: 'lynx', nom: 'Œil de lynx', max: 3, c: '#ffe23d', t: n => `Tirs critiques : +${n * 40} % de dégâts` },
   { id: 'dash', nom: 'Dash bulldozer', max: 3, c: '#7dffd8', t: n => `Ton dash fait ${45 * n} dégâts et revient plus vite` },
   { id: 'grappin', nom: 'Grappin musclé', max: 3, c: '#5affe0', t: () => 'Grappin plus rapide, et il cogne plus fort' },
@@ -16,7 +19,7 @@ const POUVOIRS = [
   { id: 'frais', nom: 'Ventilo de poche', max: 3, c: '#a8e4ff', t: () => 'La sulfateuse chauffe moins, tout recharge plus vite' },
   { id: 'coeur', nom: 'Gros cœur', max: 4, c: '#ff6fae', t: n => `${100 + n * 25} points de vie au maximum` },
   { id: 'aimant', nom: 'Aimant à cristaux', max: 2, c: '#38a6ff', t: () => 'Le butin vient à toi de loin, +20 % d’expérience' },
-  { id: 'tourelle', nom: 'Murs méchants', max: 3, c: '#ffb52e', t: n => `Tes murs et tours tirent ${n > 1 ? 'plus vite ' : ''}sur les ennemis` },
+  { id: 'tourelle', nom: 'Murs méchants', max: 3, c: '#ff8a4a', aide: 1, t: n => `Tes murs et tours tirent ${n > 1 ? 'plus vite ' : ''}sur les ennemis` },
   { id: 'comete', nom: 'Pluie de comètes', max: 3, c: '#c99aff', t: n => `Tous les 10 K.-O., ${3 + n * 2} comètes tombent` },
   { id: 'double', nom: 'Double dose', max: 3, c: '#4fd13a', t: n => `${n * 16} % de chances de tirer deux fois` },
   { id: 'semelles', nom: 'Semelles sismiques', max: 3, c: '#e8a75a', t: () => 'Tes gros atterrissages font une onde de choc' },
@@ -26,6 +29,7 @@ const FUSIONS = [
   { id: 'blizzard', nom: 'Blizzard électrique', faut: ['givre', 'foudre'], c: '#59d8ff', t: () => 'Tes éclairs gèlent tout ce qu’ils touchent' },
   { id: 'flipper', nom: 'Flipper', faut: ['ricochet', 'lynx'], c: '#ff5ae0', t: () => 'Chaque rebond est un tir critique' },
   { id: 'bastion', nom: 'Château fort', faut: ['tourelle', 'copain'], c: '#ffd83d', t: () => 'Construire coûte moitié moins, et tes murs lancent des bombes' },
+  { id: 'escouade', nom: 'Escouade', faut: ['robot', 'canon'], c: '#ffb52e', t: () => 'Boulon et tes tourelles tirent aussi des roquettes' },
   { id: 'catapulte', nom: 'Catapulte humaine', faut: ['grappin', 'semelles'], c: '#7dffd8', t: () => 'Chaque arrivée au grappin déclenche une onde de choc' },
 ];
 const feuDeg = n => 8 + n * 9, boumRayon = n => 4 + n;
@@ -46,8 +50,11 @@ class Pouvoirs {
     while (J.xp >= xpPour(J.niveau)) { J.xp -= xpPour(J.niveau); J.niveau++; this.dus++; Son.jouer('niveau'); J.ui.annonce(`Niveau ${J.niveau + 1} : un pouvoir t’attend`); if (J.mode === 'pied') J.fx.onde(J.joueur.pos.clone().addScaledVector(J.joueur.up, 0.4), J.joueur.up, 7, '#ffe23d', 0.7); }
   }
   tirage() {
-    const P = JEU.pouv, f = FUSIONS.filter(x => !P[x.id] && x.faut.every(k => P[k])), l = POUVOIRS.filter(x => P[x.id] < x.max && !(x.id === 'frais' && false)), r = [];
-    if (f.length && Math.random() < 0.75) r.push({ ...pioche(f), fusion: true });
+    const P = JEU.pouv, f = FUSIONS.filter(x => !P[x.id] && x.faut.every(k => P[k])), l = POUVOIRS.filter(x => P[x.id] < x.max), r = [];
+    /* En survie, le tout premier choix ne propose que du renfort, et les deux suivants en gardent toujours un. */
+    const S = JEU.survie, renfort = () => { const a = l.filter(x => x.aide); if (a.length) r.push(l.splice(l.indexOf(pioche(a)), 1)[0]); };
+    if (S && !S.choisis) return ['robot', 'canon', 'fort'].map(id => l.find(x => x.id === id));
+    if (f.length && Math.random() < 0.75) r.push({ ...pioche(f), fusion: true }); if (S && S.choisis < 3) renfort();
     /* Un pouvoir déjà pris a un peu plus de chances de revenir : cela aide à construire un style. */
     while (r.length < 3 && l.length) { const poids = l.map(x => (P[x.id] ? 1.7 : 1)), tot = poids.reduce((a, b) => a + b); let k = Math.random() * tot, i = 0; while ((k -= poids[i]) > 0 && i < l.length - 1) i++; r.push(l.splice(i, 1)[0]); }
     return r;
@@ -62,7 +69,7 @@ class Pouvoirs {
   touche(e) { const i = ['Digit1', 'Digit2', 'Digit3'].indexOf(e.code), k = i < 0 ? ['Numpad1', 'Numpad2', 'Numpad3'].indexOf(e.code) : i; if (k >= 0 && !e.repeat) this.prendre(k); }
   prendre(i) {
     const J = JEU, c = this.cartes[i]; if (!c || J.etat !== 'choix' || performance.now() - this.ouvert < 350) return;
-    J.pouv[c.id]++; this.dus--; this.cartes = []; if (c.id === 'coeur') J.pv = Math.min(J.pvMax(), J.pv + 25);
+    J.pouv[c.id]++; this.dus--; this.cartes = []; if (J.survie) J.survie.choisis++; if (c.id === 'coeur') J.pv = Math.min(J.pvMax(), J.pv + 25); if (c.id === 'fort') J.mats = Math.min(999, J.mats + 80);
     document.body.classList.remove('choix'); J.ui.fermerChoix(); J.etat = 'jeu'; Commandes.liberer(); Commandes.capturer(); Son.couper(false); Son.jouer('achat'); this.guet = 0;
     if (c.fusion) { J.ui.banniere(c.nom, c.t()); Son.jouer('coffre'); } J.sauver();
     if (this.dus) this.proposer(true);
