@@ -46,7 +46,7 @@ class Titan {
   constructor(P, d, o, f) {
     Object.assign(this, { type: 'titan', titan: true, P, d: d.clone(), up: d.clone(), camp: -7, alerte: true, vol: true, traque: true, vu: 0, flash: 0, t: 0, te: 0, etat: 'arrive', contact: 0, alt: 46, vr: 0, vif: 1, n: 0, phase: 0 });
     this.e = { nom: f.nom, r: f.r, yc: f.yc, prime: 40, deg: f.deg * (JEU.survie ? 1 : JEU.hargne()) }; appliquerMutation(this, o.mut); this.ech = (o.ech || 1) * (this.geant || 1); this.e.r *= this.ech; this.e.yc *= this.ech;
-    this.pv = this.max = f.pv * JEU.durete() * this.gros; this.pos = P.point(d, this.alt); this.cap = tangenteAuHasard(d); this.v = v3(); this.rav = new Ravage(P, f.c); this.couleurs = f.couleurs;
+    this.pv = this.max = f.pv * ROBUSTE * JEU.durete() * this.gros; this.pos = P.point(d, this.alt); this.cap = tangenteAuHasard(d); this.v = v3(); this.rav = new Ravage(P, f.c); this.couleurs = f.couleurs;
     this.m = f.modele(); this.m.scale.setScalar(this.ech); JEU.sc.add(this.m); this.placer();
   }
   centre(s) { return s.copy(this.pos).addScaledVector(this.up, this.e.yc); }
@@ -144,7 +144,7 @@ function creerDragonne(n) {
 class Dragonne extends Ver {
   constructor(P, d, o = {}) {
     super(P, d, { nom: 'Blizzarde', n: 12, modele: creerDragonne, mut: o.mut, teintes: { boum: ['#ffffff', '#8fe8ff', '#4a8ff0'], bris: ['#bff2ff', '#5fb8f0', '#ffffff'] } });
-    this.pv = this.max = 2900 * JEU.durete() * this.gros; this.h = 48; this.etat = 'vole'; this.bombe = 1.6; this.rav = new Ravage(P, '#8fe8ff'); this.e.deg = 19 * (JEU.survie ? 1 : JEU.hargne()) * (this.geant ? 1.25 : 1); this.up.copy(d); P.point(d, this.h, this.pos); this.trace.forEach((t, i) => t.copy(this.pos).addScaledVector(this.cap, -i * 0.6)); this.suite();
+    this.pv = this.max = 2900 * ROBUSTE * JEU.durete() * this.gros; this.h = 48; this.etat = 'vole'; this.bombe = 1.6; this.rav = new Ravage(P, '#8fe8ff'); this.e.deg = 19 * (JEU.survie ? 1 : JEU.hargne()) * (this.geant ? 1.25 : 1); this.up.copy(d); P.point(d, this.h, this.pos); this.trace.forEach((t, i) => t.copy(this.pos).addScaledVector(this.cap, -i * 0.6)); this.suite();
   }
   suite() { super.suite(); if (this.m.ailes) { const b = this.etat === 'pose' ? 0.25 : Math.sin(this.t * (this.etat === 'pique' ? 3 : 6)) * 0.55; this.m.ailes.forEach(o => { o.rotation.z = o.k * (b + 0.15); }); } }
   maj(dt) {

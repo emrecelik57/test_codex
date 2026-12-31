@@ -1,4 +1,6 @@
 'use strict';
+/* Vie en plus pour tous les boss : ils doivent durer assez longtemps pour montrer leurs attaques. */
+const ROBUSTE = 1.45;
 /* Les Grignoteurs : troupes au sol, foreuses, boss, et le trafic spatial. */
 
 /* Les géométries sont construites une fois par espèce, puis partagées. */
@@ -123,6 +125,7 @@ class Ennemi {
     }
     P.point(h, this.alt, this.pos);
     for (const o of J.proches) if (o.vif && o.r > 0.3 && !this.vol) { const l = _i1.copy(this.pos).sub(o.p); l.addScaledVector(h, -l.dot(h)); const k = l.length(), m = o.r + e.r * 0.7; if (k < m && k > 0.01) this.pos.addScaledVector(l, (m - k) / k); }
+    if (!this.vol) for (const o of J.murs) if (o.type === 'tour') { const l = _i1.copy(this.pos).sub(o.pos); l.addScaledVector(h, -l.dot(h)); const k = l.length(), m = 3.5 + e.r; if (k < m && k > 0.01) this.pos.addScaledVector(l, (m - k) / k); }
 
     /* Orientation et tir. */
     const face = this.alerte ? D : this.v.lengthSq() > 0.3 ? _i2.copy(this.v).normalize() : this.cap;
@@ -263,7 +266,7 @@ class Boss {
   constructor(P) {
     this.P = P; this.d = P.camps[0].clone(); this.up = this.d.clone(); this.h = 7.4;
     this.pos = P.point(this.d, this.h); this.cap = tangenteAuHasard(this.d);
-    this.pv = this.max = 8600 * JEU.durete(); this.e = { nom: 'Goinfrax le Dévoreur' };
+    this.pv = this.max = 8600 * ROBUSTE * JEU.durete(); this.e = { nom: 'Goinfrax le Dévoreur' };
     this.m = creerBoss(); JEU.sc.add(this.m);
     this.etat = 'dort'; this.t = 0; this.te = 0; this.ouvert = 0; this.phase = 0; this.flash = 0; this.dernier = ''; this.ondes = []; this.met = []; this.n = 0; this.mains = [0, 0]; this.alt = 0;
     this.placer();

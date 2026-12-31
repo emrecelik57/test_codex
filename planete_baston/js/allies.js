@@ -45,7 +45,7 @@ class Robot {
     const J = JEU, P = J.planete, ici = n > 0 && P && J.mode === 'pied' && J.vivant; this.m.visible = !!ici; if (!ici) { this.la = false; return; }
     const j = J.joueur, h = this.d, lieu = a => glisser(j.up, v3().copy(j.cap).applyAxisAngle(j.up, a), 3.3, P.R); this.t += dt; this.guet -= dt; this.recul = Math.max(0, this.recul - dt * 6); this.joie = Math.max(0, this.joie - dt);
     const base = lieu(1.05), ecart = Math.acos(clamp(h.dot(j.up), -1, 1)) * P.R; if (!this.la || ecart > 42) this.arriver(P, base);
-    if (this.guet < 0) { this.guet = 0.22; this.cible = J.allies.cible(this.c, 38); this.veine = this.cible || J.survie ? null : J.proches.filter(o => o.vif && o.minerai && o.p.distanceTo(j.pos) < 17).sort((a, b) => a.p.distanceToSquared(this.pos) - b.p.distanceToSquared(this.pos))[0]; }
+    if (this.guet < 0) { this.guet = 0.22; this.cible = J.allies.cible(this.c, 30); this.veine = this.cible || J.survie ? null : J.proches.filter(o => o.vif && o.minerai && o.p.distanceTo(j.pos) < 17).sort((a, b) => a.p.distanceToSquared(this.pos) - b.p.distanceToSquared(this.pos))[0]; }
     if (this.cible && this.cible.mort) this.cible = null; if (this.veine && !this.veine.vif) this.veine = null;
     /* En combat il s'avance entre le joueur et l'ennemi, sans trop s'éloigner. */
     let but = base; const vise = this.cible ? this.cible.centre(v3()) : this.veine ? v3().copy(this.veine.p).addScaledVector(this.veine.d, this.veine.yc) : null;
@@ -62,11 +62,11 @@ class Robot {
     /* Tir, grenades, soins. */
     this.tir -= dt; this.gre -= dt; this.soin -= dt; const ech = J.durete(), roq = J.pouv.escouade;
     if (vise && this.tir <= 0 && J.degage(this.c, vise)) {
-      this.tir = 0.27 / (1 + 0.1 * Math.min(6, n - 1)); this.recul = 1; m.updateMatrixWorld(true); const b = m.canon.localToWorld(v3(0, -0.06, 0.8)), d = v3().copy(vise); if (this.cible && this.cible.v) d.addScaledVector(this.cible.v, b.distanceTo(vise) / 120); d.sub(b).normalize();
-      const r = roq && ++this.compte % 4 === 0; J.proj.tirer(r ? 'missile' : 'clou', b, d.multiplyScalar(r ? 60 : 120), { ami: true, deg: (r ? 26 : 8 + 3 * n) * ech, vie: r ? 1 : 0.5, zone: r ? 3.4 : 0, src: 'robot' }); J.fx.part.emettre(b, v3(), '#5affe0', 0.07, 1.1, 0.2, { f: 2.2 }); Son.jouer('plasma', 0.28);
+      this.tir = 0.42 / (1 + 0.06 * Math.min(6, n - 1)); this.recul = 1; m.updateMatrixWorld(true); const b = m.canon.localToWorld(v3(0, -0.06, 0.8)), d = v3().copy(vise); if (this.cible && this.cible.v) d.addScaledVector(this.cible.v, b.distanceTo(vise) / 120); d.sub(b).normalize();
+      const r = roq && ++this.compte % 4 === 0; J.proj.tirer(r ? 'missile' : 'clou', b, d.multiplyScalar(r ? 60 : 120), { ami: true, deg: (r ? 14 : 4 + 1.4 * n) * ech, vie: r ? 1 : 0.5, zone: r ? 3.4 : 0, src: 'robot' }); J.fx.part.emettre(b, v3(), '#5affe0', 0.07, 1.1, 0.2, { f: 2.2 }); Son.jouer('plasma', 0.28);
     }
-    if (n > 1 && this.cible && this.gre <= 0 && this.c.distanceTo(vise) < 32) { this.gre = 4.6; const b = v3().copy(this.c).addScaledVector(h, 0.7), d = v3().copy(vise).sub(b), t = Math.min(1.1, d.length() / 42); J.proj.tirer('nova', b, d.normalize().multiplyScalar(42).addScaledVector(h, 7 * t), { ami: true, deg: (26 + 9 * n) * ech, zone: 4.6, vie: 2, poids: 14, src: 'robot' }); Son.jouer('nova', 0.5); }
-    if (n > 2 && this.soin <= 0 && (J.bouclier < J.bouclierMax() || J.pv < J.pvMax())) { this.soin = 8; const s = 12 + 3 * n; if (J.bouclier < J.bouclierMax()) J.bouclier = Math.min(J.bouclierMax(), J.bouclier + s); else J.pv = Math.min(J.pvMax(), J.pv + s); J.rayons.trait(this.c, j.c, '#62e35a', 0.06, 0.35); J.fx.part.gerbe(j.c, 10, ['#62e35a', '#ffffff'], 4, 0.6, 0.4, 0.05, { f: 1.8 }); Son.jouer('soin', 0.5); }
+    if (n > 1 && this.cible && this.gre <= 0 && this.c.distanceTo(vise) < 32) { this.gre = 7; const b = v3().copy(this.c).addScaledVector(h, 0.7), d = v3().copy(vise).sub(b), t = Math.min(1.1, d.length() / 42); J.proj.tirer('nova', b, d.normalize().multiplyScalar(42).addScaledVector(h, 7 * t), { ami: true, deg: (14 + 4 * n) * ech, zone: 4.6, vie: 2, poids: 14, src: 'robot' }); Son.jouer('nova', 0.5); }
+    if (n > 2 && this.soin <= 0 && (J.bouclier < J.bouclierMax() || J.pv < J.pvMax())) { this.soin = 13; const s = 6 + 1.5 * n; if (J.bouclier < J.bouclierMax()) J.bouclier = Math.min(J.bouclierMax(), J.bouclier + s); else J.pv = Math.min(J.pvMax(), J.pv + s); J.rayons.trait(this.c, j.c, '#62e35a', 0.06, 0.35); J.fx.part.gerbe(j.c, 10, ['#62e35a', '#ffffff'], 4, 0.6, 0.4, 0.05, { f: 1.8 }); Son.jouer('soin', 0.5); }
   }
 }
 
@@ -85,11 +85,11 @@ class Canon {
     if (this.etat === 'tombe') { this.alt -= dt * 62; J.fx.part.emettre(this.pos, v3(), '#5affe0', 0.35, 0.8, 0.1, { f: 1.6 }); if (this.alt <= 0) { this.alt = 0; this.etat = 'pret'; J.fx.poussiere(P.point(this.d, 0.2), P.def.sol, 10, 0.8); J.fx.onde(P.point(this.d, 0.3), this.d, 3.5, '#5affe0', 0.4); Son.jouer('sol', 1); } return; }
     if (this.etat === 'replie') { const k = this.m.scale.x - dt * 3; this.m.scale.setScalar(Math.max(0.01, k)); if (k <= 0) this.etat = 'absent'; return; }
     if (this.pos.distanceTo(J.joueur.pos) > 34) { this.etat = 'replie'; return; }
-    const o = v3().copy(this.pos).addScaledVector(this.d, 1.3), e = J.allies.cible(o, 34); this.tir -= dt; this.m.tete.position.y = 0.98 + Math.sin(this.t * 2) * 0.02;
+    const o = v3().copy(this.pos).addScaledVector(this.d, 1.3), e = J.allies.cible(o, 28); this.tir -= dt; this.m.tete.position.y = 0.98 + Math.sin(this.t * 2) * 0.02;
     if (!e) { this.m.tete.rotation.set(0, Math.sin(this.t * 0.8) * 0.9, 0); return; }
     const c = e.centre(v3()), D = v3().copy(c).sub(o).normalize(), q = this.m.quaternion.clone().invert(), l = v3().copy(D).applyQuaternion(q); this.m.tete.rotation.set(0, 0, 0); this.m.tete.rotation.order = 'YXZ'; this.m.tete.rotation.y = Math.atan2(l.x, l.z); this.m.tete.rotation.x = -Math.asin(clamp(l.y, -0.9, 0.9));
-    if (this.tir > 0 || !J.degage(o, c)) return; this.tir = 0.36; this.cote ^= 1; this.m.updateMatrixWorld(true);
-    const b = this.m.tete.localToWorld(v3(this.cote ? 0.4 : -0.4, 0.26, 0.8)), r = J.pouv.escouade && ++this.compte % 4 === 0; J.proj.tirer(r ? 'missile' : 'clou', b, c.sub(b).normalize().multiplyScalar(r ? 60 : 115), { ami: true, deg: (r ? 28 : 9 + 3 * n) * J.durete(), vie: r ? 1 : 0.45, zone: r ? 3.4 : 0, src: 'canon' });
+    if (this.tir > 0 || !J.degage(o, c)) return; this.tir = 0.5; this.cote ^= 1; this.m.updateMatrixWorld(true);
+    const b = this.m.tete.localToWorld(v3(this.cote ? 0.4 : -0.4, 0.26, 0.8)), r = J.pouv.escouade && ++this.compte % 4 === 0; J.proj.tirer(r ? 'missile' : 'clou', b, c.sub(b).normalize().multiplyScalar(r ? 60 : 115), { ami: true, deg: (r ? 15 : 5 + 1.2 * n) * J.durete(), vie: r ? 1 : 0.45, zone: r ? 3.4 : 0, src: 'canon' });
     J.fx.part.emettre(b, v3(), '#ffb52e', 0.08, 1.2, 0.2, { f: 2.2 }); Son.jouer('laser', J.volume(b) * 0.35);
   }
 }
@@ -108,10 +108,10 @@ class Allies {
   /* Des murs sortent de terre du côté du danger. */
   dresser(k) {
     const J = JEU, j = J.joueur, P = J.planete; if (!P || J.mode !== 'pied' || !J.vivant || j.haut > 2.5) return; const e = J.ennemis.filter(x => !x.mort && x.alerte).sort((a, b) => a.pos.distanceToSquared(j.pos) - b.pos.distanceToSquared(j.pos))[0], t = e ? v3().copy(e.pos).sub(j.pos) : j.cap.clone(); t.addScaledVector(j.up, -t.dot(j.up)); if (t.lengthSq() < 0.01) t.copy(j.cap); t.normalize();
-    for (let i = 0; i < k; i++) { const a = (i - (k - 1) / 2) * 1.12, c = t.clone().applyAxisAngle(j.up, a), d = glisser(j.up, c, 4.6, P.R), R = P.sol(d) - 0.12, p = v3().copy(d).multiplyScalar(R).add(P.pos); if (J.murs.some(m => m.pos.distanceTo(p) < 1.6)) continue; const m = new Piece('mur', p, d, c.addScaledVector(d, -c.dot(d)).normalize()); m.d = d.clone(); m.R = R; J.murs.push(m); if (J.murs.length > MAX_PIECES) J.murs[0].blesser(1e9); J.fx.poussiere(p, P.def.sol, 6, 0.7); }
+    for (let i = 0; i < k; i++) { const a = (i - (k - 1) / 2) * 1.12, c = t.clone().applyAxisAngle(j.up, a), d = glisser(j.up, c, 4.6, P.R), R = P.sol(d) - 0.12, p = v3().copy(d).multiplyScalar(R).add(P.pos); if (J.murs.some(m => m.pos.distanceTo(p) < 1.6)) continue; Piece.poser('mur', p, d, c.addScaledVector(d, -c.dot(d)).normalize(), R); J.fx.poussiere(p, P.def.sol, 6, 0.7); }
     Son.jouer('mur');
   }
   /* Appelé quand le joueur encaisse. */
-  coup() { const J = JEU, n = J.pouv.fort; if (!n || this.repos > 0 || J.pv + J.bouclier > (J.pvMax() + J.bouclierMax()) * 0.6) return; this.repos = 16 - n * 3; this.dresser(1 + n); J.ui.annonce('Murs réflexes'); }
+  coup() { const J = JEU, n = J.pouv.fort; if (!n || this.repos > 0 || J.pv + J.bouclier > (J.pvMax() + J.bouclierMax()) * 0.6) return; this.repos = 24 - n * 3; this.dresser(n); J.ui.annonce('Murs réflexes'); }
   maj(dt) { this.repos -= dt; const n = this.nivRobot(); this.robot.maj(dt, n); this.canons.forEach(c => c.maj(dt, JEU.pouv.canon || 0)); }
 }

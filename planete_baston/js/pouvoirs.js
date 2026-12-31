@@ -9,9 +9,9 @@ const POUVOIRS = [
   { id: 'boum', nom: 'Pop-corn', max: 3, c: '#ffd23d', t: n => `Les ennemis vaincus explosent sur ${boumRayon(n)} m` },
   { id: 'soif', nom: 'Paille magique', max: 3, c: '#ff4a6a', t: n => `Chaque K.-O. te rend ${n * 4} points de vie` },
   { id: 'copain', nom: 'Copain drone', max: 3, c: '#f7f4ee', aide: 1, t: n => (n > 1 ? `${n} drones tirent avec toi` : 'Un petit drone tire avec toi') },
-  { id: 'robot', nom: 'Boulon le robot', max: 3, c: '#ffb52e', aide: 1, t: n => ['Un robot costaud se bat à tes côtés', 'Boulon tape plus fort et lance des grenades', 'Boulon te soigne pendant le combat'][n - 1] },
+  { id: 'robot', nom: 'Boulon le robot', max: 3, c: '#ffb52e', aide: 1, t: n => ['Un petit robot t’aide à tes côtés', 'Boulon tape plus fort et lance parfois une grenade', 'Boulon te soigne un peu pendant le combat'][n - 1] },
   { id: 'canon', nom: 'Tourelle de poche', max: 3, c: '#5affe0', aide: 1, t: n => (n > 1 ? `${n} tourelles te suivent et tirent toutes seules` : 'Une tourelle se pose près de toi et tire toute seule') },
-  { id: 'fort', nom: 'Murs réflexes', max: 3, c: '#6fc4ff', aide: 1, t: n => `+80 matériaux, et ${1 + n} murs surgissent quand tu es en danger` },
+  { id: 'fort', nom: 'Murs réflexes', max: 3, c: '#6fc4ff', aide: 1, t: n => `+60 matériaux, et ${n > 1 ? n + ' murs surgissent' : 'un mur surgit'} quand tu es en danger` },
   { id: 'lynx', nom: 'Œil de lynx', max: 3, c: '#ffe23d', t: n => `Tirs critiques : +${n * 40} % de dégâts` },
   { id: 'dash', nom: 'Dash bulldozer', max: 3, c: '#7dffd8', t: n => `Ton dash fait ${45 * n} dégâts et revient plus vite` },
   { id: 'grappin', nom: 'Grappin musclé', max: 3, c: '#5affe0', t: () => 'Grappin plus rapide, et il cogne plus fort' },
@@ -28,7 +28,7 @@ const FUSIONS = [
   { id: 'barbecue', nom: 'Barbecue géant', faut: ['feu', 'boum'], c: '#ff5a1a', t: () => 'Les explosions de Pop-corn sont plus larges et mettent le feu' },
   { id: 'blizzard', nom: 'Blizzard électrique', faut: ['givre', 'foudre'], c: '#59d8ff', t: () => 'Tes éclairs gèlent tout ce qu’ils touchent' },
   { id: 'flipper', nom: 'Flipper', faut: ['ricochet', 'lynx'], c: '#ff5ae0', t: () => 'Chaque rebond est un tir critique' },
-  { id: 'bastion', nom: 'Château fort', faut: ['tourelle', 'copain'], c: '#ffd83d', t: () => 'Construire coûte moitié moins, et tes murs lancent des bombes' },
+  { id: 'bastion', nom: 'Château fort', faut: ['tourelle', 'copain'], c: '#ffd83d', t: () => 'Construire coûte moitié moins, une pièce de plus tient debout, et tes murs lancent des bombes' },
   { id: 'escouade', nom: 'Escouade', faut: ['robot', 'canon'], c: '#ffb52e', t: () => 'Boulon et tes tourelles tirent aussi des roquettes' },
   { id: 'catapulte', nom: 'Catapulte humaine', faut: ['grappin', 'semelles'], c: '#7dffd8', t: () => 'Chaque arrivée au grappin déclenche une onde de choc' },
 ];
@@ -69,7 +69,7 @@ class Pouvoirs {
   touche(e) { const i = ['Digit1', 'Digit2', 'Digit3'].indexOf(e.code), k = i < 0 ? ['Numpad1', 'Numpad2', 'Numpad3'].indexOf(e.code) : i; if (k >= 0 && !e.repeat) this.prendre(k); }
   prendre(i) {
     const J = JEU, c = this.cartes[i]; if (!c || J.etat !== 'choix' || performance.now() - this.ouvert < 350) return;
-    J.pouv[c.id]++; this.dus--; this.cartes = []; if (J.survie) J.survie.choisis++; if (c.id === 'coeur') J.pv = Math.min(J.pvMax(), J.pv + 25); if (c.id === 'fort') J.mats = Math.min(999, J.mats + 80);
+    J.pouv[c.id]++; this.dus--; this.cartes = []; if (J.survie) J.survie.choisis++; if (c.id === 'coeur') J.pv = Math.min(J.pvMax(), J.pv + 25); if (c.id === 'fort') J.mats = Math.min(999, J.mats + 60);
     document.body.classList.remove('choix'); J.ui.fermerChoix(); J.etat = 'jeu'; Commandes.liberer(); Commandes.capturer(); Son.couper(false); Son.jouer('achat'); this.guet = 0;
     if (c.fusion) { J.ui.banniere(c.nom, c.t()); Son.jouer('coffre'); } J.sauver();
     if (this.dus) this.proposer(true);
@@ -129,12 +129,12 @@ class Pouvoirs {
       const g = j.droite(v3()), s = [1, -1, 0][c.i], but = v3().copy(j.pos).addScaledVector(j.up, 2.7 + Math.sin(J.temps * 2.3 + c.i) * 0.18 + (s ? 0 : 0.7)).addScaledVector(g, s * -1.6).addScaledVector(j.cap, -0.5);
       if (!c.pose) { c.pos.copy(but); c.pose = true; } c.pos.lerp(but, 1 - Math.exp(-7 * dt)); c.tir -= dt;
       const e = this.voisin(c.pos, 34), d = e ? e.centre(v3()).sub(c.pos).normalize() : j.regard().clone(); c.m.position.copy(c.pos); c.m.quaternion.slerp(repere(j.up, d, new Quat()), 1 - Math.exp(-10 * dt));
-      if (e && e.alerte && c.tir <= 0 && J.degage(c.pos, e.centre(v3()))) { c.tir = 0.34; J.proj.tirer('clou', v3().copy(c.pos).addScaledVector(d, 0.5), d.multiplyScalar(95), { ami: true, deg: 11 + J.niveau * 0.5 + (J.survie ? J.survie.vague : 0), vie: 0.5, src: 'copain' }); Son.jouer('ennemi', 0.25); }
+      if (e && e.alerte && c.tir <= 0 && J.degage(c.pos, e.centre(v3()))) { c.tir = 0.5; J.proj.tirer('clou', v3().copy(c.pos).addScaledVector(d, 0.5), d.multiplyScalar(95), { ami: true, deg: 8 + J.niveau * 0.35 + (J.survie ? J.survie.vague * 0.7 : 0), vie: 0.5, src: 'copain' }); Son.jouer('ennemi', 0.25); }
     });
   }
   majTourelles(dt) {
     const J = JEU, n = J.pouv.tourelle; if (!n) return;
-    for (const m of J.murs) { if (m.type === 'rampe') continue; m.tir -= dt; if (m.tir > 0) continue; m.tir = 1.05 / (0.6 + n * 0.4); const p = m.milieu(v3()).addScaledVector(m.up, m.type === 'tour' ? 3 : 1.7), e = this.voisin(p, 27); if (!e || !J.degage(p, e.centre(v3()))) continue;
-      const d = e.centre(v3()).sub(p).normalize(), b = J.pouv.bastion; J.proj.tirer(b ? 'braise' : 'clou', p, d.multiplyScalar(b ? 60 : 90), { ami: true, deg: (b ? 34 : 15) + n * 5, vie: 0.6, zone: b ? 3.6 : 0, src: 'tourelle' }); J.fx.part.emettre(p, v3(), '#5affe0', 0.1, 1, 0.1, { f: 2 }); }
+    for (const m of J.murs) { if (m.type === 'rampe') continue; m.tir -= dt; if (m.tir > 0) continue; m.tir = 1.5 / (0.6 + n * 0.4); const p = m.milieu(v3()).addScaledVector(m.up, m.type === 'tour' ? 3.4 : 1.7), e = this.voisin(p, 27); if (!e || !J.degage(p, e.centre(v3()))) continue;
+      const d = e.centre(v3()).sub(p).normalize(), b = J.pouv.bastion; J.proj.tirer(b ? 'braise' : 'clou', p, d.multiplyScalar(b ? 60 : 90), { ami: true, deg: ((b ? 22 : 11) + n * 3) * Math.sqrt(J.durete()), vie: 0.6, zone: b ? 3.6 : 0, src: 'tourelle' }); J.fx.part.emettre(p, v3(), '#5affe0', 0.1, 1, 0.1, { f: 2 }); }
   }
 }

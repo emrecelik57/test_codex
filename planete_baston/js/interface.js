@@ -7,7 +7,7 @@ const AMELIOS = [
   { id: 'arme2', nom: 'Lance-Nova', icone: 'i-arme2', texte: 'Dégâts des explosions', max: 14, min: 'fournaise', plus: 'givrale' },
   { id: 'arme3', nom: 'Sniper Aiguille', icone: 'i-arme3', texte: 'Dégâts du rayon', max: 14, min: 'givrale', plus: 'verdane' },
   { id: 'arme4', nom: 'Trou noir de poche', icone: 'i-arme4', texte: 'Dégâts de l’implosion', max: 14, min: 'sucrelin', plus: 'fournaise' },
-  { id: 'robot', nom: 'Boulon le robot', icone: 'p-robot', texte: 'Il tire, mine et te soigne', max: 10, min: 'verdane', plus: 'givrale' },
+  { id: 'robot', nom: 'Boulon le robot', icone: 'p-robot', texte: 'Il t’aide à tirer, à miner et à te soigner', max: 10, min: 'verdane', plus: 'givrale' },
   { id: 'recolte', nom: 'Pioche laser', icone: 'i-minerai', texte: '+25 % de minerai par niveau', max: 10, min: 'ambrelune', plus: 'fournaise' },
   { id: 'armure', nom: 'Armure', icone: 'i-coeur', texte: '+10 points de vie par niveau', max: 10, min: 'fournaise', plus: 'sucrelin' },
   { id: 'bouclier', nom: 'Bouclier', icone: 'i-bouclier', texte: '+25 points par niveau', max: 14, min: 'givrale', plus: 'ambrelune' },
@@ -16,7 +16,7 @@ const AMELIOS = [
 ];
 /* Prix du niveau suivant : des cristaux, le minerai de la pièce, puis un deuxième, puis du nécrium. */
 function cout(id, n) {
-  const a = AMELIOS.find(x => x.id === id), m = {}; if (n < 0) return { g: 0, m }; m[a.min] = 8 + n * 9; if (n > 1) m[a.plus] = 6 * (n - 1); if (n > 4) m.necroz = 4 * (n - 4); return { g: [40, 90, 160, 260][n] || 260 + (n - 3) * 80, m };
+  const a = AMELIOS.find(x => x.id === id), m = {}; if (n < 0) return { g: 0, m }; m[a.min] = 8 + n * 9; if (n > 1) m[a.plus] = 6 * (n - 1); if (n > 4) m.necroz = 4 * (n - 4); return { g: [50, 120, 220, 340][n] || 340 + (n - 3) * 110, m };
 }
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const icone = n => `<svg><use href="#${n}"/></svg>`;
@@ -87,8 +87,8 @@ class Interface {
   touches() {
     const k = c => Commandes.touche(c), dep = ['KeyW', 'KeyA', 'KeyS', 'KeyD'].map(k).join(' ');
     const L = Commandes.tactile
-      ? [['À pied', [['Pouce gauche', 'Marcher, loin = courir'], ['Glisser à droite', 'Regarder'], [icone('p-double'), 'Tirer, glisser pour tourner'], [icone('i-viser'), 'Viser : un appui tient, un autre relâche'], [icone('i-saut'), 'Sauter, maintenir pour le sac-fusée'], [icone('p-dash'), 'Dash'], [icone('p-grappin'), 'Grappin'], [icone('i-batir'), 'Mur, rampe ou tour'], ['Toucher l’arme', 'Changer d’arme'], [icone('i-navette'), 'Appeler la navette']]], ['En navette', [['Pouce gauche', 'Avancer, freiner'], ['Glisser à droite', 'Diriger'], [icone('p-double'), 'Canons'], [icone('i-missile'), 'Missile guidé'], [icone('p-feu'), 'Turbo'], [icone('i-saut'), 'Sauter en planeur']]]]
-      : [['À pied', [[dep, 'Se déplacer'], ['Maj', 'Courir'], ['Espace', 'Sauter, puis maintenir pour le sac-fusée'], ['Clic gauche', 'Tirer'], ['Clic droit', 'Viser'], ['1 à 5', 'Changer d’arme'], [k('KeyR'), 'Recharger'], [k('KeyQ'), 'Dash'], [k('KeyC') + ' ou molette', 'Grappin'], [k('KeyF'), 'Mur'], [k('KeyG'), 'Rampe, maintenir pour enchaîner'], [k('KeyX'), 'Tour sous tes pieds'], [k('KeyT'), 'Choisir un pouvoir'], [k('KeyE'), 'Ouvrir, monter à bord'], [k('KeyV'), 'Appeler la navette'], ['P', 'Pause et atelier']]],
+      ? [['À pied', [['Pouce gauche', 'Marcher, loin = courir'], ['Glisser à droite', 'Regarder'], [icone('p-double'), 'Tirer, glisser pour tourner'], [icone('i-viser'), 'Viser : un appui tient, un autre relâche'], [icone('i-saut'), 'Sauter, maintenir pour le sac-fusée'], [icone('p-dash'), 'Dash'], [icone('p-grappin'), 'Grappin'], [icone('i-batir'), 'Mur, rampe, ou tour à améliorer'], ['Toucher l’arme', 'Changer d’arme'], [icone('i-navette'), 'Appeler la navette']]], ['En navette', [['Pouce gauche', 'Avancer, freiner'], ['Glisser à droite', 'Diriger'], [icone('p-double'), 'Canons'], [icone('i-missile'), 'Missile guidé'], [icone('p-feu'), 'Turbo'], [icone('i-saut'), 'Sauter en planeur']]]]
+      : [['À pied', [[dep, 'Se déplacer'], ['Maj', 'Courir'], ['Espace', 'Sauter, puis maintenir pour le sac-fusée'], ['Clic gauche', 'Tirer'], ['Clic droit', 'Viser'], ['1 à 5', 'Changer d’arme'], [k('KeyR'), 'Recharger'], [k('KeyQ'), 'Dash'], [k('KeyC') + ' ou molette', 'Grappin'], [k('KeyF'), 'Mur'], [k('KeyG'), 'Rampe, maintenir pour enchaîner'], [k('KeyX'), 'Tour, puis l’améliorer'], [k('KeyT'), 'Choisir un pouvoir'], [k('KeyE'), 'Ouvrir, monter à bord'], [k('KeyV'), 'Appeler la navette'], ['P', 'Pause et atelier']]],
         ['En navette', [['Souris', 'Diriger'], [k('KeyW') + ' ' + k('KeyS'), 'Avancer, freiner'], ['Maj', 'Turbo'], ['Clic gauche', 'Canons'], ['Clic droit', 'Missile guidé'], [k('KeyE'), 'Atterrir'], ['Espace', 'Sauter en planeur']]]];
     $('#listetouches').innerHTML = L.map(([t, l]) => `<h3>${t}</h3>` + l.map(([a, b]) => `<div><span>${b}</span><kbd>${a}</kbd></div>`).join('')).join('');
     this.aides = { pied: [[dep, 'Bouger'], ['Espace', 'Sauter, maintenir pour voler'], [k('KeyC'), 'Grappin'], [`${k('KeyF')} ${k('KeyG')} ${k('KeyX')}`, 'Mur, rampe, tour']], navette: [['Maj', 'Turbo'], [k('KeyE'), 'Atterrir'], ['Espace', 'Sauter en planeur'], ['Clic droit', 'Missile']] };

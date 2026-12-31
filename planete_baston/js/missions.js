@@ -6,7 +6,7 @@ class Ver {
   constructor(P, d, o = {}) {
     Object.assign(this, { type: 'ver', titan: true, P, d: d.clone(), up: d.clone(), h: -7, camp: -7, alerte: true, vol: true, traque: true, cache: true, vu: 0, flash: 0, etat: 'dessous', te: 0, t: 0, bonds: 0, contact: 0, feu: 1, vr: 0 });
     this.e = { nom: o.nom || 'Grande Nouille', r: 2.1, yc: 0, prime: 40, deg: 18 };
-    this.teintes = o.teintes || { boum: ['#ffe9a8', '#ff8f3a', '#a35aff'], bris: ['#ffc04a', '#ff8f3a', '#7a2cf0'], brule: 1 }; this.vif = 1; appliquerMutation(this, o.mut); this.pv = this.max = 2300 * JEU.durete() * (this.gros || 1); this.n = this.n0 = o.n || 13; this.m = (o.modele || creerVer)(this.n); JEU.sc.add(this.m);
+    this.teintes = o.teintes || { boum: ['#ffe9a8', '#ff8f3a', '#a35aff'], bris: ['#ffc04a', '#ff8f3a', '#7a2cf0'], brule: 1 }; this.vif = 1; appliquerMutation(this, o.mut); this.pv = this.max = 2300 * ROBUSTE * JEU.durete() * (this.gros || 1); this.n = this.n0 = o.n || 13; this.m = (o.modele || creerVer)(this.n); JEU.sc.add(this.m);
     this.pos = P.point(d, this.h); this.cap = tangenteAuHasard(d); this.avant = this.cap.clone(); this.trace = []; for (let i = 0; i < 70; i++) this.trace.push(v3().copy(this.pos).addScaledVector(this.cap, -i * 0.6)); this.suite();
   }
   visible(p) { return this.P.altitude(p) > -1.3; }
@@ -235,7 +235,7 @@ class Survie {
     const J = JEU; this.zone.maj(dt); if (this.maree) this.maree.maj(dt); this.largages = this.largages.filter(l => l.maj(dt)); if (!J.vivant) return;
     if (this.etat === 'pause') {
       if (this.choix > 0) { this.choix -= dt; if (this.choix <= 0) { J.pouvoirs.dus = Math.max(1, J.pouvoirs.dus); if (!J.pouvoirs.proposer(true)) this.choix = 0.2; } return; }
-      this.t -= dt; if (this.t > 0) return; this.vague++; this.file = this.composer(this.vague); this.etat = 'combat'; this.ts = 0; this.stagne = 0; this.front = tangenteAuHasard(J.joueur.up); J.ui.banniere(`Vague ${this.vague}`, { 1: 'Ils arrivent tous du même côté', 4: 'Attention, ils arrivent de deux côtés', 7: 'Cette fois, ils tombent de partout' }[this.vague] || ''); Son.jouer('alarme'); if (J.pouv.fort) J.allies.dresser(1 + J.pouv.fort); return;
+      this.t -= dt; if (this.t > 0) return; this.vague++; this.file = this.composer(this.vague); this.etat = 'combat'; this.ts = 0; this.stagne = 0; this.front = tangenteAuHasard(J.joueur.up); J.ui.banniere(`Vague ${this.vague}`, { 1: 'Ils arrivent tous du même côté', 4: 'Attention, ils arrivent de deux côtés', 7: 'Cette fois, ils tombent de partout' }[this.vague] || ''); Son.jouer('alarme'); return;
     }
     const vifs = J.ennemis.filter(e => !e.mort); this.ts -= dt; this.stagne += dt;
     if (this.file.length && this.ts < 0 && vifs.length < ([4, 5, 6, 7, 9, 11][this.vague - 1] || 13)) { this.ts = this.vague < 5 ? 1 : 0.5; this.apparaitre(this.file.shift()); this.stagne = 0; }

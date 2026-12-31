@@ -646,15 +646,6 @@ function creerRampe() {
   a.add(boite(4.1, 0.2, 0.2, 0.05), '#ffd83d', { p: [0, 1.1, 2.2] });
   return a.fin();
 }
-/* Tour éclair : 5 de haut, créneaux au sommet. */
-function creerTour() {
-  const a = new Atelier();
-  a.add(boite(3.4, 4.9, 3.4, 0.16), '#f0c88a', { p: [0, 2.45, 0], bas: '#c98a48', haut: '#ffe2b0' });
-  a.add(boite(3.9, 0.3, 3.9, 0.1), '#e9eef5', { p: [0, 4.85, 0] }); a.add(boite(3.8, 0.4, 3.8, 0.1), '#5a6fb8', { p: [0, 0.15, 0] });
-  for (const x of [-1, 1]) for (const z of [-1, 1]) { a.add(boite(0.9, 0.85, 0.32, 0.08), '#ffd83d', { p: [x * 1.42, 5.3, z * 1.78] }); a.add(boite(0.32, 0.85, 0.9, 0.08), '#ffd83d', { p: [x * 1.78, 5.3, z * 1.42] }); a.add(boite(0.2, 4.5, 0.2, 0.05), '#38e8ff', { p: [x * 1.68, 2.4, z * 1.68], lum: 1.5 }); }
-  for (let k = 0; k < 4; k++) { const r = [0, k * Math.PI / 2, 0], s = Math.sin(r[1]), c = Math.cos(r[1]); a.add(boite(1.1, 1.1, 0.12, 0.08), '#3c50a0', { p: [s * 1.7, 2.9, c * 1.7], r }); a.add(boite(0.7, 0.7, 0.14, 0.06), '#8fe8ff', { p: [s * 1.72, 2.9, c * 1.72], r, lum: 0.9 }); }
-  return a.fin();
-}
 /* Petit drone allié. */
 function creerCopain() {
   const a = new Atelier();

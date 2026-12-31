@@ -1,12 +1,13 @@
 'use strict';
 /* Ce que le joueur pose ou lance : murs, rampes, tours, câble du grappin, trous noirs. */
 
+/* `max` : combien tiennent debout en même temps. `delai` : attente avant la pièce suivante. `vie` : secondes avant de s'éteindre. */
 const PIECES = {
-  mur: { nom: 'Mur', cout: 10, pv: 260 },
-  rampe: { nom: 'Rampe', cout: 10, pv: 240 },
-  tour: { nom: 'Tour', cout: 25, pv: 560 },
+  mur: { nom: 'Mur', cout: 12, pv: 150, max: 4, delai: 0.5, vie: 20 },
+  rampe: { nom: 'Rampe', cout: 10, pv: 180, max: 6, delai: 0.2, vie: 40 },
+  tour: { nom: 'Tour', cout: 60, pv: 360, max: 2, delai: 1.2, vie: 0 },
 };
-const RAMPE = { l: 2.4, h: 3.4 }, TOUR_H = 5, MAX_PIECES = 40, POUSSE_TOUR = 0.5;
+const RAMPE = { l: 2.4, h: 3.4 };
 const _p1 = v3(), _p2 = v3(), _p3 = v3();
 
 /* Une pièce a sa base à l'origine locale, Y vers le haut et Z vers l'avant du constructeur. Elle arrête les tirs ennemis, jamais ceux du joueur. */
@@ -14,39 +15,31 @@ class Piece {
   constructor(type, pos, up, cap) {
     Object.assign(this, { type, pos: pos.clone(), up: up.clone(), cap: cap.clone(), t: 0, tir: rand(0.6), flash: 0 });
     this.pv = this.max = PIECES[type].pv;
-    if (type === 'mur') this.m = creerMur();
-    else {
-      const G = Piece.geo; G[type] = G[type] || (type === 'rampe' ? creerRampe() : creerTour());
-      this.mat = matCartoon({ rugueux: 0.6 }); this.m = new THREE.Mesh(G[type], this.mat); this.m.castShadow = this.m.receiveShadow = true;
-    }
+    this.camp = 0; this.couleurs = null; this.batirModele();
     this.m.position.copy(pos); repere(up, cap, this.m.quaternion); this.inv = this.m.quaternion.clone().invert();
     JEU.sc.add(this.m); this.maj(0);
   }
+  batirModele() {
+    if (this.type === 'mur') { this.m = creerMur(); return; }
+    Piece.geo.rampe = Piece.geo.rampe || creerRampe(); this.mat = matCartoon({ rugueux: 0.6 }); this.m = new THREE.Mesh(Piece.geo.rampe, this.mat); this.m.castShadow = this.m.receiveShadow = true;
+  }
   local(p, s) { return s.copy(p).sub(this.pos).applyQuaternion(this.inv); }
-  get pousse() { return clamp(this.t / (this.type === 'tour' ? POUSSE_TOUR : 0.17)); }
+  get pousse() { return clamp(this.t / 0.17); }
   /* Hauteur du dessus sous le point local l, ou null si on n'est pas au-dessus de la pièce. */
   dessus(l) {
     const x = Math.abs(l.x), z = Math.abs(l.z);
     if (this.type === 'mur') return x < 2.4 && z < 0.55 ? 3.32 : null;
-    if (this.type === 'rampe') return x < 2.25 && z < RAMPE.l + 0.1 ? clamp((l.z + RAMPE.l) / (RAMPE.l * 2)) * RAMPE.h : null;
-    return x < 2.05 && z < 2.05 ? TOUR_H * this.pousse : null;
+    return x < 2.25 && z < RAMPE.l + 0.1 ? clamp((l.z + RAMPE.l) / (RAMPE.l * 2)) * RAMPE.h : null;
   }
-  /* Surface sur laquelle le joueur peut marcher : ni trop haute pour ses pieds, sauf si la tour le soulève. */
-  marche(l) {
-    const h = this.dessus(l); if (h === null) return null;
-    if (this.type === 'tour' && this.t < POUSSE_TOUR + 0.2 && l.y > -1.5) return h;
-    return h <= l.y + 0.8 ? h : null;
-  }
+  /* Surface sur laquelle le joueur peut marcher : jamais trop haute pour ses pieds. */
+  marche(l) { const h = this.dessus(l); return h !== null && h <= l.y + 0.8 ? h : null; }
   /* Repousse le joueur hors du volume ; renvoie la correction locale ou null. */
   bloque(l) {
     if (l.y < -1) return null;
     if (this.type === 'mur') return Math.abs(l.x) < 2.45 && Math.abs(l.z) < 0.6 && l.y < 2.5 ? _p3.set(0, 0, (l.z >= 0 ? 0.6 : -0.6) - l.z) : null;
-    const lx = this.type === 'tour' ? 2.15 : 2.35, lz = this.type === 'tour' ? 2.15 : RAMPE.l + 0.35;
-    if (Math.abs(l.x) > lx || Math.abs(l.z) > lz) return null;
-    if (this.type === 'tour') { if (this.t < POUSSE_TOUR + 0.2 || l.y > TOUR_H - 0.8) return null; }
-    else { const h = this.dessus(l) ?? RAMPE.h, e = h - l.y; if (e < 0.8 || e > 2.1) return null; }
-    const dx = lx - Math.abs(l.x), dz = this.type === 'tour' ? lz - Math.abs(l.z) : lz - l.z;
-    return dx < dz ? _p3.set(l.x >= 0 ? dx : -dx, 0, 0) : _p3.set(0, 0, this.type === 'tour' && l.z < 0 ? -dz : dz);
+    const lx = 2.35, lz = RAMPE.l + 0.35; if (Math.abs(l.x) > lx || Math.abs(l.z) > lz) return null;
+    const h = this.dessus(l) ?? RAMPE.h, e = h - l.y; if (e < 0.8 || e > 2.1) return null;
+    const dx = lx - Math.abs(l.x), dz = lz - l.z; return dx < dz ? _p3.set(l.x >= 0 ? dx : -dx, 0, 0) : _p3.set(0, 0, dz);
   }
   touche(a, dir, L) {
     const p = this.local(a, _p1), d = _p2.copy(dir).applyQuaternion(this.inv);
@@ -54,29 +47,28 @@ class Piece {
       if (Math.abs(d.z) < 1e-5) return -1;
       const t = -p.z / d.z, x = p.x + d.x * t, y = p.y + d.y * t; return t >= 0 && t <= L && Math.abs(x) < 2.3 && y > -0.3 && y < 3.4 ? t : -1;
     }
-    if (this.type === 'rampe') {
-      const k = RAMPE.h / (RAMPE.l * 2), n = d.y - k * d.z; if (Math.abs(n) < 1e-5) return -1;
-      const t = (k * (p.z + RAMPE.l) - p.y) / n, x = p.x + d.x * t, z = p.z + d.z * t; return t >= 0 && t <= L && Math.abs(x) < 2.1 && Math.abs(z) < RAMPE.l ? t : -1;
-    }
-    let t0 = 0, t1 = L;
-    for (const [q, v, m, M] of [[p.x, d.x, -1.75, 1.75], [p.y, d.y, 0, TOUR_H], [p.z, d.z, -1.75, 1.75]]) {
-      if (Math.abs(v) < 1e-6) { if (q < m || q > M) return -1; continue; }
-      const a0 = (m - q) / v, a1 = (M - q) / v; t0 = Math.max(t0, Math.min(a0, a1)); t1 = Math.min(t1, Math.max(a0, a1)); if (t0 > t1) return -1;
-    }
-    return t0;
+    const k = RAMPE.h / (RAMPE.l * 2), n = d.y - k * d.z; if (Math.abs(n) < 1e-5) return -1;
+    const t = (k * (p.z + RAMPE.l) - p.y) / n, x = p.x + d.x * t, z = p.z + d.z * t; return t >= 0 && t <= L && Math.abs(x) < 2.1 && Math.abs(z) < RAMPE.l ? t : -1;
   }
-  milieu(s) { return s.copy(this.pos).addScaledVector(this.up, this.type === 'tour' ? 3 : 1.6); }
+  milieu(s) { return s.copy(this.pos).addScaledVector(this.up, 1.6); }
+  /* Les murs et les rampes s'usent tout seuls : ils servent à passer un moment difficile, pas à s'enfermer. */
+  user() { const v = PIECES[this.type].vie; if (v && this.t > v) { this.blesser(1e9); return 1; } return v ? clamp((this.t - v + 4) / 4) * (0.55 + 0.45 * Math.sin(this.t * 14)) : 0; }
   maj(dt) {
-    this.t += dt; const k = this.pousse;
-    this.m.scale.set(1, Math.max(0.02, this.type === 'tour' ? k : k * (1 + Math.sin(k * Math.PI) * 0.25)), 1);
-    if (this.mat) { this.flash = Math.max(0, this.flash - dt * 6); this.mat.u.uFlash.value = this.flash * 0.5; const u = this.pv / this.max; this.mat.color.setRGB(1, 0.45 + 0.55 * u, 0.4 + 0.6 * u); }
-    else this.m.u.uD.value = 1 - this.pv / this.max;
+    this.t += dt; const k = this.pousse, u = this.user(); if (this.mort) return;
+    this.m.scale.set(1, Math.max(0.02, k * (1 + Math.sin(k * Math.PI) * 0.25)), 1);
+    if (this.mat) { this.flash = Math.max(0, this.flash - dt * 6); this.mat.u.uFlash.value = this.flash * 0.5; const v = Math.min(this.pv / this.max, 1 - u * 0.7); this.mat.color.setRGB(1, 0.45 + 0.55 * v, 0.4 + 0.6 * v); }
+    else this.m.u.uD.value = Math.max(1 - this.pv / this.max, u * 0.8);
   }
   blesser(d) {
     if (this.mort) return; this.pv -= d; this.flash = 1;
-    if (this.pv <= 0) { const c = this.milieu(v3()); this.retirer(); JEU.fx.part.gerbe(c, 26, ['#38d8ff', '#ffffff', '#ffd49a'], 8, 0.6, 0.45, 0.05, { f: 1.6 }); JEU.fx.deb.jeter(c, this.type === 'tour' ? 18 : 9, ['#e9eef5', '#ffd83d', '#f0c88a'], 7, 0.32); Son.jouer('casse', 0.6); }
+    if (this.pv <= 0) { const c = this.milieu(v3()); this.retirer(); JEU.fx.part.gerbe(c, 26, ['#38d8ff', '#ffffff', '#ffd49a'], 8, 0.6, 0.45, 0.05, { f: 1.6 }); JEU.fx.deb.jeter(c, this.type === 'tour' ? 22 : 9, this.couleurs || ['#e9eef5', '#ffd83d', '#f0c88a'], 7, this.type === 'tour' ? 0.5 : 0.32); Son.jouer('casse', 0.6); }
   }
   retirer() { this.mort = true; JEU.sc.remove(this.m); if (this.mat) this.mat.dispose(); }
+  /* Pose une pièce ; au-delà du maximum, la plus ancienne du même type (et du même camp) se replie. */
+  static poser(type, p, d, cap, R, camp = 0) {
+    const J = JEU, m = type === 'tour' ? new Tour(p, d, cap) : new Piece(type, p, d, cap); m.d = d.clone(); m.R = R; m.camp = camp; J.murs.push(m);
+    const l = J.murs.filter(x => !x.mort && x.type === type && x.camp === camp), n = PIECES[type].max + (J.pouv.bastion ? 1 : 0); if (l.length > n) l[0].blesser(1e9); return m;
+  }
 }
 Piece.geo = {};
 

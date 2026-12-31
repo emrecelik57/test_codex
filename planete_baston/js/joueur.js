@@ -32,7 +32,7 @@ class Joueur {
   poser(P, d, cap, alt = 0) {
     this.up.copy(d); P.point(d, alt, this.pos);
     this.cap.copy(cap).addScaledVector(d, -cap.dot(d)).normalize(); this.face.copy(this.cap);
-    this.v.set(0, 0, 0); this.vr = 0; this.alt = alt; this.auSol = alt < 0.05; this.perche = 0; this.haut = alt; this.sur = null; this.finGrappin(); this.c.copy(this.pos).addScaledVector(this.up, 1.15);
+    this.v.set(0, 0, 0); this.vr = 0; this.alt = alt; this.auSol = alt < 0.05; this.perche = 0; this.haut = alt; this.sur = null; this.finGrappin(); this.dedans = this.monte = null; this.c.copy(this.pos).addScaledVector(this.up, 1.15);
   }
   droite(s) { return s.crossVectors(this.cap, this.up); }
   regard() { return this.look.copy(this.cap).multiplyScalar(Math.cos(this.tangage)).addScaledVector(this.up, Math.sin(this.tangage)); }
@@ -61,12 +61,15 @@ class Joueur {
     if (C.grappin) this.lancerGrappin();
     const treuil = this.majGrappin(dt, C);
 
-    /* Saut, sac-fusée, planeur. */
+    /* Saut, sac-fusée, planeur. À l'intérieur d'une tour, sauter prend l'ascenseur jusqu'au toit. */
     this.jet = 0; this.saut -= dt;
     if (C.sautAppuye) this.saut = 0.13;
+    if (this.dedans && !this.monte && !treuil && (this.saut > 0 || this.vr > 0)) { this.monte = this.dedans; this.saut = 0; Son.jouer('ressort', 0.6); }
+    const lift = this.monte; if (lift && (lift.mort || treuil)) this.monte = null; else if (lift) { const l = lift.local(this.pos, _i3); if (l.y > TOUR.h + 0.25) { this.monte = this.dedans = null; this.vr = 1.5; } else { this.auSol = false; this.plane = false; this.vr = 9.5; this.v.copy(lift.pos).sub(this.pos); this.v.addScaledVector(h, -this.v.dot(h)).multiplyScalar(7); } }
+    if (this.monte) this.jet = 0; else
     if (treuil) this.auSol = false;
     else if (this.saut > 0 && this.auSol) { this.vr = 11; this.auSol = false; this.saut = 0; Son.jouer('saut'); }
-    if (treuil) this.plane = false;
+    if (treuil || this.monte) this.plane = false;
     else if (!this.auSol) {
       const jetMax = J.jetMax();
       if (C.saut && this.vr < 6.5 && this.carb > 0 && !this.plane) { this.vr = Math.min(9.5, this.vr + 52 * dt); this.carb -= dt / jetMax; this.jet = 1; J.fx.part.gerbe(_i1.copy(this.pos).addScaledVector(h, 0.9).addScaledVector(this.face, -0.35), 1, ['#59d8ff', '#ffffff'], 1.6, 0.35, 0.42, 0.06, { f: 1.8, dir: h.clone().negate(), pousse: 4 }); }
@@ -121,7 +124,8 @@ class Joueur {
     for (const f of J.foreuses) if (!f.mort && this.haut < 7) pousse(f.pos, 3);
     if (J.obj && J.obj.solide && this.haut < J.obj.solide.h) pousse(J.obj.solide.pos, J.obj.solide.r); if (J.ferme) for (const s of J.ferme.solides) if (this.haut < s.h) pousse(s.pos, s.r);
     if (J.navette.etat === 'sol' && this.haut < 2.4) pousse(J.navette.pos, 2.5);
-    for (const m of J.murs) { if (m === this.sur) continue; const k = m.bloque(m.local(this.pos, _i3)); if (!k) continue; const n = _i1.copy(k).applyQuaternion(m.m.quaternion); this.pos.add(n); const l = n.length(); if (l > 1e-5) { n.multiplyScalar(1 / l); const vn = this.v.dot(n); if (vn < 0) this.v.addScaledVector(n, -vn); } }
+    if (this.dedans && this.dedans.mort) this.dedans = null;
+    for (const m of J.murs) { if (m === this.sur && m.type !== 'tour') continue; const l0 = m.local(this.pos, _i3); if (m.type === 'tour' && m.pousse >= 1 && this.dedans !== m && this.monte !== m && m.dansCarre(l0, TOUR.i - 0.35) && m.dedans(l0)) this.dedans = m; const k = m.bloque(l0); if (this.dedans === m && !k && !m.dansCarre(l0, TOUR.i) || this.dedans === m && (l0.y < -1 || l0.y > TOUR.h - 0.5)) this.dedans = null; if (!k) continue; const n = _i1.copy(k).applyQuaternion(m.m.quaternion); this.pos.add(n); const l = n.length(); if (l > 1e-5) { n.multiplyScalar(1 / l); const vn = this.v.dot(n); if (vn < 0) this.v.addScaledVector(n, -vn); } }
     if (J.boss && !J.boss.mort) { const l = _i1.copy(this.pos).sub(J.boss.pos), k = l.length(); if (k < 5.8) { this.pos.addScaledVector(l, (5.8 - k) / k); } }
   }
 
@@ -171,23 +175,35 @@ class Joueur {
     else if (--e.balles <= 0) e.recharge = a.recharge;
   }
   /* Construction : la pièce part des pieds du joueur, et les rampes s'enchaînent quand on garde la touche. */
+  prixPiece(type) { return Math.ceil(PIECES[type].cout * (JEU.pouv.bastion ? 0.5 : 1)); }
+  tourProche(r = 5.4) { let b = null, s = r; for (const m of JEU.murs) if (m.type === 'tour' && !m.mort) { const d = m.pos.distanceTo(this.pos); if (d < s + (this.sur === m ? 9 : 0)) { s = d; b = m; } } return b; }
+  refuser(t, d = 0.7) { this.delaiPiece = d; Son.jouer('non'); JEU.ui.annonce(t); return false; }
   batir(type) {
-    const J = JEU, P = J.planete, cout = Math.ceil(PIECES[type].cout * (J.pouv.bastion ? 0.5 : 1)); this.delaiPiece = 0.2;
-    if (J.mats < cout) { this.delaiPiece = 0.6; Son.jouer('non'); J.ui.annonce('Pas assez de matériaux : casse des arbres ou des rochers'); return; }
+    const J = JEU, P = J.planete, cout = this.prixPiece(type); this.delaiPiece = 0.2;
+    if (type === 'tour') { if (J.arene) return this.refuser('Pas de tour dans l’arène'); const T = this.tourProche(); if (T) return this.ameliorerTour(T); }
+    if (J.mats < cout) return this.refuser(`Il te faut ${cout} matériaux : casse des arbres ou des rochers`);
     if (this.alt > 4) return;
     const pieds = this.pos.distanceTo(P.pos) - Math.max(0, this.alt), haut = this.perche > 0.3, sur = this.sur; let d, R, cap = this.cap.clone();
-    if (type === 'tour') { if (this.perche > 16) { this.delaiPiece = 0.6; J.ui.annonce('Plus haut, la tour s’écroule'); return; } d = this.up.clone(); R = pieds; if (sur && sur.type === 'tour') { d = sur.d.clone(); cap = sur.cap.clone(); R = sur.R + TOUR_H; } }
-    else if (type === 'rampe') {
+    if (type === 'tour') {
+      /* Une tour se pose au sol, bien à plat, et jamais à côté d'une autre. */
+      if (haut) return this.refuser('Une tour se pose sur le sol'); d = glisser(this.up, cap, 5.2, P.R); cap.addScaledVector(d, -cap.dot(d)).normalize(); const c = v3().crossVectors(d, cap); let mi = 1e9, ma = -1e9;
+      for (const [x, z] of [[0, 0], [2.6, 2.6], [-2.6, 2.6], [2.6, -2.6], [-2.6, -2.6], [0, -3.6]]) { const q = glisser(glisser(d, cap, z, P.R), c, x, P.R), h = P.sol(q); mi = Math.min(mi, h); ma = Math.max(ma, h); }
+      if (P.mouille(d)) return this.refuser('Une tour ne tient pas dans l’eau'); if (ma - mi > 2) return this.refuser('Le terrain est trop penché ici'); R = ma - 0.12; const p = v3().copy(d).multiplyScalar(R).add(P.pos);
+      if (J.murs.some(m => m.type === 'tour' && m.pos.distanceTo(p) < 14)) return this.refuser('Trop près de ton autre tour'); const gene = J.proches.filter(o => o.vif && o.p.distanceTo(p) < o.r + 3.6); if (gene.some(o => o.r > 1.8 || !Number.isFinite(o.pv) || o.minerai) || J.coffres.some(k => k.pos.distanceTo(p) < 4.5) || (J.ferme && J.ferme.solides.some(o => o.pos.distanceTo(p) < o.r + 4)) || (J.navette.etat === 'sol' && J.navette.pos.distanceTo(p) < 6.5)) return this.refuser('Il n’y a pas la place ici'); gene.forEach(o => J.casser(o, 1e6));
+    } else if (type === 'rampe') {
       if (sur && sur.type === 'rampe' && sur.cap.dot(cap) > 0.6) { d = glisser(sur.d, sur.cap, RAMPE.l * 2, P.R + this.perche); R = sur.R + RAMPE.h; cap = sur.cap.clone(); }
       else { d = glisser(this.up, cap, RAMPE.l + 0.5, P.R); R = pieds - 0.1; }
     } else { d = glisser(this.up, cap, haut ? 1.6 : 2.9, P.R); R = haut ? pieds - 0.1 : P.sol(d) - 0.12; }
     const p = v3().copy(d).multiplyScalar(R).add(P.pos);
     if (J.murs.some(m => m.type === type && m.pos.distanceTo(p) < 1.4)) return;
-    if (type === 'rampe' && J.murs.some(m => m.type === 'tour' && m.dessus(m.local(p, _i3)) !== null && _i3.y > -1 && _i3.y < TOUR_H - 1)) { Son.jouer('non'); return; }
-    J.mats -= cout; J.stats.murs++;
-    const m = new Piece(type, p, d, cap.addScaledVector(d, -cap.dot(d)).normalize()); m.d = d.clone(); m.R = R; J.murs.push(m);
-    if (J.murs.length > MAX_PIECES) J.murs[0].blesser(1e9);
+    if (type !== 'tour' && J.murs.some(m => m.type === 'tour' && m.pos.distanceTo(p) < 4.6 && m.local(p, _i3).y < TOUR.h - 1)) { if (type === 'rampe') Son.jouer('non'); return; }
+    J.mats -= cout; J.stats.murs++; this.delaiPiece = PIECES[type].delai;
+    const m = Piece.poser(type, p, d, cap.addScaledVector(d, -cap.dot(d)).normalize(), R, this.camp || 0); if (J.arene) J.arene.piecePosee(m); if (type === 'tour' && !this.vuTour) { this.vuTour = true; J.ui.annonce('Entre par la porte, puis saute pour monter sur le toit'); }
     Son.jouer('mur'); J.fx.part.gerbe(v3().copy(p).addScaledVector(d, 0.6), 14, ['#38d8ff', '#ffd83d'], 5, 0.45, 0.4, 0.05, { f: 1.8 });
+  }
+  ameliorerTour(T) {
+    const J = JEU; if (T.pousse < 1) return; if (T.niveau >= TOUR.max) return this.refuser('Cette tour est au niveau maximum'); const c = coutTour(T.niveau); if (J.mats < c) return this.refuser(`Il te faut ${c} matériaux pour améliorer la tour`);
+    J.mats -= c; this.delaiPiece = 0.6; T.ameliorer();
   }
 
   /* ---------- Grappin : on s'accroche au décor, on ramène les petits ennemis ---------- */
@@ -266,8 +282,10 @@ class Joueur {
     const P = JEU.planete, z = this.zoom, L = this.regard().clone(), dr = this.droite(v3()), piv = v3().copy(this.pos).addScaledVector(this.up, lerp(1.95, ARMES[this.arme].lunette ? 2.25 : 1.8, z)).addScaledVector(dr, lerp(1.05, ARMES[this.arme].lunette ? 0.25 : 0.8, z));
     const lun = ARMES[this.arme].lunette ? doux(0.35, 0.8, z) : 0; this.lunette = lun; this.perso.racine.visible = JEU.vivant && lun < 0.55;
     this.distCam = amorti(this.distCam ?? 4.6, this.plane || this.haut > 14 + this.perche ? 8.5 : this.grap ? 6.4 : lerp(5, lun ? 0.4 : 2.5, z), 6, JEU.dt);
-    let D = this.distCam;
-    for (let i = 0; i < 12; i++) { vue.pos.copy(piv).addScaledVector(L, -D); if (P.altitude(vue.pos) > 0.4 && !JEU.proches.some(o => o.vif && o.r > 1.5 && vue.pos.distanceTo(_i1.copy(o.p).addScaledVector(o.d, o.yc)) < o.rc + 0.5)) break; D *= 0.8; }
+    let D = this.distCam; const T = this.dedans || this.monte;
+    /* Dans une tour, la caméra reste entre les murs et passe en vue à la première personne si elle est trop près. */
+    if (T) { const l = T.local(piv, _i3), M = TOUR.i - 0.3, yM = this.monte ? 99 : TOUR.h - 0.75, b = v3().copy(l), x = clamp(l.x, -M, M), z = clamp(l.z, l.z < -TOUR.i ? -9 : -M, M); piv.add(b.set(x - l.x, 0, z - l.z).applyQuaternion(T.m.quaternion)); for (let i = 0; i < 14; i++) { const q = T.local(_i1.copy(piv).addScaledVector(L, -D), _i3); if ((Math.abs(q.x) < M && q.z < M && (q.z > -M || Math.abs(q.x) < TOUR.porte - 0.25) || q.y > TOUR.h + 0.4) && q.y < Math.max(yM, q.y > TOUR.h + 0.4 ? 99 : 0) && q.y > TOUR.sol + 0.2) break; D *= 0.82; } vue.pos.copy(piv).addScaledVector(L, -D); if (D < 1.25) { this.perso.racine.visible = false; D = Math.min(D, 0.35); vue.pos.copy(piv).addScaledVector(L, -D); } }
+    else for (let i = 0; i < 12; i++) { vue.pos.copy(piv).addScaledVector(L, -D); if (P.altitude(vue.pos) > 0.4 && !JEU.proches.some(o => o.vif && o.r > 1.5 && vue.pos.distanceTo(_i1.copy(o.p).addScaledVector(o.d, o.yc)) < o.rc + 0.5) && !JEU.murs.some(m => m.type === 'tour' && m.dansCarre(m.local(vue.pos, _i3), TOUR.e + 0.35) && _i3.y < TOUR.h + 1.1 && _i3.y > -1)) break; D *= 0.8; }
     vue.q.setFromRotationMatrix(_bm.lookAt(vue.pos, _i1.copy(vue.pos).add(L), this.up));
     vue.fov = lerp(66, ARMES[this.arme].lunette ? 21 : 46, z) + (JEU.calme ? 0 : clamp((this.v.length() - 9) / 20) * 9);
     vue.avance = D;
