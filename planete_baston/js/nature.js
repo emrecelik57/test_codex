@@ -22,8 +22,8 @@ function voute(R, h, bruit, graine, large, haut, dedans) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); return g;
 }
 function retourner(g) { const x = g.index.array; for (let i = 0; i < x.length; i += 3) { const t = x[i + 1]; x[i + 1] = x[i + 2]; x[i + 2] = t; } const n = g.attributes.normal; for (let i = 0; i < n.array.length; i++) n.array[i] *= -1; return g; }
-function lampion(P, x, y, z, k, c, pied = '#f4ead6') { P.deco(cyl(0.07 * k, 0.11 * k, 0.9 * k, 7), pied, { p: [x, y + 0.45 * k, z] }); P.deco(new THREE.SphereGeometry(0.42 * k, 14, 7, 0, TAU, 0, Math.PI / 2), c, { p: [x, y + 0.82 * k, z], e: [1, 0.85, 1], lum: 1.5 }); P.deco(boule(0.07 * k, 6), '#ffffff', { p: [x + 0.16 * k, y + 1.1 * k, z + 0.12 * k], lum: 1.8 }); }
-function gemmes(P, x, y, z, k, c, sens = 1) { [[0, 0, 1.5, 0, 0], [0.42, 0.1, 0.95, 0.1, -0.5], [-0.38, 0.16, 0.85, 0.15, 0.5], [0.05, -0.4, 0.75, -0.5, 0]].forEach(([u, w, h, a, e]) => P.deco(new THREE.CylinderGeometry(0.03 * k, 0.2 * k, h * k, 6), c, { p: [x + u * k, y + sens * h * k * 0.42, z + w * k], r: [sens > 0 ? a : Math.PI - a, 0, e], haut: '#ffffff', lum: 0.9 })); }
+function lampion(P, x, y, z, k, c, pied = '#f4ead6') { P.deco(cyl(0.07 * k, 0.11 * k, 0.9 * k, 7), pied, { p: [x, y + 0.45 * k, z] }); P.deco(new THREE.SphereGeometry(0.42 * k, 14, 7, 0, TAU, 0, Math.PI / 2), c, { p: [x, y + 0.82 * k, z], e: [1, 0.85, 1], lum: 0.45 }); P.deco(boule(0.07 * k, 6), '#ffffff', { p: [x + 0.16 * k, y + 1.1 * k, z + 0.12 * k], lum: 1.8 }); }
+function gemmes(P, x, y, z, k, c, sens = 1) { [[0, 0, 1.5, 0, 0], [0.42, 0.1, 0.95, 0.1, -0.5], [-0.38, 0.16, 0.85, 0.15, 0.5], [0.05, -0.4, 0.75, -0.5, 0]].forEach(([u, w, h, a, e]) => P.deco(new THREE.CylinderGeometry(0.03 * k, 0.2 * k, h * k, 6), c, { p: [x + u * k, y + sens * h * k * 0.42, z + w * k], r: [sens > 0 ? a : Math.PI - a, 0, e], haut: '#ffffff', lum: 0.5 })); }
 
 Object.assign(BATIMENTS, {
   /* Grotte : on entre par l'arche, le fond brille et cache un grand coffre. */

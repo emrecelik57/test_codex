@@ -60,7 +60,7 @@ Chaque ennemi vaincu donne de l'expérience, et enchaîner les K.-O. la multipli
 
 ### Survie
 
-Des vagues sans fin, en partant de la planète de son choix. Toutes les cinq vagues, des portails mènent à une autre planète : vague, score, pouvoirs et difficulté sont gardés. Il y a une zone qui se déplace, un pouvoir après chaque vague, et un champion, un titan ou un maître toutes les cinq. Le premier choix propose toujours des alliés. Le meilleur score est gardé pour chaque planète de départ. Le mode farming n'est pas touché.
+Des vagues sans fin, en partant de la planète de son choix. Toutes les cinq vagues, des portails mènent à une autre planète : vague, score, pouvoirs et difficulté sont gardés. Il y a une zone qui se déplace, un pouvoir après chaque vague, et un champion, un titan ou un maître toutes les cinq. Après la vague 9, la difficulté monte plus doucement. Le premier choix propose toujours des alliés. Le meilleur score est gardé pour chaque planète de départ. Le mode farming n'est pas touché.
 
 Entre deux boss, les vagues spéciales sont tirées au sort sans répétition. Réussir une épreuve rapporte des points et un largage ; la rater n'enlève rien.
 
@@ -83,6 +83,22 @@ Chaque planète a ses villages, dans son propre style : maisons où l'on entre, 
 - une créature géante à monter, une par planète ;
 - des habitants, qui se cachent quand ça chauffe et offrent un cadeau.
 
+### Creuser
+
+La foreuse ouvre le sol, sous ses pieds ou droit devant. La terre part vite, la roche plus lentement, et le cœur de la planète ne se casse pas : on descend de six à sept mètres au plus. L'eau, la lave, les villages, les tours et les objets sont protégés, et le nombre de trous par endroit est limité. On ne creuse pas de tunnel fermé : les grottes sont déjà dans le décor.
+
+Le détecteur affiche des barres en approchant d'une trouvaille : jarre, filon, fossile, coffre, geyser, nid, robot endormi ou relique.
+
+### Nature
+
+- Grottes éclairées avec un grand coffre ; parfois des ennemis y dorment. Au bout d'un moment, en plein combat, le plafond s'effrite.
+- Îlots volants, reliés au sol par une colonne d'air et des tyroliennes. Ils redescendent si on y reste trop longtemps pendant un combat.
+- Épaves à fouiller, avec une tourelle à réparer.
+- Quatre plantes à manger : dégâts, vitesse, saut ou résistance, pendant une demi-minute.
+- Feux de camp qui soignent et champignons qui font rebondir.
+- Une petite bête à apprivoiser sur chaque planète. Elle suit, mord et flaire les trésors.
+- Une météo propre à chaque planète : elle gêne tout le monde, ennemis compris.
+
 ### Skins
 
 Quatre skins gratuits et dix premium, purement visuels. Les achats se font seulement dans l'application Android ; dans le navigateur, on peut les essayer dans la boutique.
@@ -100,6 +116,7 @@ Quatre skins gratuits et dix premium, purement visuels. Les achats se font seule
 | Dash | A | Sauter en planeur | Espace |
 | Grappin | C ou clic molette | | |
 | Mur, rampe, tour | F, G, X | | |
+| Creuser | B | | |
 | Choisir un pouvoir | T, puis 1 2 3 | | |
 | Ouvrir, monter à bord | E | | |
 | Appeler la navette | V | | |
@@ -112,7 +129,7 @@ Les touches suivent leur position sur le clavier : sur un clavier QWERTY, ce son
 Sur téléphone et tablette, le pouce gauche marche et le pouce droit tourne la vue. Six petites touches entourent le tir :
 
 - un appui sur Viser garde la visée, un second la relâche ;
-- le marteau ouvre mur, rampe et tour ;
+- le marteau ouvre mur, rampe, tour et foreuse ;
 - toucher l'arme affichée en change ;
 - on peut tirer, viser ou sauter en glissant pour tourner en même temps.
 
@@ -131,7 +148,9 @@ En automatique, l'image est rendue jusqu'à 2 pixels par point d'écran, puis un
 | `js/outils.js` | Maths, bruit, formes de base, matière cartoon |
 | `js/planetes.js` | Les six planètes et Mastoc, leur décor, l'herbe et le ciel |
 | `js/lieux.js` | Villages, maisons, monuments et leurs collisions |
+| `js/creuser.js` | Foreuse, trous dans le sol, trésors enfouis, détecteur |
 | `js/merveilles.js` | Objets utilisables, machines, habitants, créatures à monter |
+| `js/nature.js` | Grottes, îlots, tyroliennes, épaves, plantes, petites bêtes, météo |
 | `js/modeles.js` | Personnages, armes, navette, ennemis, boss |
 | `js/skins.js` | Les dix skins premium |
 | `js/effets.js` | Rendu, particules, projectiles, butin |

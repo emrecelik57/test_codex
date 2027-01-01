@@ -13,8 +13,8 @@ android {
         applicationId 'fr.planetebaston'
         minSdk 26
         targetSdk 36
-        versionCode 4
-        versionName '3.1'
+        versionCode 5
+        versionName '3.2'
     }
     // play : paiement Google, pour le Play Store. essai : achats simulés, pour tester sur son téléphone.
     flavorDimensions = ['boutique']

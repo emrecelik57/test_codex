@@ -29,6 +29,12 @@ SURVIS DE PLANÈTE EN PLANÈTE
 • Un robot, des tourelles et des murs t'aident.
 • Choisis un pouvoir après chaque vague : il y en a 21, et six fusions à découvrir.
 
+CREUSE ET EXPLORE
+• Perce le sol avec ta foreuse : jarres, filons, fossiles et geysers t'attendent. Seul le cœur de la planète résiste.
+• Fouille des grottes et des épaves, grimpe sur des îlots volants, file en tyrolienne.
+• Apprivoise une petite bête par planète : elle mord et flaire les trésors.
+• Croque des plantes aux effets bizarres, et méfie-toi de la météo.
+
 SERS-TOI DE TOUT
 • Entre dans les maisons, monte sur les toits, ou fais tout écrouler.
 • Déclenche les machines des monuments, tire-toi au canon, conduis une boule géante.
