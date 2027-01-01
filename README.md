@@ -37,3 +37,7 @@ python -m bot.main --prices "100,101,102,103,102,101,100,99,100,101,102"
 
 Ce code est pédagogique. N'utilisez pas ce bot en réel sans gestion du risque avancée,
 monitoring, limites d'exposition et revue de sécurité.
+
+## Brumegarde
+
+Jeu d'action 3D pour téléphone : voir [`brumegarde/`](brumegarde/README.md).
