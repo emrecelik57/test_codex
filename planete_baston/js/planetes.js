@@ -6,7 +6,7 @@ const PLANETES = [
     id: 'verdane', nom: 'Verdane', devise: 'Prairies, lacs et moulins', pos: [0, 0, 0], R: 112, graine: 11,
     relief: { amp: 8.5, f: 1.15, marche: 3.4, terrasse: 0.75, crete: 0 }, mer: -1.7, eau: 'eau',
     merCol: ['#4fe3e0', '#1583d6'], ciel: ['#1f7bf0', '#a6e8ff', '#fff3c4'], sol: '#7fd34a',
-    sol4: { bas: '#58bf2c', bas2: '#8fdd3a', haut: '#3fa53a', rive: '#f6dd92', roche: '#a3968c', roche2: '#7c7282', chemin: '#dba765', fond: '#2f9a94' },
+    terre: '#8a5a34', sol4: { bas: '#58bf2c', bas2: '#8fdd3a', haut: '#3fa53a', rive: '#f6dd92', roche: '#a3968c', roche2: '#7c7282', chemin: '#dba765', fond: '#2f9a94' },
     cime: 9, herbe: ['#4fb526', '#c3f05a', 1], fleurs: ['#ffffff', '#ffd23d', '#ff6fae'],
     decor: [['arbre', 230], ['sapin', 90], ['buisson', 150], ['rocher', 80], ['champi', 12]], foret: 0.5,
     ennemis: ['grunt', 'grunt', 'grunt', 'kamikaze'],
@@ -15,7 +15,7 @@ const PLANETES = [
     id: 'ambrelune', mission: 'ver', nom: 'Ambrelune', devise: 'Canyons et cactus géants', pos: [1050, 180, 580], R: 102, graine: 23,
     relief: { amp: 11, f: 1.25, marche: 5.2, terrasse: 0.95, crete: 0 }, mer: -6.2, eau: 'eau',
     merCol: ['#5ff0cf', '#1597a8'], ciel: ['#2f8fe8', '#ffdca0', '#fff0c0'], sol: '#f0a94e',
-    sol4: { bas: '#f2b45a', bas2: '#ffcf78', haut: '#ea8d45', rive: '#8fce4a', roche: '#d9693a', roche2: '#a8432f', chemin: '#ffe3a3', fond: '#3aa893' },
+    terre: '#a9632e', sol4: { bas: '#f2b45a', bas2: '#ffcf78', haut: '#ea8d45', rive: '#8fce4a', roche: '#d9693a', roche2: '#a8432f', chemin: '#ffe3a3', fond: '#3aa893' },
     cime: 8, herbe: ['#c9962f', '#f7dc79', 0.22], fleurs: ['#ff5f7f', '#ffffff', '#ffe14d'],
     decor: [['cactus', 170], ['rocherRouge', 110], ['arche', 9], ['palmier', 60], ['champi', 10], ['pyramide', 3]], foret: 0.2,
     ennemis: ['grunt', 'kamikaze', 'tireur', 'drone', 'grunt'],
@@ -24,7 +24,7 @@ const PLANETES = [
     id: 'givrale', mission: 'phares', nom: 'Givrale', devise: 'Neige, cristaux et igloos', pos: [-890, 340, 860], R: 106, graine: 37,
     relief: { amp: 9, f: 1.2, marche: 4, terrasse: 0.6, crete: 9 }, mer: -2.6, eau: 'eau',
     merCol: ['#a8f4ff', '#3a9be0'], ciel: ['#3b7fe0', '#d6f3ff', '#ffffff'], sol: '#e6f4ff',
-    sol4: { bas: '#dff0fb', bas2: '#ffffff', haut: '#cfe6fb', rive: '#9fdcf5', roche: '#7d93b8', roche2: '#5a6f9c', chemin: '#b9d0e6', fond: '#4aa6d8' },
+    terre: '#6f86ad', sol4: { bas: '#dff0fb', bas2: '#ffffff', haut: '#cfe6fb', rive: '#9fdcf5', roche: '#7d93b8', roche2: '#5a6f9c', chemin: '#b9d0e6', fond: '#4aa6d8' },
     cime: 9, herbe: ['#9fd0e8', '#ffffff', 0.16], fleurs: ['#7ae7ff', '#c9b4ff', '#ffffff'],
     decor: [['sapinNeige', 240], ['cristal', 80], ['rocherNeige', 80], ['champi', 10]], foret: 0.45,
     ennemis: ['grunt', 'drone', 'tireur', 'costaud', 'drone'],
@@ -33,7 +33,7 @@ const PLANETES = [
     id: 'sucrelin', mission: 'gateau', nom: 'Sucrelin', devise: 'Sucettes et lac de grenadine', pos: [-760, -260, -970], R: 96, graine: 53,
     relief: { amp: 8, f: 1.35, marche: 3, terrasse: 0.4, crete: 0 }, mer: -1.6, eau: 'eau',
     merCol: ['#ff9ac0', '#e2447f'], ciel: ['#4fa6f5', '#ffd3e6', '#fff4d6'], sol: '#ffa9cf',
-    sol4: { bas: '#ff9cc8', bas2: '#ffc6df', haut: '#fff1dc', rive: '#fff3d0', roche: '#b06a45', roche2: '#7c4630', chemin: '#ffe9b8', fond: '#d5487c' },
+    terre: '#7a3f22', sol4: { bas: '#ff9cc8', bas2: '#ffc6df', haut: '#fff1dc', rive: '#fff3d0', roche: '#b06a45', roche2: '#7c4630', chemin: '#ffe9b8', fond: '#d5487c' },
     cime: 5.5, herbe: ['#4fd6b0', '#c9ffe4', 0.75], fleurs: ['#ffffff', '#ffe14d', '#7ad7ff'],
     decor: [['sucette', 130], ['canne', 80], ['guimauve', 110], ['donut', 26], ['champi', 14], ['glace', 24]], foret: 0.3,
     ennemis: ['kamikaze', 'bouclier', 'grunt', 'kamikaze', 'costaud'],
@@ -42,7 +42,7 @@ const PLANETES = [
     id: 'fournaise', mission: 'champions', nom: 'Fournaise', devise: 'Volcans et rivières de lave', pos: [1000, -120, -1080], R: 116, graine: 71,
     relief: { amp: 9.5, f: 1.3, marche: 4.4, terrasse: 0.7, crete: 6 }, mer: -1.9, eau: 'lave', volcans: 3,
     merCol: ['#ffd23d', '#ff4a12'], ciel: ['#7a2f4e', '#ff9a5c', '#ffe0a0'], sol: '#5b4048', veine: ['#ff5a1a', 0.5],
-    sol4: { bas: '#5d434d', bas2: '#7a5553', haut: '#3f3440', rive: '#2e2229', roche: '#4a3a48', roche2: '#2f2735', chemin: '#a0705a', fond: '#ff5a14' },
+    terre: '#4a2c30', sol4: { bas: '#5d434d', bas2: '#7a5553', haut: '#3f3440', rive: '#2e2229', roche: '#4a3a48', roche2: '#2f2735', chemin: '#a0705a', fond: '#ff5a14' },
     cime: 7, herbe: ['#a33a26', '#ff9b45', 0.1], fleurs: ['#ff9b45', '#ffd23d', '#ff5a3a'],
     decor: [['arbreBrule', 130], ['rocheLave', 150], ['champi', 10], ['cristalFeu', 60]], foret: 0.25,
     ennemis: ['bouclier', 'grunt', 'tireur', 'drone', 'kamikaze', 'kamikaze'],
@@ -51,7 +51,7 @@ const PLANETES = [
     id: 'necroz', nom: 'Nécroz', devise: 'Le repaire de Goinfrax', pos: [80, 630, 2110], R: 92, graine: 97, boss: true,
     relief: { amp: 8, f: 1.5, marche: 4, terrasse: 0.8, crete: 8 }, mer: -2.2, eau: 'acide',
     merCol: ['#d6ff4a', '#3fae2f'], ciel: ['#33205f', '#c06adb', '#ffd0f0'], sol: '#6b4a8e', veine: ['#e04bff', 0.6],
-    sol4: { bas: '#6a4b93', bas2: '#8a5fb0', haut: '#4b3a78', rive: '#a8c94a', roche: '#4d3f73', roche2: '#322a55', chemin: '#a78ac4', fond: '#6fc936' },
+    terre: '#4a3a66', sol4: { bas: '#6a4b93', bas2: '#8a5fb0', haut: '#4b3a78', rive: '#a8c94a', roche: '#4d3f73', roche2: '#322a55', chemin: '#a78ac4', fond: '#6fc936' },
     cime: 7, herbe: ['#5b2f8f', '#e07bff', 0.5], fleurs: ['#b8ff4a', '#ff7be0', '#ffffff'],
     decor: [['tentacule', 120], ['cristalVio', 90], ['champi', 8], ['os', 20]], foret: 0.3,
     ennemis: ['grunt', 'drone'],
@@ -327,10 +327,10 @@ function matSol(def, u) {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.92, metalness: 0 });
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u, { uBruit: { value: TEX_BRUIT }, uTemps: U.temps });
-    s.vertexShader = 'attribute float aChemin; varying vec3 vP; varying vec3 vN; varying float vChemin;\n' + s.vertexShader
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvP=position; vN=normal; vChemin=aChemin;');
-    s.fragmentShader = GLSL_BRUIT + `varying vec3 vP; varying vec3 vN; varying float vChemin;
-      uniform vec3 uBas,uBas2,uHaut,uRive,uRoche,uRoche2,uCheminC,uFond,uVeine,uAir; uniform float uR,uMer,uCime,uVeineF,uTemps; uniform vec4 uMal[3];\n` + s.fragmentShader
+    s.vertexShader = 'attribute float aChemin,aCreux; varying vec3 vP; varying vec3 vN; varying float vChemin,vCreux;\n' + s.vertexShader
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvP=position; vN=normal; vChemin=aChemin; vCreux=aCreux;');
+    s.fragmentShader = GLSL_BRUIT + `varying vec3 vP; varying vec3 vN; varying float vChemin,vCreux;
+      uniform vec3 uBas,uBas2,uHaut,uRive,uRoche,uRoche2,uCheminC,uFond,uVeine,uAir,uTerre; uniform float uR,uMer,uCime,uVeineF,uTemps; uniform vec4 uMal[3];\n` + s.fragmentShader
       .replace('#include <color_fragment>', `
         vec3 rd=normalize(vP); float h=length(vP)-uR;
         float n1=bruit(vP*.07).r, n2=bruit(vP*.33).g, n3=bruit(vP*1.25).b, n4=bruit(vP*3.4).a;
@@ -351,6 +351,13 @@ function matSol(def, u) {
           float k=smoothstep(uMal[i].w,uMal[i].w-3.,d);
           c=mix(c,vec3(.10,.035,.16)*(.7+n3),k*.92);
           brille+=vec3(1.4,.12,.75)*smoothstep(.045,.0,abs(n2-.5))*(1.-loin*.6)*k*(.9+.6*sin(uTemps*3.-d*.35)); } }
+        /* Sous la surface : de la terre, puis de la roche en couches, puis le fond, trop dur pour être creusé. */
+        if(vCreux>.02){ float q=vCreux+(n2-.5)*.9;
+          brille*=.55; vec3 terre=uTerre*mix(.72,1.08,n3); float bande=smoothstep(.35,.65,fract(vCreux*.6+n2*.9));
+          vec3 roc=mix(uRoche2*.72,uRoche*.9,bande)*mix(.78,1.12,n4);
+          float so=smoothstep(5.3,5.9,q); vec3 s=mix(mix(terre,roc,smoothstep(1.,1.5,q)),vec3(.15,.12,.22)*(.6+n3),so);
+          brille+=uAir*so*smoothstep(.05,.0,abs(n3-.5))*1.5;
+          c=mix(c,s*mix(1.05,.62,smoothstep(0.,6.,vCreux)),smoothstep(.04,.3,vCreux+(n4-.5)*.2)); }
         diffuseColor.rgb=c*mix(.95,1.05,n4);`)
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=brille;')
       .replace('#include <opaque_fragment>', `
@@ -485,11 +492,11 @@ class Planete {
     return k;
   }
   /* Rayon du sol sur lequel on marche (on patauge dans l'eau peu profonde). */
-  sol(d) { return this.R + Math.max(this.relief(d), this.mer + this.maree - 0.75); }
+  sol(d) { const c = this.creux(d), h = this.relief(d); return this.R + (c > 0.01 ? Math.max(h - c, this.mer + this.maree - 0.75 - 9 * clamp(1 - this.maree * 2)) : Math.max(h, this.mer + this.maree - 0.75)); }
   altitude(p) { this.temp.copy(p).sub(this.pos); const r = this.temp.length(); return r - this.sol(this.temp.multiplyScalar(1 / r)); }
   haut(p, s) { return s.copy(p).sub(this.pos).normalize(); }
   point(d, h = 0, s = v3()) { return s.copy(d).multiplyScalar(this.sol(d) + h).add(this.pos); }
-  mouille(d) { return this.relief(d) < this.mer + this.maree - 0.15; }
+  mouille(d) { const h = this.relief(d), c = this.maree > 0.3 ? this.creux(d) : 0; return h - c < this.mer + this.maree - 0.15; }
   pente(d) {
     const t = tangenteFixe(d), u = v3().crossVectors(d, t), h = this.relief(d);
     return Math.max(Math.abs(this.relief(glisser(d, t, 1.4, this.R)) - h), Math.abs(this.relief(glisser(d, u, 1.4, this.R)) - h)) / 1.4;
@@ -499,12 +506,12 @@ class Planete {
   *construire(q) {
     const def = this.def, s = def.sol4, C = c => ({ value: new Color(c) });
     this.uSol = {
-      uBas: C(s.bas), uBas2: C(s.bas2), uHaut: C(s.haut), uRive: C(s.rive), uRoche: C(s.roche), uRoche2: C(s.roche2), uCheminC: C(s.chemin), uFond: C(s.fond),
+      uBas: C(s.bas), uBas2: C(s.bas2), uHaut: C(s.haut), uRive: C(s.rive), uRoche: C(s.roche), uRoche2: C(s.roche2), uCheminC: C(s.chemin), uFond: C(s.fond), uTerre: C(def.terre || s.roche2),
       uVeine: C(def.veine ? def.veine[0] : '#000'), uVeineF: { value: def.veine ? def.veine[1] : 0 }, uAir: C(def.ciel[1]),
       uR: { value: this.R }, uMer: { value: this.mer }, uCime: { value: def.cime },
       uMal: { value: [0, 1, 2].map(i => (!this.sites.includes(i) ? new THREE.Vector4(0, 1, 0, 0) : new THREE.Vector4(...this.camps[i].toArray(), 25))) },
     };
-    this.matSol = matSol(def, this.uSol);
+    this.matSol = matSol(def, this.uSol); this.maillage = q.maillage;
     this.pres = new THREE.Group();
     /* Dans l'arène, tout se joue sur la face du dessus : c'est la seule qui soit détaillée. */
     for (let f = 0; f < 6; f++) { this.pres.add(this.faceSol(f, def.arene ? (f === 2 ? Math.round(q.maillage * 1.5) : 40) : q.maillage)); yield; }
@@ -547,7 +554,7 @@ class Planete {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
-    g.setAttribute('aChemin', new THREE.BufferAttribute(ch, 1));
+    g.setAttribute('aChemin', new THREE.BufferAttribute(ch, 1)); g.setAttribute('aCreux', new THREE.BufferAttribute(new Uint8Array(w * w), 1));
     g.setIndex(new THREE.BufferAttribute(idx, 1));
     g.computeBoundingSphere();
     const mesh = new THREE.Mesh(g, this.matSol);
@@ -555,7 +562,7 @@ class Planete {
     return mesh;
   }
   creerMer(n = 58) {
-    const w = n + 1, pos = [], prof = [], idx = [], d = v3();
+    const w = n + 1, pos = [], prof = [], idx = [], d = v3(), N = this.nappes ? null : (this.nappes = { n, b: new Uint8Array(6 * n * n) }).b;
     for (let f = 0; f < 6; f++) {
       const base = pos.length / 3;
       for (let j = 0; j < w; j++) for (let i = 0; i < w; i++) {
@@ -566,7 +573,10 @@ class Planete {
       }
       for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
         const o = base + j * w + i;
-        if (Math.max(prof[o], prof[o + 1], prof[o + w], prof[o + w + 1]) > -1.6) idx.push(o, o + 1, o + w, o + 1, o + w + 1, o + w);
+        let m = Math.max(prof[o], prof[o + 1], prof[o + w], prof[o + w + 1]);
+        /* Près des côtes, on regarde de plus près s'il y a vraiment de l'eau : ailleurs, on peut creuser profond. */
+        if (N && m > -1.6 && m < -0.25) for (let k = 0; k < 9 && m < -0.25; k++) m = Math.max(m, this.mer - this.relief(dirCube(f, ((i + (k % 3 + 1) / 4) / n) * 2 - 1, ((j + ((k / 3 | 0) + 1) / 4) / n) * 2 - 1, d)));
+        if (m > (N ? -0.25 : -1.6)) { idx.push(o, o + 1, o + w, o + 1, o + w + 1, o + w); if (N) N[(f * n + j) * n + i] = 1; }
       }
     }
     const g = new THREE.BufferGeometry();
@@ -750,7 +760,7 @@ class Herbe {
     const d = P.haut(p, v3()), [f, a0, b0] = faceDe(d), pas = 0.78 / (P.R * Math.PI / 4), n = Math.ceil((this.rayon * 1.12) / 0.78), ia = Math.round(a0 / pas), ib = Math.round(b0 / pas);
     const dens = P.def.herbe[2], q = v3(), k = new Quat(), m = new Mat4(), e = v3(), pt = v3(), mini = Math.cos((this.rayon + 1) / P.R);
     const maisons = P.batisses ? P.batisses.filter(b => b.d.distanceTo(d) * P.R < this.rayon + b.ray + 6) : [];
-    let c = 0, cf = 0;
+    const troue = P.fouille && P.fouille.t.size > 0; let c = 0, cf = 0;
     for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) {
       if (i * i + j * j > n * n || c >= this.max) continue;
       const cle = f * 1e8 + (ia + i + 2000) * 10000 + (ib + j + 2000);
@@ -765,7 +775,7 @@ class Herbe {
         }
         this.cache.set(cle, t);
       }
-      if (!t || t.d.dot(d) < mini) continue;
+      if (!t || t.d.dot(d) < mini || (troue && P.creux(t.d) > 0.12)) continue;
       pt.copy(t.d).multiplyScalar(P.R + t.h - 0.05).add(P.pos);
       e.set(Math.sin(t.r * 40), Math.cos(t.s * 40), Math.sin(t.s * 70));
       repere(t.d, e.addScaledVector(t.d, -e.dot(t.d)).normalize(), k);

@@ -108,7 +108,7 @@ class Ennemi {
     } else if (this.type === 'drone') {
       v.copy(cote).multiplyScalar(0.9).addScaledVector(D, clamp((plat - 13) / 6, -1, 1));
     } else {
-      const ideal = this.type === 'costaud' ? 11 : this.type === 'tireur' ? 27 : this.type === 'bouclier' ? 6 : 15;
+      const ideal = J.joueur.creux > 1.5 && J.mode === 'pied' ? 3.4 : this.type === 'costaud' ? 11 : this.type === 'tireur' ? 27 : this.type === 'bouclier' ? 6 : 15;
       v.copy(cote).multiplyScalar(this.type === 'tireur' && this.charge > 0 ? 0 : 0.65).addScaledVector(D, clamp((plat - ideal) / 5, -1, 1));
     }
     if (v.lengthSq() > 1) v.normalize();
@@ -127,7 +127,9 @@ class Ennemi {
       if (this.alt <= 0) { if (this.vr < -14) { J.fx.poussiere(P.point(h, 0.2), P.def.sol, 10, 0.8); J.fx.onde(P.point(h, 0.3), h, 3, '#d4ff3a'); Son.jouer('sol', J.volume(P.point(h))); } this.alt = 0; this.vr = 0; if (this.chute) { this.chute = false; this.etourdi = 1.2; this.blesser(this.max * 0.6); if (this.mort) return; } }
       else if (this.ballon) { this.ballon.position.copy(P.point(h, this.alt + this.e.yc * 2 + 0.4, _i2)); this.ballon.quaternion.copy(this.m.quaternion); } else if (this.alt > 6) J.fx.part.emettre(P.point(h, this.alt + 1), v3(), '#d4ff3a', 0.45, 0.9, 0.1, { f: 1.6 });
     }
-    P.point(h, this.alt, this.pos);
+    /* Un trou ne fait pas sauter l'image : il y descend, ou en ressort, en un clin d'œil. */
+    if (!this.vol && P.trouee()) { const s = P.sol(h), q = (this.solv ?? s) - s; this.solv = s; this.lisse = (this.lisse || 0) + (Math.abs(q) > 0.3 ? q : 0); this.lisse *= Math.exp(-9 * dt); if (Math.abs(this.lisse) < 0.02) this.lisse = 0; } else if (this.lisse) this.lisse = 0;
+    P.point(h, this.alt + (this.lisse || 0), this.pos);
     for (const o of J.proches) if (o.vif && o.r > 0.3 && !this.vol) { const l = _i1.copy(this.pos).sub(o.p); l.addScaledVector(h, -l.dot(h)); const k = l.length(), m = o.r + e.r * 0.7; if (k < m && k > 0.01) this.pos.addScaledVector(l, (m - k) / k); }
     if (!this.vol) for (const o of J.murs) if (o.type === 'tour') { const l = _i1.copy(this.pos).sub(o.pos); l.addScaledVector(h, -l.dot(h)); const k = l.length(), m = 3.5 + e.r; if (k < m && k > 0.01) this.pos.addScaledVector(l, (m - k) / k); }
     if (!this.vol && this.alt < 1.5) for (const b of J.batis) b.gener(this, dt);

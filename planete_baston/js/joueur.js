@@ -32,10 +32,10 @@ class Joueur {
   poser(P, d, cap, alt = 0) {
     this.up.copy(d); P.point(d, alt, this.pos);
     this.cap.copy(cap).addScaledVector(d, -cap.dot(d)).normalize(); this.face.copy(this.cap);
-    this.descendre(); this.geant = this.taille = 0; this.perso.racine.scale.setScalar(1); this.v.set(0, 0, 0); this.vr = 0; this.alt = alt; this.auSol = alt < 0.05; this.perche = 0; this.haut = alt; this.sur = null; this.finGrappin(); this.dedans = this.monte = null; this.c.copy(this.pos).addScaledVector(this.up, 1.15);
+    this.descendre(); this.outil = false; this.creux = 0; this.geant = this.taille = 0; this.perso.racine.scale.setScalar(1); this.v.set(0, 0, 0); this.vr = 0; this.alt = alt; this.auSol = alt < 0.05; this.perche = 0; this.haut = alt; this.sur = null; this.finGrappin(); this.dedans = this.monte = null; this.c.copy(this.pos).addScaledVector(this.up, 1.15);
   }
   /* Une monture prend la place de la marche : boule géante, grosse bête ou canon à bonhomme. */
-  enfourcher(m) { this.descendre(); this.finGrappin(); this.monture = m; m.fin = false; this.plane = false; this.dash = 0; this.dedans = this.monte = null; this.auSol = true; }
+  enfourcher(m) { this.descendre(); this.outil = false; this.finGrappin(); this.monture = m; m.fin = false; this.plane = false; this.dash = 0; this.dedans = this.monte = null; this.auSol = true; }
   descendre() { const m = this.monture; if (!m) return; this.monture = null; if (m.montee) { m.montee = false; m.attente = 60; } else m.retirer(); }
   grandir(t) { this.geant = t; }
   get ech() { return 1 + 2 * this.taille; }
@@ -92,7 +92,8 @@ class Joueur {
     const r0 = this.pos.distanceTo(P.pos), av = P.sol(d0), d = v3().copy(this.pos).addScaledVector(this.v, dt).sub(P.pos).normalize();
     let sol = P.sol(d);
     const monte = (sol - av) / Math.max(0.02, this.v.length() * dt);
-    if (this.auSol && monte > 1.1) { d.lerp(d0, clamp((monte - 1.1) * 0.35, 0, 0.75)).normalize(); sol = P.sol(d); }
+    if (P.fouille && P.fouille.t.size) sol = this.paroi(P, d0, d, sol, av, r0, dt); this.creux = P.creux(d);
+    if (this.auSol && monte > 1.1 && !(this.creux > 0.05)) { d.lerp(d0, clamp((monte - 1.1) * 0.35, 0, 0.75)).normalize(); sol = P.sol(d); }
     /* Rampes, tours et murs : on marche sur la plus haute surface à portée de pas. */
     const terre = sol; let sur = null;
     if (J.murs.length) { const q = v3().copy(d).multiplyScalar(r0).add(P.pos); for (const m of J.murs) { if (m.pos.distanceToSquared(q) > 90) continue; const x = m.marche(m.local(q, _i3)); if (x === null) continue; const R = m.pos.distanceTo(P.pos) + x; if (R > sol) { sol = R; sur = m; } } }
@@ -140,7 +141,7 @@ class Joueur {
   }
 
   choisir(i) {
-    if (i === this.arme || JEU.niv['arme' + i] < 0) return;
+    if (this.outil) this.prendreForet(false); if (i === this.arme || JEU.niv['arme' + i] < 0) return;
     this.arme = i; this.tourne = 0; this.tir = 0.18; this.perso.recul = 1; Son.jouer('arme');
   }
   armer(dt, C, tire) {
@@ -151,10 +152,12 @@ class Joueur {
       if (ARMES[i].chauffe) { if (x.delai < -0.25 || x.grille) x.chauffe = Math.max(0, x.chauffe - dt * (x.grille ? 0.5 : 0.62)); if (x.grille && x.chauffe < 0.02) x.grille = false; }
       if (x.recharge > 0 && i === this.arme) { x.recharge -= dt * frais; if (x.recharge <= 0) { x.balles = ARMES[i].chargeur; Son.jouer('arme'); } }
     });
+    if (C.creuser) this.prendreForet();
     if (C.recharge && a.chargeur && e.balles < a.chargeur && e.recharge <= 0) { e.recharge = a.recharge; Son.jouer('arme'); }
-    if (this.arme === 0) this.tourne = clamp(this.tourne + (tire && !e.grille ? dt * 3.6 : -dt * 1.7)); else this.tourne = Math.max(0, this.tourne - dt * 3);
+    if (this.outil) { /* la foreuse règle sa propre vitesse */ } else if (this.arme === 0) this.tourne = clamp(this.tourne + (tire && !e.grille ? dt * 3.6 : -dt * 1.7)); else this.tourne = Math.max(0, this.tourne - dt * 3);
     this.vientDeTirer = Math.max(0, (this.vientDeTirer || 0) - dt);
     if (this.delaiPiece <= 0) { if (C.mur) this.batir('mur'); else if (C.rampe) this.batir('rampe'); else if (C.tour) this.batir('tour'); }
+    if (this.outil) { this.forer(dt, C, tire); return; }
     if (!tire || this.tir > 0) return;
     if (this.arme === 0) { if (e.grille) { if (C.tirAppuye) Son.jouer('vide'); return; } if (this.tourne < 0.8) return; }
     else if (e.recharge > 0) return;
@@ -282,8 +285,8 @@ class Joueur {
     const R = this.perso.racine;
     R.position.copy(this.pos); repere(this.up, this.face, R.quaternion);
     const g = _i2.crossVectors(this.up, this.face);
-    this.perso.actif = this.arme;
-    this.perso.maj(dt, { vx: -this.v.dot(g), vz: this.v.dot(this.face), sol: this.auSol, vr: this.vr, tangage: combat ? this.tangage : this.tangage * 0.3, arme: this.arme, tourne: this.tourne, jet: this.jet, plane: this.plane });
+    const arme = this.outil ? 5 : this.arme; this.perso.actif = arme;
+    this.perso.maj(dt, { vx: -this.v.dot(g), vz: this.v.dot(this.face), sol: this.auSol, vr: this.vr, tangage: combat ? this.tangage : this.tangage * 0.3, arme, tourne: this.tourne, jet: this.jet, plane: this.plane });
     R.updateMatrixWorld(true);
   }
 
@@ -298,12 +301,17 @@ class Joueur {
     /* Dans une tour, la caméra reste entre les murs et passe en vue à la première personne si elle est trop près. */
     if (T) { const l = T.local(piv, _i3), M = TOUR.i - 0.3, yM = this.monte ? 99 : TOUR.h - 0.75, b = v3().copy(l), x = clamp(l.x, -M, M), z = clamp(l.z, l.z < -TOUR.i ? -9 : -M, M); piv.add(b.set(x - l.x, 0, z - l.z).applyQuaternion(T.m.quaternion)); for (let i = 0; i < 14; i++) { const q = T.local(_i1.copy(piv).addScaledVector(L, -D), _i3); if ((Math.abs(q.x) < M && q.z < M && (q.z > -M || Math.abs(q.x) < TOUR.porte - 0.25) || q.y > TOUR.h + 0.4) && q.y < Math.max(yM, q.y > TOUR.h + 0.4 ? 99 : 0) && q.y > TOUR.sol + 0.2) break; D *= 0.82; } vue.pos.copy(piv).addScaledVector(L, -D); if (D < 1.25) { this.perso.racine.visible = false; D = Math.min(D, 0.35); vue.pos.copy(piv).addScaledVector(L, -D); } }
     else for (let i = 0; i < 12; i++) { vue.pos.copy(piv).addScaledVector(L, -D); if (P.altitude(vue.pos) > 0.4 && !(JEU.merveilles && !this.monture && JEU.merveilles.gene(vue.pos)) && !JEU.proches.some(o => o.vif && o.r > 1.5 && vue.pos.distanceTo(_i1.copy(o.p).addScaledVector(o.d, o.yc)) < o.rc + 0.5) && !JEU.murs.some(m => m.type === 'tour' && m.dansCarre(m.local(vue.pos, _i3), TOUR.e + 0.35) && _i3.y < TOUR.h + 1.1 && _i3.y > -1)) break; D *= 0.8; }
+    /* Au fond d'un trou, la caméra reste dans le trou, avec le joueur sous les yeux. */
+    if (this.creux > 0.8 && !T && !this.monture) { for (let t = 0.35; t < D; t += 0.3) if (P.altitude(_i1.copy(piv).addScaledVector(L, -t)) < 0.5) { D = Math.max(0.05, t - 0.35); break; } vue.pos.copy(piv).addScaledVector(L, -D); }
+    if (D < 1.25 && this.creux > 0.8 && !T) { this.perso.racine.visible = false; D = Math.min(D, 0.3); vue.pos.copy(piv).addScaledVector(L, -D); }
     if (this.serre && D < 1.15) { this.perso.racine.visible = false; D = Math.min(D, 0.3); vue.pos.copy(piv).addScaledVector(L, -D); }
     vue.q.setFromRotationMatrix(_bm.lookAt(vue.pos, _i1.copy(vue.pos).add(L), this.up));
     vue.fov = lerp(66, ARMES[this.arme].lunette ? 21 : 46, z) + (JEU.calme ? 0 : clamp((this.v.length() - 9) / 20) * 9);
     vue.avance = D;
   }
 }
+
+Object.assign(Joueur.prototype, OUTIL_JOUEUR);
 
 /* ---------- Navette ---------- */
 class Navette {
@@ -325,7 +333,7 @@ class Navette {
     const t = tangenteAuHasard(d);
     for (let i = 0; i < 70; i++) {
       const c = i ? glisser(d, t.clone().applyAxisAngle(d, i * 2.4), 1.6 * Math.sqrt(i) * 1.7, P.R) : d.clone();
-      if (P.relief(c) < P.mer + 0.9 || P.pente(c) > 0.3) continue;
+      if (P.relief(c) < P.mer + 0.9 || P.pente(c) > 0.3 || P.creux(c) > 0.1 || (P.trouee() && [0, 1, 2, 3].some(k => P.creux(glisser(c, t.clone().applyAxisAngle(c, k * 1.57), 3, P.R)) > 0.3))) continue;
       const p = P.point(c, 0);
       if (P.decors.some(o => o.vif && o.r > 0 && o.p.distanceTo(p) < o.r + 4.2)) continue;
       if (P.bati(c, 4) || JEU.foreuses.some(f => !f.mort && f.pos.distanceTo(p) < 9) || JEU.coffres.some(k => k.pos.distanceTo(p) < 5) || (JEU.ferme && JEU.ferme.solides.some(s => s.pos.distanceTo(p) < s.r + 5))) continue;

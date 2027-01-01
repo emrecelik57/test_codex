@@ -98,7 +98,7 @@ class Allies {
   constructor(sc) { this.robot = new Robot(sc); this.canons = [0, 1, 2].map(i => new Canon(sc, i)); this.repos = 0; }
   /* Niveau du robot : pouvoirs de la partie et améliorations de l'atelier s'ajoutent. */
   nivRobot() { return (JEU.pouv.robot || 0) + (JEU.niv.robot || 0); }
-  vider() { this.robot.la = false; this.robot.m.visible = false; this.robot.cible = this.robot.veine = null; this.canons.forEach(c => { c.etat = 'absent'; c.m.visible = false; }); }
+  vider() { this.reveil = 0; this.robot.la = false; this.robot.m.visible = false; this.robot.cible = this.robot.veine = null; this.canons.forEach(c => { c.etat = 'absent'; c.m.visible = false; }); }
   /* Les alliés ne réveillent pas un camp endormi : ils attendent que le combat ait commencé. */
   cible(p, r) {
     const J = JEU, l = [], j = J.joueur; for (const e of J.ennemis) if (!e.mort && !e.cache && e.alerte) l.push(e);
@@ -113,5 +113,5 @@ class Allies {
   }
   /* Appelé quand le joueur encaisse. */
   coup() { const J = JEU, n = J.pouv.fort; if (!n || this.repos > 0 || J.pv + J.bouclier > (J.pvMax() + J.bouclierMax()) * 0.6) return; this.repos = 24 - n * 3; this.dresser(n); J.ui.annonce('Murs réflexes'); }
-  maj(dt) { this.repos -= dt; const n = this.nivRobot(); this.robot.maj(dt, n); this.canons.forEach(c => c.maj(dt, JEU.pouv.canon || 0)); }
+  maj(dt) { this.repos -= dt; this.reveil = Math.max(0, (this.reveil || 0) - dt); const n = this.nivRobot() + (this.reveil > 0 ? 2 : 0); this.robot.maj(dt, n); this.canons.forEach(c => c.maj(dt, JEU.pouv.canon || 0)); }
 }

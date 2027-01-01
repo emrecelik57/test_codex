@@ -112,6 +112,8 @@ const Son = {
       case 'gemme': N('sine', 1180 * r, 1770 * r, 0.12, 0.12 * v); break;
       case 'soin': [523, 659, 784].forEach((f, i) => N('sine', f, f, 0.22, 0.14 * v, { t: this.ctx.currentTime + i * 0.06 })); break;
       case 'coffre': [392, 523, 659, 784, 1046].forEach((f, i) => { N('triangle', f, f, 0.36, 0.17 * v, { t: this.ctx.currentTime + i * 0.075 }); N('sine', f * 2, f * 2, 0.3, 0.07 * v, { t: this.ctx.currentTime + i * 0.075 }); }); break;
+      case 'creuse': B(0.13, 0.2 * v, 620 * r, 180); N('sawtooth', 95 * r, 70, 0.1, 0.06 * v); break;
+      case 'bip': N('sine', 1250 + 500 * v, 1250 + 500 * v, 0.06, 0.1); break;
       case 'mur': N('square', 210, 420, 0.1, 0.1 * v); B(0.12, 0.25 * v, 1400, 500); N('sine', 640, 960, 0.2, 0.1 * v); break;
       case 'arme': B(0.05, 0.18 * v, 2600, 1200, { type: 'bandpass' }); N('square', 300, 380, 0.05, 0.06 * v); break;
       case 'vide': N('square', 170, 130, 0.07, 0.09 * v); break;

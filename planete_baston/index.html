@@ -27,6 +27,7 @@
   <symbol id="i-viser" viewBox="0 0 24 24"><path d="M12 5a7 7 0 100 14 7 7 0 000-14zM12 1v6M12 17v6M1 12h6M17 12h6" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="12" cy="12" r="1.6"/></symbol>
   <symbol id="i-saut" viewBox="0 0 24 24"><path d="M12 2l9 9h-5v6H8v-6H3zM7 19h10v3H7z"/></symbol>
   <symbol id="i-batir" viewBox="0 0 24 24"><path d="M2 4h12c4 0 7 2 8 6-3-1.500-5-1.500-7-1v13H9V9H2z"/></symbol>
+  <symbol id="i-creuser" viewBox="0 0 24 24"><path d="M14 2l8 8-4 4-2-2-3 3-4-4 3-3-2-2zM8 12l4 4-9 6c-1 .5-1.500 0-1-1z"/></symbol>
   <symbol id="i-mur" viewBox="0 0 24 24"><path d="M2 3h9v5H2zM13 3h9v5h-9zM2 10h4v5H2zM8 10h8v5H8zM18 10h4v5h-4zM2 17h9v5H2zM13 17h9v5h-9z"/></symbol>
   <symbol id="i-rampe" viewBox="0 0 24 24"><path d="M1 21L23 5v16z"/></symbol>
   <symbol id="i-tour" viewBox="0 0 24 24"><path d="M4 2h4v3h2V2h4v3h2V2h4v7l-3 2v8h3v3H4v-3h3v-8L4 9z"/></symbol>
@@ -116,6 +117,7 @@
   <section id="armes"></section>
   <section id="vol"><p><b id="vitesse">0</b><span>km/s</span></p><div id="missiles"></div></section>
   <div id="aide"></div>
+  <div id="foret" hidden><svg><use href="#i-creuser"/></svg><i></i><i></i><i></i><i></i><i></i><b></b><span></span></div>
 </div>
 
 <div id="voile" aria-hidden="true"></div>
@@ -131,6 +133,7 @@
     <button data-b="batir" aria-label="Construire" aria-expanded="false"><svg viewBox="0 0 24 24"><use href="#i-batir"/></svg></button>
     <button data-b="mur" aria-label="Mur"><svg viewBox="0 0 24 24"><use href="#i-mur"/></svg></button>
     <button data-b="rampe" aria-label="Rampe"><svg viewBox="0 0 24 24"><use href="#i-rampe"/></svg></button>
+    <button data-b="creuser" aria-label="Creuser"><svg viewBox="0 0 24 24"><use href="#i-creuser"/></svg></button>
     <button data-b="tour" aria-label="Tour"><svg viewBox="0 0 24 24"><use href="#i-tour"/></svg></button>
   </div>
   <button data-b="action">Action</button>
@@ -291,6 +294,7 @@
 <script src="js/son.js"></script>
 <script src="js/planetes.js"></script>
 <script src="js/lieux.js"></script>
+<script src="js/creuser.js"></script>
 <script src="js/modeles.js"></script>
 <script src="js/skins.js"></script>
 <script src="js/effets.js"></script>

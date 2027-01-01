@@ -80,14 +80,14 @@ const Commandes = {
       x: clamp(x, -1, 1), z: clamp(z, -1, 1), dx, dy,
       tir: this.g || this.gA || !!b.tir || !!ba.tir, tirAppuye: this.gA || !!ba.tir, vise: this.d || this.viseTenue || !!b.vise, viseAppuye: this.dA || !!ba.vise,
       saut: T('Space') || !!b.saut, sautAppuye: A('Space') || !!ba.saut, court: T('ShiftLeft') || T('ShiftRight') || !!b.turbo || (this.tactile && j.fond),
-      dash: A('KeyQ') || !!ba.dash, mur: T('KeyF') || A('KeyF') || !!b.mur || !!ba.mur, rampe: T('KeyG') || A('KeyG') || !!b.rampe || !!ba.rampe, tour: A('KeyX') || !!ba.tour, grappin: A('KeyC') || this.mA || !!ba.grappin, action: A('KeyE') || !!ba.action, recharge: A('KeyR'), appel: A('KeyV') || !!ba.appel, arme, tourneArme: this.molette,
+      dash: A('KeyQ') || !!ba.dash, mur: T('KeyF') || A('KeyF') || !!b.mur || !!ba.mur, rampe: T('KeyG') || A('KeyG') || !!b.rampe || !!ba.rampe, tour: A('KeyX') || !!ba.tour, creuser: A('KeyB') || !!ba.creuser, grappin: A('KeyC') || this.mA || !!ba.grappin, action: A('KeyE') || !!ba.action, recharge: A('KeyR'), appel: A('KeyV') || !!ba.appel, arme, tourneArme: this.molette,
     };
     this.sx = this.sy = this.molette = 0; this.gA = this.dA = this.mA = false; this.appuis.clear(); this.btnA = {};
     return C;
   },
 
   /* Personne aux commandes. */
-  neutre() { return { x: 0, z: 0, dx: 0, dy: 0, tir: false, tirAppuye: false, vise: false, viseAppuye: false, saut: false, sautAppuye: false, court: false, dash: false, mur: false, rampe: false, tour: false, grappin: false, action: false, recharge: false, appel: false, arme: -1, tourneArme: 0 }; },
+  neutre() { return { x: 0, z: 0, dx: 0, dy: 0, tir: false, tirAppuye: false, vise: false, viseAppuye: false, saut: false, sautAppuye: false, court: false, dash: false, mur: false, rampe: false, tour: false, creuser: false, grappin: false, action: false, recharge: false, appel: false, arme: -1, tourneArme: 0 }; },
   viser(oui) {
     this.viseTenue = oui; this.armeVisee = JEU.joueur.arme; const b = document.querySelector('[data-b=vise]'); b.classList.toggle('tenu', oui); b.setAttribute('aria-pressed', oui);
     if (oui && !this.ditVisee) { this.ditVisee = true; JEU.ui.annonce('Visée maintenue : retouche pour relâcher'); }
@@ -113,7 +113,8 @@ const Commandes = {
       const i = b || JEU.mode !== 'pied' ? -1 : slot(e);
       if (i >= 0) {
         const l = ARMES.map((_, k) => k).filter(k => JEU.niv['arme' + k] >= 0), ouvert = armes.classList.contains('ouvert'); Son.jouer('clic');
-        if (ouvert || l.length < 2) { armes.classList.remove('ouvert'); if (i !== JEU.joueur.arme) this.armeVoulue = i; }
+        if (JEU.joueur.outil) { armes.classList.remove('ouvert'); this.armeVoulue = JEU.joueur.arme; }
+        else if (ouvert || l.length < 2) { armes.classList.remove('ouvert'); if (i !== JEU.joueur.arme) this.armeVoulue = i; }
         else if (l.length === 2) this.armeVoulue = l.find(k => k !== JEU.joueur.arme); else armes.classList.add('ouvert');
         return;
       }
