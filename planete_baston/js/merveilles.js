@@ -73,7 +73,7 @@ class Objet {
   /* Après usage, l'objet s'éteint ou disparaît le temps de se recharger. */
   user(t = this.f.recharge) { this.attente = t; this.montrer(); }
   montrer() { if (!this.m) return; if (this.f.cache) return; this.m.geometry = faitObjet(this.M.P.def, this.type, this.attente <= 0); }
-  texte() { const v = this.f.verbe; return v === 'boisson' ? ARCHIS[this.M.P.id].boisson : v === 'machine' ? this.parent.f.machine.verbe : typeof v === 'object' ? v[this.M.P.id] : v; }
+  texte() { const v = this.f.verbe; return v === 'boisson' ? ARCHIS[this.M.P.id].boisson : v === 'machine' ? this.parent.f.machine.verbe : typeof v === 'object' ? v[this.M.P.id] : typeof v === 'function' ? v(this) : v; }
   retirer() { if (this.m) JEU.sc.remove(this.m); }
 }
 
@@ -292,7 +292,7 @@ class Merveilles {
   souffle(p, r) { for (const o of this.pres) if (o.type === 'tonneau' && o.pret && !o.meche && o.centre(_m1).distanceTo(p) < r + 0.8) { o.meche = true; this.plusTard(0.13, () => { o.meche = false; if (o.pret) this.activer(o); }); } else if (o.type === 'caisse' && o.pret && o.centre(_m1).distanceTo(p) < r) this.activer(o); }
   ecroule(b) { this.l.forEach(o => { if (o.parent === b && o.m) o.m.visible = false; }); JEU.butins.lacher('cristal', b.milieu(v3()), 6); }
   activer(o) {
-    const J = JEU, P = this.P, c = o.centre(v3()), F = this.force(), S = ARCHIS[P.id]; J.stats.merveilles = (J.stats.merveilles || 0) + 1; this.dernier = o;
+    const J = JEU, P = this.P, c = o.centre(v3()), F = this.force(), S = ARCHIS[P.id]; J.stats.merveilles = (J.stats.merveilles || 0) + 1; this.dernier = o; if (NAT_ACTES[o.type]) { NAT_ACTES[o.type](o, this, c); return; }
     if (o.type === 'tonneau') { o.user(); J.fx.explosion(c, 1.35, undefined, { debris: 8, couleurs: [S.vif, '#ffe23d', '#3a2f48'] }); J.degatsZone(c, 7.5, 115 * F, false, 'tonneau'); const d = J.joueur.c.distanceTo(c); if (J.mode === 'pied' && d < 5) { J.blesser(16 * (1 - d / 7), c); J.joueur.vr = Math.max(J.joueur.vr, 12); J.joueur.auSol = false; } }
     else if (o.type === 'caisse') { o.user(); J.fx.deb.jeter(c, 9, [S.plancher, S.bois], 6, 0.32); Son.jouer('casse', 0.7); J.mats = Math.min(999, J.mats + 12); J.ui.fil('+12 matériaux'); if (Math.random() < 0.3) J.butins.lacher(pioche(['coeur', 'bouclier']), c); else J.butins.lacher('cristal', c, 2); }
     else if (o.type === 'boule') { o.user(); J.joueur.enfourcher(new Roulante(this, o.d)); J.ui.annonce('Écrase-les ! Saute pour descendre'); Son.jouer('ressort'); }
@@ -322,11 +322,11 @@ class Merveilles {
     if (this.bete.pret && this.bete.pos.distanceTo(j.pos) < 7.5) return { t: `Monter sur ${this.bete.B.nom}`, f: () => this.bete.monter() }; return null;
   }
   maj(dt) {
-    const J = JEU, menu = J.etat === 'menu', c = menu ? J.cam.position : J.cible(); this.tp -= dt; if (this.tp < 0) { this.tp = 0.25; const cd = this.haut(J.cam.position), lim = this.horizon(3.5); this.pres = this.l.filter(o => { const d = o.pos.distanceToSquared(c); if (o.m) o.m.castShadow = d < 1100; if (o.m) o.m.visible = d < (o.f.r > 0.8 || o.parent ? 13000 : 3400) && o.up.distanceTo(cd) < lim + (o.parent ? 0.12 : 0) && !(o.parent && !o.parent.vif) && !(o.f.cache && o.attente > 0); return d < 6400; }); }
+    const J = JEU, menu = J.etat === 'menu', c = menu ? J.cam.position : J.cible(); this.tp -= dt; if (this.tp < 0) { this.tp = 0.25; const cd = this.haut(J.cam.position), lim = this.horizon(3.5); this.pres = this.l.filter(o => { const d = o.pos.distanceToSquared(c); if (o.m) o.m.castShadow = d < (o.f.discret ? 260 : 1100); if (o.m) o.m.visible = d < (o.f.r > 0.8 || o.parent ? 13000 : o.f.discret && !o.ligne ? 1700 : 3400) && o.up.distanceTo(cd) < lim + (o.parent ? 0.12 : 0) && !(o.parent && !o.parent.vif) && !(o.f.cache && o.attente > 0); return d < 6400; }); }
     for (const o of this.l) if (o.attente > 0) { o.attente -= dt; if (o.attente <= 0) o.montrer(); } for (let i = this.retards.length - 1; i >= 0; i--) { const r = this.retards[i]; r.t -= dt; if (r.t <= 0) { this.retards.splice(i, 1); r.f(); } }
     if (this.moteur) { const m = this.moteur; m.t += dt; m.b.k = Math.min(1, m.t / m.d); if (m.t >= m.d) { m.b.k = 0; this.moteur = null; } } this.effets = this.effets.filter(e => { if (e.maj(dt)) return true; e.retirer(); return false; }); this.hab.maj(dt); this.bete.maj(dt); if (menu) return;
     /* Le champignon-guimauve de la tasse, et la flèche au-dessus de l'objet utilisable le plus proche. */
-    const j = J.joueur; let b = null, s = 26; for (const o of this.pres) { if (o.type === 'ressort') { if (o.parent.vif && J.mode === 'pied' && j.vr <= 0.1 && j.pos.distanceTo(o.pos) < 1.9) { j.vr = 24; j.auSol = false; j.carb = 1; Son.jouer('ressort'); } continue; } if (!o.f.verbe || !o.pret || o.type === 'armoire') continue; const d = o.pos.distanceTo(c); if (d < s) { s = d; b = o; } }
+    const j = J.joueur; let b = null, s = 26; for (const o of this.pres) { if (o.type === 'ressort') { if (o.parent.vif && J.mode === 'pied' && j.vr <= 0.1 && j.pos.distanceTo(o.pos) < 1.9) { j.vr = 24; j.auSol = false; j.carb = 1; Son.jouer('ressort'); } continue; } if (!o.f.verbe || !o.pret || o.type === 'armoire' || o.f.discret) continue; const d = o.pos.distanceTo(c); if (d < s) { s = d; b = o; } }
     const v = b && J.mode === 'pied' && !j.monture; this.fleche.visible = !!v; if (v) { this.fleche.position.copy(b.pos).addScaledVector(b.up, (b.f.h || 2.2) + 1.2 + (b.type === 'boule' ? 1 : 0) + Math.sin(J.temps * 4) * 0.18); this.fleche.quaternion.setFromUnitVectors(_Y, b.up); this.fleche.rotateY(J.temps * 2); }
   }
   /* Une nouvelle vague : les villages préparent un cadeau. */

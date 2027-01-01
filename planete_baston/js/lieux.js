@@ -243,6 +243,7 @@ Object.assign(Planete.prototype, {
     for (let i = 1; i < 4; i++) { const o = i === 1 ? this.depart : this.camps[(i + (this.def.boss ? 0 : 0)) % this.camps.length]; poser(trouver(o, i === 1 ? 66 : 34, i === 1 ? 84 : 60, 16), 16, [['petite', 'etage', null, 'belvedere', 'petite'], ['etage', 'petite', 'belvedere', 'petite', null], ['halle', 'petite', 'etage', null, 'belvedere']][i - 1], S.village[i]); }
     /* Quelques maisons isolées au bord des routes. */
     for (let i = 0; i < 6; i++) { const d = trouver(this.camps[i % this.camps.length], 28, 95, 6); if (d) { this.plat(d, 6, 13, 0.5); this.villages.push({ d, r: 6, liste: ['petite'], seule: true }); } }
+    this.tracerNature(trouver);
   },
   *batirVillages() {
     const r = alea(this.def.graine * 31 + 3); for (const V of this.villages) {
@@ -251,6 +252,7 @@ Object.assign(Planete.prototype, {
       if (V.mono || V.seule) met(V.liste[0], V.d, vers); else { met('place', V.d, vers); V.liste.forEach((t, i) => { if (!t) return; const a = (i + 1) / 6 * TAU, d = glisser(V.d, vers.clone().applyAxisAngle(V.d, a), t === 'belvedere' ? 14.5 : 12.2, this.R); met(t, d, V.d.clone().addScaledVector(d, -V.d.dot(d)).normalize()); }); }
       yield;
     }
+    yield* this.batirNature();
   },
   /* Vrai si la direction tombe sur un bâtiment, avec une marge en mètres. */
   bati(d, m = 1) { return !!this.batisses && this.batisses.some(b => b.vif && b.d.distanceTo(d) * this.R < b.ray * 0.85 + m); },

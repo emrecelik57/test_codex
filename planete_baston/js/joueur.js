@@ -57,7 +57,7 @@ class Joueur {
     const d0 = v3().copy(this.pos).sub(P.pos).normalize(), eau = this.haut < 0.3 && P.mouille(d0);
     const tire = C.tir && !this.plane;
     let vit = (C.court && !this.zoom && C.z > -0.1 ? 12.5 : 8.2) * (tire && this.arme === 0 ? 0.82 : 1) * (eau ? 0.62 : 1) * lerp(1, 0.62, this.zoom);
-    vit *= 1 + 0.35 * this.taille; if (this.plane) vit = 18;
+    vit *= (1 + 0.35 * this.taille) * (J.gouts.menthe > 0 ? 1.28 : 1); if (this.plane) vit = 18;
     this.dash -= dt; this.dashDelai -= dt;
     if (C.dash && this.dashDelai <= 0) { this.dash = 0.24; this.dashDelai = 1.1 * (1 - 0.18 * J.pouv.dash); this.dashVus = new Set(); this.dirDash = veut.lengthSq() > 0.1 ? veut.clone().normalize() : this.cap.clone(); Son.jouer('dash'); }
     this.v.addScaledVector(h, -this.v.dot(h));
@@ -75,7 +75,7 @@ class Joueur {
     const lift = this.monte; if (lift && (lift.mort || treuil)) this.monte = null; else if (lift) { const l = lift.local(this.pos, _i3); if (l.y > TOUR.h + 0.25) { this.monte = this.dedans = null; this.vr = 1.5; } else { this.auSol = false; this.plane = false; this.vr = 9.5; this.v.copy(lift.pos).sub(this.pos); this.v.addScaledVector(h, -this.v.dot(h)).multiplyScalar(7); } }
     if (this.monte) this.jet = 0; else
     if (treuil) this.auSol = false;
-    else if (this.saut > 0 && this.auSol) { this.vr = J.pesanteur < 0.6 ? 14 : 11; this.auSol = false; this.saut = 0; Son.jouer('saut'); }
+    else if (this.saut > 0 && this.auSol) { this.vr = J.gouts.ballon > 0 ? 15 : J.pesanteur < 0.6 ? 14 : 11; this.auSol = false; this.saut = 0; Son.jouer('saut'); }
     if (treuil || this.monte) this.plane = false;
     else if (!this.auSol) {
       const jetMax = J.jetMax();

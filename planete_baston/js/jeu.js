@@ -15,7 +15,7 @@ const PALIERS = [1, 0.85, 0.7, 0.58];
 
 const JEU = {
   etat: 'chargement', mode: 'pied', vivant: true, calme: matchMedia('(prefers-reduced-motion:reduce)').matches, dt: 0.016, temps: 0,
-  planete: null, planetes: [], arene: null, ennemis: [], foreuses: [], murs: [], batis: [], fige: 0, merveilles: null, coffres: [], proches: [], trous: [], rebonds: new Set(), boss: null, obj: null, ferme: null, survie: null, campagne: null, champs: {}, min: {}, ou: 'verdane', pouv: pouvVierge(), xp: 0, niveau: 0, records: {}, carriere: { etoiles: 0, jouees: 0, gagnees: 0, pseudo: '' }, colosse: null, invite: null, nord: v3(0, 0, 1),
+  planete: null, planetes: [], arene: null, ennemis: [], foreuses: [], murs: [], batis: [], fige: 0, merveilles: null, nature: null, gouts: {}, coffres: [], proches: [], trous: [], rebonds: new Set(), boss: null, obj: null, ferme: null, survie: null, campagne: null, champs: {}, min: {}, ou: 'verdane', pouv: pouvVierge(), xp: 0, niveau: 0, records: {}, carriere: { etoiles: 0, jouees: 0, gagnees: 0, pseudo: '' }, colosse: null, invite: null, nord: v3(0, 0, 1),
   reglages: { son: 0.7, musique: 0.5, sens: 1, touche: 1, inverse: false, aide: false, qualite: 'auto' },
 
   /* ---------- Sauvegarde ---------- */
@@ -150,7 +150,7 @@ const JEU = {
 
   /* ---------- Planète active ---------- */
   vider() {
-    this.ennemis.forEach(e => e.retirer()); this.foreuses.forEach(f => f.mort || f.retirer()); this.coffres.forEach(c => this.sc.remove(c.m)); this.murs.forEach(m => m.retirer()); this.trous.forEach(t => t.retirer()); this.trous = []; if (this.merveilles) { this.merveilles.retirer(); this.merveilles = null; } if (this.ferme) { this.ferme.retirer(); this.ferme = null; } if (this.obj) { this.obj.retirer(); this.obj = null; } if (this.allies) this.allies.vider(); if (this.pouvoirs) this.pouvoirs.vider(); if (this.joueur) this.joueur.finGrappin(); if (this.tresors) { this.tresors.retirer(); this.tresors = null; } if (this.planete && this.planete.fouille) this.planete.fouille.effacer(); if (this.joueur) this.joueur.outil = false; if (this.boss && !this.boss.mort) this.boss.retirer();
+    this.ennemis.forEach(e => e.retirer()); this.foreuses.forEach(f => f.mort || f.retirer()); this.coffres.forEach(c => this.sc.remove(c.m)); this.murs.forEach(m => m.retirer()); this.trous.forEach(t => t.retirer()); this.trous = []; if (this.nature) { this.nature.retirer(); this.nature = null; } this.gouts = {}; if (this.merveilles) { this.merveilles.retirer(); this.merveilles = null; } if (this.ferme) { this.ferme.retirer(); this.ferme = null; } if (this.obj) { this.obj.retirer(); this.obj = null; } if (this.allies) this.allies.vider(); if (this.pouvoirs) this.pouvoirs.vider(); if (this.joueur) this.joueur.finGrappin(); if (this.tresors) { this.tresors.retirer(); this.tresors = null; } if (this.planete && this.planete.fouille) this.planete.fouille.effacer(); if (this.joueur) this.joueur.outil = false; if (this.boss && !this.boss.mort) this.boss.retirer();
     this.ennemis = []; this.foreuses = []; this.coffres = []; this.murs = []; this.batis = []; this.fige = 0; this.pesanteur = 1; this.nuit = 0; this.proches = []; this.boss = null; this.butins.vider(); this.proj.l = [];
   },
   /* `nu` : juste le terrain, sans coffres ni farming. */
@@ -158,8 +158,10 @@ const JEU = {
     this.vider(); this.planete = P; this.herbe.poser(P); if (P.batisses) P.batisses.forEach(b => b.refaire());
     P.ouverts = P.ouverts || []; P.maree = 0; P.mines.forEach(o => { if (!o.vif) { o.vif = true; o.pv = o.pv0 ?? o.pv; P.majDecor(o); } });
     if (nu) return; P.fouille ??= new Fouille(P); this.merveilles = new Merveilles(P); if (!this.survie) { this.ou = P.id; this.poserCoffres(P); this.ferme = new Ferme(P); }
-    this.tresors = new Tresors(P);
+    this.tresors = new Tresors(P); this.nature = new Nature(P);
   },
+  /* Les petites bêtes apprivoisées : une équipe pour la partie, une autre pour chaque survie. */
+  meute() { return this.survie ? (this.survie.amis ??= []) : (this.amis ??= []); },
   poserCoffres(P) {
     this.coffres = this.coffres.filter(c => { if (c.largage) return true; this.sc.remove(c.m); return false; });
     P.coffresDir.forEach((d, i) => { if (P.ouverts[i]) return; const m = creerCoffre(); m.position.copy(P.point(d, 0)); repere(d, tangenteAuHasard(d, alea(i + 5)), m.quaternion); this.sc.add(m); this.coffres.push({ m, i, d, pos: m.position.clone(), up: d, t: 0, ouvert: false }); });
@@ -167,9 +169,10 @@ const JEU = {
   nbLibres() { return this.planetes.filter(p => p.libre).length; },
   danger() { return this.planete && this.champs[this.planete.id] ? this.champs[this.planete.id].danger : 1; },
   /* Vie des ennemis : suit le danger de la planète, ou la vague en survie. */
-  durete() { const v = this.survie ? this.survie.vague : 0; return this.arene ? 1 : this.survie ? 0.9 + v * 0.1 + v * v * 0.0035 - clamp(0.18 - v * 0.03, 0, 0.15) : (1 + (this.danger() - 1) * 0.34) * (1 + this.niveau * 0.025); },
+  /* Après la vague 9, la pente s'adoucit : n compte les vagues au-delà. */
+  durete() { const v = this.survie ? this.survie.vague : 0, n = Math.max(0, v - 9); return this.arene ? 1 : this.survie ? 0.9 + Math.min(v, 9) * (0.1 + Math.min(v, 9) * 0.0035) + n * (0.1 + n * 0.004) - clamp(0.18 - v * 0.03, 0, 0.15) : (1 + (this.danger() - 1) * 0.34) * (1 + this.niveau * 0.025); },
   /* Force de leurs coups. */
-  hargne() { if (this.arene) return 1; const v = this.survie ? this.survie.vague : 0; return this.survie ? 0.95 + v * 0.05 - clamp(0.23 - v * 0.03, 0, 0.2) : 0.95 + (this.danger() - 1) * 0.09; },
+  hargne() { if (this.arene) return 1; const v = this.survie ? this.survie.vague : 0; return this.survie ? 0.95 + Math.min(v, 9) * 0.05 + Math.max(0, v - 9) * 0.02 - clamp(0.23 - v * 0.03, 0, 0.2) : 0.95 + (this.danger() - 1) * 0.09; },
   pvMax() { return 100 + this.pouv.coeur * 25 + this.niv.armure * 10; },
   gagnerMin(id, n) { this.min[id] += n; if (this.temps - (this.tMin ?? -9) > 0.6) { this.tMin = this.temps; this.nMin = 0; } this.nMin += n; this.ui.minerai(id, this.nMin); },
   ancres() { return this.obj ? this.obj.ancres() : []; },
@@ -178,7 +181,7 @@ const JEU = {
   repas() { const o = this.obj, e = this.survie && this.survie.epreuve; return o && o.appat ? o : e && e.appat ? e : null; },
   vedette() { if (this.boss && !this.boss.mort && this.boss.etat !== 'dort') return this.boss; const v = (this.ferme && this.ferme.vedette()) || (this.obj && this.obj.vedette()) || (this.survie && this.survie.epreuve && this.survie.epreuve.vedette()); if (v) return v; const e = this.ennemis.find(e => !e.mort && (e.titan || (e.champion && e.alerte))); return e ? e.groupe || e : null; },
   bouclierMax() { return 100 + this.niv.bouclier * 25; },
-  jetMax() { return 1.15 + this.niv.jet * 0.4; },
+  jetMax() { return (1.15 + this.niv.jet * 0.4) * (this.gouts.ballon > 0 ? 2.2 : 1); },
   renforts(f) {
     this.ui.annonce('Des renforts tombent du ciel'); Son.jouer('alarme');
     const l = this.danger() > 1 ? ['grunt', 'costaud', 'kamikaze', 'drone'] : ['grunt', 'grunt', 'kamikaze'];
@@ -276,7 +279,7 @@ const JEU = {
     }
     const lynx = 1 + 0.4 * this.pouv.lynx;
     if (m.pare) { m.o.blesser(deg * 0.06, point); m.o.pavois = (m.o.pavois ?? 230 * this.durete()) - deg; if (m.o.pavois <= 0) m.o.arracher(); this.ui.touche(false, false); if (this.temps - (this.tPare || 0) > 0.09) { this.tPare = this.temps; Son.jouer('pare', this.volume(point)); this.fx.impact(point, _vb.copy(m.o.cap), '#8fdcff'); } if (joueur && !src && deg > 40) m.o.etourdi = Math.max(m.o.etourdi, 0.7); return; }
-    let d = joueur ? deg * this.pouvoirs.mult() * (1 + 0.5 * this.joueur.taille) : deg; if (m.crit) d *= m.type === 'boss' ? (1 + lynx) / 2 : 1.6 * lynx; if (m.o.gel > 0) d *= 1.5; if (m.type === 'foreuse' && !joueur) d *= 0.45;
+    let d = joueur ? deg * this.pouvoirs.mult() * (1 + 0.5 * this.joueur.taille) * (this.gouts.piment > 0 ? 1.3 : 1) : deg; if (m.crit) d *= m.type === 'boss' ? (1 + lynx) / 2 : 1.6 * lynx; if (m.o.gel > 0) d *= 1.5; if (m.type === 'foreuse' && !joueur) d *= 0.45;
     if (m.type === 'boss' || (m.o.titan && !m.o.titanPetit)) d = this.encaisser(m.o, d, joueur);
     const vu = m.type === 'boss' ? (m.crit ? d * 1.35 : d * 0.5) : d; m.o.blesser(d, point, m.crit); if (m.crit) this.stats.crits++; if (joueur && !src) this.pouvoirs.toucher(m, d, point);
     this.ui.nombre(point, vu, m.crit); this.ui.touche(m.crit, m.o.mort); this.tTouche = (this.tTouche || 0); if (this.temps - this.tTouche > 0.05) { Son.jouer(m.crit ? 'critique' : 'touche'); this.tTouche = this.temps; }
@@ -353,7 +356,7 @@ const JEU = {
   blesser(d, de, direct) {
     if (!this.vivant || this.etat !== 'jeu' || this.navette.etat === 'monte' || (this.mode === 'navette' && this.navette.etat === 'pose')) return;
     if (this.arene && (this.arene.etat !== 'jeu' || this.arene.moi.protege > 0)) return;
-    if (this.mode === 'navette') d *= 0.8; else { d *= this.joueur.monture ? 0.55 : 1 - 0.5 * this.joueur.taille; if (this.survie && this.survie.epreuve && this.survie.epreuve.abri) d *= 0.25; }
+    if (this.mode === 'navette') d *= 0.8; else { d *= this.joueur.monture ? 0.55 : 1 - 0.5 * this.joueur.taille; if (this.survie && this.survie.epreuve && this.survie.epreuve.abri) d *= 0.25; if (this.gouts.noix > 0) d *= 0.6; }
     /* À l'intérieur d'une tour, ce sont surtout ses murs qui encaissent. */
     if (!direct && this.mode === 'pied' && this.joueur.dedans) { this.joueur.dedans.blesser(d * 2.2); d *= 0.35; }
     this.repos = 0; const b = direct ? 0 : Math.min(this.bouclier, d); this.bouclier -= b; this.pv -= d - b; this.mal = Math.max(this.mal || 0, clamp(d / 26, 0.3, 1)); this.fx.trembler(clamp(d / 34, 0.15, 0.8));
@@ -398,7 +401,7 @@ const JEU = {
   },
   reperes() {
     const l = [], c = this.cible(), P = this.planete, D = p => p.distanceTo(c), vol = this.mode === 'navette';
-    for (const r of [...(this.ferme ? this.ferme.reperes() : []), ...(this.survie ? this.survie.reperes() : []), ...(this.arene ? this.arene.reperes() : []), ...(this.merveilles ? this.merveilles.reperes() : []), ...(this.tresors ? this.tresors.reperes() : [])]) { r.d = D(r.pos); l.push(r); }
+    for (const r of [...(this.ferme ? this.ferme.reperes() : []), ...(this.survie ? this.survie.reperes() : []), ...(this.arene ? this.arene.reperes() : []), ...(this.merveilles ? this.merveilles.reperes() : []), ...(this.tresors ? this.tresors.reperes() : []), ...(this.nature ? this.nature.reperes() : [])]) { r.d = D(r.pos); l.push(r); }
     const cf = this.ferme && this.ferme.contrat && this.ferme.contrat.type === 'foreuses'; this.foreuses.forEach(f => { if (!f.mort && (cf || D(f.pos) < 75) && !(this.ferme && this.ferme.titan)) l.push({ id: 'f' + f.i, i: 'i-foreuse', c: '#ff7ac8', p: this.balise(f.pos, f.up, 10), d: D(f.pos) }); });
     this.coffres.forEach(k => { const d = D(k.pos); if (!k.ouvert && (d < 45 || k.largage)) l.push({ id: 'c' + (k.largage ? 'l' + (k.no ??= Math.random()) : k.i), i: 'i-coffre', c: '#ffd83d', p: v3().copy(k.pos).addScaledVector(k.up, 2.4), d, proche: !k.largage }); });
     if (this.boss && !this.boss.mort && D(this.boss.pos) > 40) l.push({ id: 'b', i: 'i-boss', c: '#ff7ac8', p: this.balise(this.boss.pos, this.boss.up, 9), d: D(this.boss.pos) });
@@ -465,7 +468,7 @@ const JEU = {
     if (!this.arene) this.ennemis.forEach(e => { if (e.mort) return; if (!(this.fige > 0)) e.maj(dt); else if (e.titan || e.champion) e.maj(dt * 0.35); }); this.ennemis = this.ennemis.filter(e => !e.mort);
     this.foreuses.forEach(f => f.maj(dt)); if (this.boss && !this.boss.mort) this.boss.maj(this.fige > 0 ? dt * 0.35 : dt);
     this.murs.forEach(m => { if (!m.mort) m.maj(dt); }); this.pietiner(dt); this.murs = this.murs.filter(m => !m.mort);
-    this.trous = this.trous.filter(t => t.maj(dt)); this.rayons.maj(dt); this.pouvoirs.maj(dt); this.allies.maj(dt); if (this.merveilles) this.merveilles.maj(dt); if (this.tresors) this.tresors.maj(dt); if (this.obj) this.obj.maj(dt); if (this.ferme) this.ferme.maj(dt); if (this.survie) this.survie.maj(dt); if (this.arene) { this.arene.maj(dt); if (this.etat === 'fin') return; }
+    this.trous = this.trous.filter(t => t.maj(dt)); this.rayons.maj(dt); this.pouvoirs.maj(dt); this.allies.maj(dt); if (this.merveilles) this.merveilles.maj(dt); if (this.tresors) this.tresors.maj(dt); if (this.nature) this.nature.maj(dt); if (this.obj) this.obj.maj(dt); if (this.ferme) this.ferme.maj(dt); if (this.survie) this.survie.maj(dt); if (this.arene) { this.arene.maj(dt); if (this.etat === 'fin') return; }
     this.coffres = this.coffres.filter(c => { c.t += dt; if (!c.ouvert) { c.m.halo.scale.x = c.m.halo.scale.z = 1 + Math.sin(this.temps * 3) * 0.1; return true; } c.m.couvercle.rotation.x = -doux(0, 0.35, c.t) * 1.9; c.m.halo.visible = c.t < 1.4; if (c.t > 2.6) c.m.scale.setScalar(clamp((3.2 - c.t) / 0.6, 0.001, 1)); if (c.t > 3.2) { this.sc.remove(c.m); return false; } return true; });
     this.proj.maj(dt); this.butins.maj(dt); this.espace.maj(dt); this.fx.maj(dt, P);
     if (this.feteT > 0) { this.feteT -= dt; if (Math.random() < dt * 5) { const p = v3().copy(this.cible()).addScaledVector(U.haut.value, rand(16, 30)).add(_vb.set(rand(-22, 22), rand(-22, 22), rand(-22, 22))), c = pioche(['#ffd23d', '#ff5ae0', '#5affe0', '#8fee5a', '#ff7a2f']); this.fx.part.gerbe(p, 34, [c, '#ffffff'], 15, 1.3, 0.85, 0.05, { f: 2.4, frein: 1.4, g: 5 }); this.fx.flash(p, 1.6, c); Son.jouer('pouf', 0.6); } }
@@ -526,6 +529,7 @@ const JEU = {
       if (o) { this.invite = { k: 'KeyE', t: o.t }; if (C.action) o.f(); }
       else if (c) { this.invite = { k: 'KeyE', t: 'Ouvrir le coffre' }; if (C.action) this.ouvrir(c); }
       else if (this.ferme && (f = this.ferme.interagir())) { this.invite = { k: 'KeyE', t: f.t }; if (C.action) f.f(); }
+      else if (this.nature && (f = this.nature.interagir())) { this.invite = { k: 'KeyE', t: f.t }; if (C.action) f.f(); }
       else if (this.merveilles && (f = this.merveilles.interagir())) { this.invite = { k: 'KeyE', t: f.t }; if (C.action) f.f(); }
       else if (this.tresors && (f = this.tresors.interagir())) { this.invite = { k: 'KeyE', t: f.t }; if (C.action) f.f(); }
       else if (this.murs.length && J.auSol && (f = J.tourProche(4.6)) && f.niveau < TOUR.max && f.pousse >= 1 && !(N.etat === 'sol' && N.pos.distanceTo(J.pos) < 5)) { this.invite = { k: 'KeyE', t: `Tour niveau ${f.niveau + 1} : ${coutTour(f.niveau)} matériaux` }; if (C.action) J.ameliorerTour(f); }
