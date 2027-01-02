@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Brumegarde : Cendres</title>
+<meta name="claude:search" content="Jeu d'action 3D réaliste et sombre, jouable au doigt sur téléphone ou au clavier. On incarne une veilleuse en armure dans une ville médiévale en ruine, noyée de brume et de cendre ; on esquive, on frappe au marteau-cloche, on grimpe au grappin et on abat des géants de racines et de pierre avant d'affronter le Sonneur. Jeu de rôle et d'action exigeant, ambiance dark fantasy.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0c0d10">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=Spectral:wght@400;500&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-bytes="14338915">
+<canvas id="view"></canvas>
+<div id="pad"></div>
+<div id="marks"></div><div id="ret"><i></i></div>
+
+<div id="hud">
+  <div id="vitals"><div id="hp" class="gauge"><b id="hpT"></b><i id="hpF"></i></div><div id="st" class="gauge"><i id="stF"></i></div></div>
+  <div id="boss"><p><span id="bname"></span> <em id="btitle"></em></p><div class="gauge"><b id="bT"></b><i id="bF"></i></div><div class="gauge thin"><i id="bP"></i></div></div>
+  <p id="say" role="status"></p><p id="card"></p>
+  <button id="bPause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+  <button id="bAct" class="act"></button>
+  <div id="stick"><div id="knob"></div></div>
+  <button id="bLock" class="act s" aria-label="Viser"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg></button>
+  <button id="bHeal" class="act s" aria-label="Cierge de soin"><svg viewBox="0 0 24 24"><path d="M9 21V11h6v10zM12 11V9M12 3c2 2.300 2.300 3.300 2.300 4.200a2.300 2.300 0 0 1-4.600 0C9.700 6.300 10.500 5 12 3z"/></svg><span id="cierges">4</span></button>
+  <button id="bGrap" class="act m" aria-label="Grappin"><svg viewBox="0 0 24 24"><path d="M12 3v13M12 21c-5 0-7-3.500-7-7l3 2M12 21c5 0 7-3.500 7-7l-3 2"/><circle cx="12" cy="4" r="1.800"/></svg></button>
+  <button id="bJump" class="act m" aria-label="Sauter"><svg viewBox="0 0 24 24"><path d="M5 13l7-7 7 7M5 19l7-7 7 7"/></svg></button>
+  <button id="bRoll" class="act m" aria-label="Esquiver"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.500-5.400M19 3v4.500h-4.500"/></svg></button>
+  <button id="bHit" class="act l" aria-label="Frapper"><svg viewBox="0 0 24 24"><path d="M4 20L14 10M11.500 5.500l7 7M10 9l4-5 6 6-5 4z"/></svg></button>
+</div>
+
+<section id="title" class="screen">
+  <div class="sheet"><p class="over">Brumegarde</p><h1>Cendres</h1><p class="lead">La grande cloche s’est tue et les Mornes marchent dans les rues. Reprends-leur les trois battants, puis sonne le glas.</p>
+  <div class="row"><button id="cont" class="main" hidden>Continuer</button><button id="new" class="main">Commencer la ronde</button></div>
+  <dl class="touchOnly"><dt>Pouce gauche</dt><dd>avancer</dd><dt>Pouce droit</dt><dd>tourner la caméra</dd><dt>Marteau</dt><dd>toucher pour frapper, garder appuyé pour un coup lourd</dd><dt>Grappin</dt><dd>garder appuyé, puis marteau en vol pour fondre sur un cœur</dd></dl>
+  <dl class="keyOnly"><dt>ZQSD ou flèches</dt><dd>avancer</dd><dt>Souris</dt><dd>caméra, clic pour frapper, clic gardé pour un coup lourd</dd><dt>Clic droit ou E</dt><dd>grappin, à garder appuyé</dd><dt>Maj, Espace, R, A</dt><dd>esquive, saut, cierge, visée</dd></dl></div>
+</section>
+<section id="pause" class="screen"><div class="sheet"><h2>Pause</h2><div class="col"><button id="resume" class="main">Reprendre</button><button id="quality"></button><button id="sound"></button><label>Vitesse de la caméra<input id="sens" type="range" min=".4" max="2" step=".1"></label><button id="quit">Revenir au titre</button></div></div></section>
+<section id="dead" class="screen center"><div class="sheet"><h2>La veilleuse s’éteint</h2><p>Le dernier brasero brûle encore.</p><button id="again" class="main">Se relever</button></div></section>
+<section id="win" class="screen center"><div class="sheet"><h2>Le glas a sonné</h2><p>Brumegarde peut enfin dormir.</p><p id="score"></p><button id="replay" class="main">Revenir au titre</button></div></section>
+<div id="load"><p>Brumegarde : Cendres</p><div class="gauge"><i id="bar"></i></div><p id="pct">0 %</p></div>
+<script src="vendor/three.min.js"></script>
+<script src="js/util.js"></script><script src="js/matter.js"></script><script src="js/view.js"></script><script src="js/city.js"></script><script src="js/actor.js"></script><script src="js/fx.js"></script><script src="js/sound.js"></script><script src="js/input.js"></script><script src="js/hero.js"></script><script src="js/foes.js"></script><script src="js/main.js"></script>
+</body>
+</html>

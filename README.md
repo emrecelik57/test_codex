@@ -41,3 +41,7 @@ monitoring, limites d'exposition et revue de sécurité.
 ## Brumegarde
 
 Jeu d'action 3D pour téléphone : voir [`brumegarde/`](brumegarde/README.md).
+
+## Brumegarde : Cendres
+
+Version réaliste et sombre, avec combats au corps à corps : voir [`cendres/`](cendres/README.md).
