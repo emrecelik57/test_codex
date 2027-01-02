@@ -16,15 +16,20 @@ const pick = (rnd, list) => list[Math.floor(rnd() * list.length)];
 /* Fichiers du jeu : en-tête JSON suivi de tampons bruts. */
 const Files = (() => {
   const SIZES = {}; let got = 0, total = 1; const store = {};
+  /* Les modèles « x.bin » voyagent en « x.json » : gzip puis base64, lisible par tout hébergeur. */
+  async function unpack(buf) {
+    const s = atob(JSON.parse(new TextDecoder().decode(buf)).gz), u = new Uint8Array(s.length); for (let i = 0; i < u.length; i++) u[i] = s.charCodeAt(i);
+    return new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  }
   async function get(name, onProgress) {
-    const r = await fetch('data/' + name); if (!r.ok) throw new Error(name + ' : ' + r.status);
+    const r = await fetch('data/' + name.replace('.bin', '.json')); if (!r.ok) throw new Error(name + ' : ' + r.status);
     if (!r.body || !r.body.getReader) { const b = await r.arrayBuffer(); got += b.byteLength; onProgress(got / total); return b; }
     const rd = r.body.getReader(), parts = []; let n = 0;
     for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; got += value.length; onProgress(Math.min(1, got / total)); }
     const o = new Uint8Array(n); let p = 0; for (const q of parts) { o.set(q, p); p += q.length; } return o.buffer;
   }
   async function load(list, bytes, onProgress) {
-    total = bytes; const q = list.slice(), run = async () => { while (q.length) { const n = q.shift(); store[n] = await get(n, onProgress); } };
+    total = bytes; const q = list.slice(), run = async () => { while (q.length) { const n = q.shift(); const b = await get(n, onProgress); store[n] = n.endsWith('.bin') ? await unpack(b) : b; } };
     await Promise.all([...Array(6)].map(run));
   }
   function open(name) {

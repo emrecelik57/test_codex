@@ -11,7 +11,7 @@ les personnages, les décors et la musique sont originaux.
     python3 -m http.server 8000
 
 Puis ouvrir `http://localhost:8000`. Sur un téléphone relié au même Wi-Fi :
-`http://<adresse-de-l-ordinateur>:8000`. Environ 15 Mo à charger.
+`http://<adresse-de-l-ordinateur>:8000`. Environ 10 Mo à charger.
 
 ## Commandes
 
